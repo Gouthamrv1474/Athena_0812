@@ -1,0 +1,60 @@
+import Link from "next/link";
+import { Bell, CalendarClock, Search } from "lucide-react";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { BrandMark } from "./brand-mark";
+import { SidebarNav } from "./sidebar-nav";
+import { CYCLE } from "@/lib/forecast-data";
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="min-h-screen lg:grid lg:grid-cols-[256px_1fr]">
+      <aside className="sticky top-0 hidden h-screen flex-col bg-sidebar text-sidebar-foreground lg:flex">
+        <Link href="/" className="flex items-center gap-3 border-b border-sidebar-border px-5 py-5">
+          <BrandMark />
+          <div className="leading-tight">
+            <p className="text-[15px] font-semibold tracking-tight text-white">Sandoz Athena</p>
+            <p className="text-[11px] text-navy-300">Forecasting platform</p>
+          </div>
+        </Link>
+        <SidebarNav />
+        <div className="border-t border-sidebar-border px-5 py-4 text-[11px] leading-relaxed text-navy-300">
+          Powered by <span className="font-semibold text-gold-300">Chryselys</span>
+          <br />
+          Forecast IQ methodology
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-col">
+        <header className="sticky top-0 z-20 flex h-16 items-center gap-4 border-b bg-background/85 px-5 backdrop-blur lg:px-8">
+          <Link href="/" className="flex items-center gap-2 lg:hidden">
+            <BrandMark className="size-8" />
+            <span className="text-sm font-semibold">Sandoz Athena</span>
+          </Link>
+          <div className="relative hidden max-w-sm flex-1 md:block">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              aria-label="Search forecasts"
+              placeholder="Search products, indications, forecasts"
+              className="h-9 w-full rounded-lg border bg-card pl-9 pr-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring/40"
+            />
+          </div>
+          <div className="ml-auto flex items-center gap-4">
+            <div className="hidden items-center gap-2 rounded-full border bg-card px-3 py-1.5 text-xs text-muted-foreground sm:flex">
+              <CalendarClock className="size-3.5 text-gold-600" />
+              <span className="font-medium text-foreground">{CYCLE.name}</span>
+              <span>· {CYCLE.daysLeft} days left</span>
+            </div>
+            <button aria-label="Notifications" className="relative rounded-lg p-2 text-muted-foreground hover:bg-muted">
+              <Bell className="size-4" />
+              <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-gold-500 ring-2 ring-background" />
+            </button>
+            <Avatar className="size-8">
+              <AvatarFallback className="bg-navy-500 text-xs font-semibold text-white">GV</AvatarFallback>
+            </Avatar>
+          </div>
+        </header>
+        <main className="flex-1 px-5 py-8 lg:px-8">{children}</main>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,129 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Sandoz Athena brand scales.
+ *   gold-*  = brand "primary"   (#C9922A)
+ *   navy-*  = brand "secondary" (#1A4F72)
+ * Named gold/navy (not primary/secondary) so they don't collide with
+ * shadcn's semantic --primary / --secondary tokens below.
+ */
+@theme inline {
+  --color-gold-50: #fdf8ef;
+  --color-gold-100: #faefd5;
+  --color-gold-200: #f4dcaa;
+  --color-gold-300: #e8b84b;
+  --color-gold-400: #d9a130;
+  --color-gold-500: #c9922a;
+  --color-gold-600: #b8811e;
+  --color-gold-700: #96671d;
+  --color-gold-800: #7a5418;
+  --color-gold-900: #5e4212;
+
+  --color-navy-50: #eef4f8;
+  --color-navy-100: #d5e4ef;
+  --color-navy-200: #a8c4d4;
+  --color-navy-300: #6b8ea8;
+  --color-navy-400: #2e6a96;
+  --color-navy-500: #1a4f72;
+  --color-navy-600: #0f3351;
+  --color-navy-700: #112d47;
+  --color-navy-800: #0d2b42;
+  --color-navy-900: #0d2b45;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  --background: #f6f8fa;
+  --foreground: #0d2b42;
+  --card: #ffffff;
+  --card-foreground: #0d2b42;
+  --popover: #ffffff;
+  --popover-foreground: #0d2b42;
+  /* Navy drives actions (white text on gold fails WCAG contrast); gold is the accent. */
+  --primary: #1a4f72;
+  --primary-foreground: #ffffff;
+  --secondary: #eef4f8;
+  --secondary-foreground: #0f3351;
+  --muted: #eef2f5;
+  --muted-foreground: #5b7285;
+  --accent: #faefd5;
+  --accent-foreground: #5e4212;
+  --destructive: #b42318;
+  --border: #dde5ec;
+  --input: #cdd8e1;
+  --ring: #c9922a;
+  --chart-1: #1a4f72;
+  --chart-2: #c9922a;
+  --chart-3: #6b8ea8;
+  --chart-4: #e8b84b;
+  --chart-5: #a8c4d4;
+  --radius: 0.625rem;
+  --sidebar: #0d2b42;
+  --sidebar-foreground: #d5e4ef;
+  --sidebar-primary: #c9922a;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #112d47;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgba(168, 196, 212, 0.16);
+  --sidebar-ring: #c9922a;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
