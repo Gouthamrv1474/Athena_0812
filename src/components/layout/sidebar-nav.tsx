@@ -9,6 +9,7 @@ import {
   Lightbulb,
   ShieldCheck,
   SlidersHorizontal,
+  Users,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -18,6 +19,7 @@ type Item = { label: string; href?: string; icon: LucideIcon; match?: string };
 const WORKSPACE: Item[] = [
   { label: "Dashboard", href: "/", icon: LayoutDashboard },
   { label: "Forecasts", href: "/forecast/sdz-ustekinumab/configuration", icon: FileStack, match: "/forecast" },
+  { label: "Personas", href: "/persona", icon: Users, match: "/persona" },
 ];
 const ANALYSE: Item[] = [
   { label: "Scenario planning", icon: BarChart3 },
