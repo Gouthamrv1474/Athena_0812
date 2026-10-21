@@ -1,11 +1,35 @@
 import Link from "next/link";
-import { ArrowRight, ChevronRight, ShieldCheck, UserCheck } from "lucide-react";
+import { ArrowRight, ChevronRight, Crown, Eye, Network } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { LifecycleTable } from "@/components/persona/lifecycle-table";
 import { RaciLegend } from "@/components/persona/raci-legend";
 import { PERSONAS } from "@/lib/persona-data";
 import { cn } from "@/lib/utils";
+
+// Source: Oct 21, 2026 progress review — the 6 governance personas above describe
+// decision rights per the Roles & Responsibilities guide; underneath them, Athena
+// provisions access through a much simpler task-based model.
+const OPERATING_MODEL = [
+  {
+    icon: Crown,
+    title: "Forecast Owner / Accountable",
+    description:
+      "One accountable owner per forecast (can be shared by a small team). Reviews country input, decides accept/reject per assumption, and holds the only button to push a version to Global.",
+  },
+  {
+    icon: Network,
+    title: "Country Accountable + SMEs",
+    description:
+      "The Owner assigns one Country Accountable per market; that person brings in their own country SMEs (market access, pricing, reviewer). Access flows top-down only — countries can't self-request a forecast they don't know exists.",
+  },
+  {
+    icon: Eye,
+    title: "Audience (read-only)",
+    description:
+      "Finance and other reporting stakeholders see only the current published version — never an in-progress draft — with no edit or approval rights.",
+  },
+];
 
 export default function PersonaHub() {
   return (
@@ -100,6 +124,32 @@ export default function PersonaHub() {
             );
           })}
         </section>
+
+        {/* Simplified task-based access model, underneath the 6 governance personas */}
+        <Card className="border-border/80 shadow-xs">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-lg text-navy-900">How Athena Access Is Provisioned</CardTitle>
+            <CardDescription>
+              Confirmed in the Oct 21, 2026 progress review: the six roles above describe decision rights per the
+              Roles &amp; Responsibilities guide. Day-to-day Athena access is provisioned through a simpler,
+              task-based model underneath them.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-3">
+            {OPERATING_MODEL.map((m) => {
+              const Icon = m.icon;
+              return (
+                <div key={m.title} className="rounded-lg border bg-muted/30 p-4">
+                  <span className="flex size-8 items-center justify-center rounded-lg bg-navy-800 text-gold-300">
+                    <Icon className="size-4" />
+                  </span>
+                  <p className="mt-2.5 text-sm font-semibold text-navy-900">{m.title}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{m.description}</p>
+                </div>
+              );
+            })}
+          </CardContent>
+        </Card>
 
         {/* Full Lifecycle RACI Table */}
         <Card className="border-border/80 shadow-xs">

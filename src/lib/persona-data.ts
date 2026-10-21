@@ -2,6 +2,7 @@
 // Figures and action items are illustrative only.
 
 import {
+  Eye,
   FlaskConical,
   Gavel,
   Globe2,
@@ -17,7 +18,8 @@ export type PersonaSlug =
   | "region"
   | "country"
   | "stakeholders"
-  | "governance";
+  | "governance"
+  | "audience";
 
 export type Persona = {
   slug: PersonaSlug;
@@ -295,6 +297,40 @@ export const PERSONAS: Persona[] = [
       borderAccent: "border-l-purple-600",
     },
   },
+  {
+    slug: "audience",
+    name: "Audience / Read-Only Stakeholder",
+    roleTitle: "Finance & Portfolio Reporting Viewer",
+    shortLabel: "Audience (Read-only)",
+    representativeUser: {
+      name: "Priya Nair",
+      initials: "PN",
+      title: "Finance Lead, Portfolio Reporting",
+      department: "Global Finance & Business Planning",
+    },
+    icon: Eye,
+    purpose:
+      "Views published forecast outputs for reporting and planning. Not part of the live workflow — always sees the current source-of-truth version, with no edit, comment, or approval rights.",
+    whoAreThey:
+      "Finance leaders, portfolio reporting teams, and other non-forecasting stakeholders who need visibility without workflow access. Access is provisioned top-down by the Forecast Owner; audience roles cannot self-request access to a forecast they aren't aware of.",
+    accountabilities: [
+      "View the latest published (source-of-truth) forecast outputs only — never an in-progress draft",
+      "Consume consolidated output views rolled up by Country, Region, Cluster, or Global",
+      "Hold no edit, comment, suggestion, or approval rights on live forecast versions",
+      "Receive access only when the Forecast Owner grants it — cannot self-request",
+    ],
+    keyInputs: ["Published major forecast version", "Country-to-region-to-cluster mapping/consolidation rules"],
+    keyOutputs: ["Read-only reporting views", "Exported snapshots for business reviews"],
+    decisionRights: ["None — view only"],
+    mainInteractions: ["Forecast Owner (grants access)", "Forecasting CoE (source of published outputs)"],
+    lifecycleEmphasis:
+      "Present throughout the lifecycle wherever a published version exists; always reflects the current source of truth, never a pending draft under review.",
+    colorScheme: {
+      badgeBg: "bg-slate-50 text-slate-700 border-slate-200",
+      badgeText: "text-slate-700",
+      borderAccent: "border-l-slate-500",
+    },
+  },
 ];
 
 export function getPersona(slug: string) {
@@ -462,6 +498,12 @@ export const PERSONA_KPIS: Record<PersonaSlug, PersonaKpi[]> = {
     { label: "Avg. ruling cycle", value: "5.0 days", note: "From formal escalation to binding sign-off" },
     { label: "Risk thresholds tracked", value: "4", note: "Gross margin, launch slip, supply bottleneck" },
   ],
+  audience: [
+    { label: "Published forecasts visible", value: "6", note: "Current source-of-truth versions only" },
+    { label: "Last sync from SANITY", value: "2 hrs ago", note: "Auto-refreshed on every major publish" },
+    { label: "Default rollup level", value: "Region", note: "Switchable to Country, Cluster or Global" },
+    { label: "Edit / approval rights", value: "0", note: "Read-only access, provisioned by Forecast Owner" },
+  ],
 };
 
 export type PersonaAction = {
@@ -503,4 +545,6 @@ export const PERSONA_ACTIONS: Record<PersonaSlug, PersonaAction[]> = {
     { forecastId: "sdz-aflibercept", stage: "fromL3", task: "Review escalated portfolio-impact change exceeding $50M net variance threshold", due: "Nov 10", priority: "Urgent", actionType: "Governance Ruling" },
     { forecastId: "sdz-ustekinumab", stage: "fromL3", task: "Deliberate on contested scenario-selection between Commercial and Supply Chain", due: "Nov 17", priority: "High", actionType: "Governance Ruling" },
   ],
+  // Read-only role: no write queue by design.
+  audience: [],
 };

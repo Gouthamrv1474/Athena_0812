@@ -5,6 +5,8 @@ import Link from "next/link";
 import {
   Building2,
   CheckCircle2,
+  Crown,
+  Key,
   MapPin,
   Paperclip,
   Send,
@@ -15,6 +17,18 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { StatTile } from "@/components/persona/stat-tile";
 import { cn } from "@/lib/utils";
+
+// Source: Oct 21, 2026 progress review — access flows top-down. The Forecast Owner
+// assigns one Country Accountable per market; that person manages their own team's
+// access rather than the Owner inviting every stakeholder individually.
+const COUNTRY_ACCESS_TEAM = {
+  countryAccountable: { name: "Claire Dupont", role: "Country Accountable (DE)" },
+  members: [
+    { name: "Lukas Meyer", role: "Market Access Inputter" },
+    { name: "Sofia Keller", role: "Pricing & Tender SME" },
+    { name: "Ben Hoffmann", role: "Reviewer (suggestions only)" },
+  ],
+};
 
 const LOCAL_PRODUCTS = [
   {
@@ -274,6 +288,54 @@ export function CountryDashboard() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Top-down access delegation — Oct 21, 2026 progress review */}
+      <Card className="border-border/80 shadow-xs">
+        <CardHeader className="pb-3">
+          <div className="flex items-center gap-2">
+            <span className="flex size-7 items-center justify-center rounded-lg bg-amber-100 text-amber-900">
+              <Key className="size-4" />
+            </span>
+            <div>
+              <CardTitle className="text-base text-navy-900">Country Accountable &amp; Team Access</CardTitle>
+              <CardDescription>
+                Access flows top-down only: the Forecast Owner assigns one Country Accountable per market, who then
+                manages their own team&apos;s access — country teams cannot self-request access to a forecast they
+                don&apos;t know exists.
+              </CardDescription>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-wrap items-stretch gap-3">
+            <div className="flex min-w-56 items-center gap-2.5 rounded-lg border border-amber-300 bg-amber-50/60 p-3">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500 text-white">
+                <Crown className="size-4" />
+              </span>
+              <div>
+                <p className="text-xs font-bold text-navy-900">{COUNTRY_ACCESS_TEAM.countryAccountable.name}</p>
+                <p className="text-[11px] text-amber-900">{COUNTRY_ACCESS_TEAM.countryAccountable.role}</p>
+                <p className="text-[10px] text-muted-foreground">Holds the only &quot;push to Region&quot; button</p>
+              </div>
+            </div>
+            {COUNTRY_ACCESS_TEAM.members.map((m) => (
+              <div key={m.name} className="flex min-w-48 items-center gap-2.5 rounded-lg border bg-card p-3">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-navy-50 text-navy-700 text-[10px] font-bold">
+                  {m.name.split(" ").map((n) => n[0]).join("")}
+                </span>
+                <div>
+                  <p className="text-xs font-semibold text-navy-900">{m.name}</p>
+                  <p className="text-[11px] text-muted-foreground">{m.role}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 text-[11px] text-muted-foreground">
+            Role groups are Sandoz-owned (SANITY / HR hierarchy), not self-declared in Athena — the Country
+            Accountable is simply the entry point the Owner grants access to.
+          </p>
+        </CardContent>
+      </Card>
     </div>
   );
 }

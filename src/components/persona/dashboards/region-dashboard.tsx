@@ -8,6 +8,7 @@ import {
   Check,
   CheckCircle2,
   Clock4,
+  GitCommitHorizontal,
   Globe2,
   Map,
   PackageCheck,
@@ -19,6 +20,25 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { StatTile } from "@/components/persona/stat-tile";
 import { cn } from "@/lib/utils";
+
+// Source: Oct 21, 2026 progress review — Excel-style versioning with partial acceptance
+// (a country's draft of N assumption changes can be partially accepted; only the accepted
+// subset rolls into the next major version, the full draft stays in the audit trail).
+const VERSION_DRAFT = {
+  forecastId: "sdz-ustekinumab",
+  product: "SDZ-Ustekinumab",
+  country: "Germany (DE)",
+  baseVersion: "v2.0",
+  draftVersion: "v2.1",
+  submittedBy: "Claire Dupont (Country Accountable, DE)",
+  items: [
+    { id: "item-1", label: "Hospital tender discount increased 35% → 42%", impact: "-$8.2M" },
+    { id: "item-2", label: "Retail channel share rebalanced 30% → 33%", impact: "+$1.1M" },
+    { id: "item-3", label: "Biosimilar competitor entry brought forward 2 months", impact: "-$3.4M" },
+    { id: "item-4", label: "NSP floor price adjustment vs. originator benchmark", impact: "-$0.6M" },
+    { id: "item-5", label: "Pre-filled syringe SKU pack configuration update", impact: "$0M" },
+  ],
+};
 
 const COUNTRY_SUBMISSIONS = [
   {
@@ -111,10 +131,21 @@ const PACK_CONFIG_GATE = [
 
 export function RegionDashboard() {
   const [decisions, setDecisions] = React.useState<Record<string, "approved" | "rejected" | null>>({});
+  const [itemDecisions, setItemDecisions] = React.useState<Record<string, boolean | null>>(
+    Object.fromEntries(VERSION_DRAFT.items.map((i) => [i.id, null]))
+  );
+  const [finalized, setFinalized] = React.useState(false);
 
   const handleDecision = (id: string, action: "approved" | "rejected") => {
     setDecisions((prev) => ({ ...prev, [id]: action }));
   };
+
+  const setItemDecision = (id: string, accepted: boolean) => {
+    setItemDecisions((prev) => ({ ...prev, [id]: accepted }));
+  };
+
+  const allItemsDecided = Object.values(itemDecisions).every((v) => v !== null);
+  const acceptedCount = Object.values(itemDecisions).filter((v) => v === true).length;
 
   return (
     <div className="space-y-6">
@@ -265,6 +296,136 @@ export function RegionDashboard() {
               })}
             </TableBody>
           </Table>
+        </CardContent>
+      </Card>
+
+      {/* Version History & Partial Acceptance — mirrors Excel-style version history */}
+      <Card className="border-border/80 shadow-xs">
+        <CardHeader className="flex flex-col gap-1 border-b border-border/60 pb-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="flex size-7 items-center justify-center rounded-lg bg-navy-100 text-navy-800">
+                <GitCommitHorizontal className="size-4" />
+              </span>
+              <CardTitle className="text-lg text-navy-900">Version History &amp; Partial Acceptance</CardTitle>
+            </div>
+            <CardDescription className="mt-1">
+              A country draft doesn&apos;t have to be accepted or rejected as a whole — decide assumption by
+              assumption. Only the accepted subset carries into the next major version; the full draft stays in the
+              audit trail, Excel-style.
+            </CardDescription>
+          </div>
+          <Badge variant="outline" className="w-fit border-navy-300 text-navy-800">
+            {VERSION_DRAFT.product} · {VERSION_DRAFT.country}
+          </Badge>
+        </CardHeader>
+
+        <CardContent className="space-y-4 p-6">
+          {/* Version timeline */}
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="rounded-full bg-navy-800 px-3 py-1 font-bold text-white">{VERSION_DRAFT.baseVersion} · Published</span>
+            <span className="text-muted-foreground">→</span>
+            <span className="rounded-full border border-amber-300 bg-amber-50 px-3 py-1 font-bold text-amber-900">
+              {VERSION_DRAFT.draftVersion} · Country Draft ({VERSION_DRAFT.items.length} changes)
+            </span>
+            <span className="text-muted-foreground">→</span>
+            <span
+              className={cn(
+                "rounded-full px-3 py-1 font-bold",
+                finalized ? "bg-emerald-600 text-white" : "border border-dashed border-border text-muted-foreground"
+              )}
+            >
+              v3.0 {finalized ? `· Accepted (${acceptedCount}/${VERSION_DRAFT.items.length})` : "· Pending finalization"}
+            </span>
+          </div>
+          <p className="text-[11px] text-muted-foreground">Submitted by {VERSION_DRAFT.submittedBy}</p>
+
+          {/* Per-assumption decisions */}
+          <div className="divide-y divide-border/60 rounded-lg border border-border">
+            {VERSION_DRAFT.items.map((item) => {
+              const decision = itemDecisions[item.id];
+              return (
+                <div key={item.id} className="flex items-center justify-between gap-3 p-3 text-xs">
+                  <div className="min-w-0">
+                    <p className="font-medium text-foreground/90">{item.label}</p>
+                    <span
+                      className={cn(
+                        "tabular font-semibold",
+                        item.impact.startsWith("+")
+                          ? "text-emerald-700"
+                          : item.impact.startsWith("-")
+                          ? "text-amber-800"
+                          : "text-muted-foreground"
+                      )}
+                    >
+                      {item.impact}
+                    </span>
+                  </div>
+                  {finalized ? (
+                    decision ? (
+                      <span className="inline-flex shrink-0 items-center gap-1 font-bold text-emerald-700">
+                        <CheckCircle2 className="size-3.5" /> Accepted into v3.0
+                      </span>
+                    ) : (
+                      <span className="inline-flex shrink-0 items-center gap-1 font-bold text-red-600">
+                        <X className="size-3.5" /> Rejected (stays in v2.1 audit trail)
+                      </span>
+                    )
+                  ) : (
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setItemDecision(item.id, true)}
+                        className={cn(
+                          "rounded px-2.5 py-1 text-xs font-semibold transition-colors",
+                          decision === true
+                            ? "bg-emerald-600 text-white"
+                            : "border border-border bg-card text-emerald-700 hover:bg-emerald-50"
+                        )}
+                      >
+                        Accept
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setItemDecision(item.id, false)}
+                        className={cn(
+                          "rounded px-2.5 py-1 text-xs font-semibold transition-colors",
+                          decision === false
+                            ? "bg-red-600 text-white"
+                            : "border border-border bg-card text-red-700 hover:bg-red-50"
+                        )}
+                      >
+                        Reject
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] text-muted-foreground">
+              {finalized
+                ? "v3.0 created — full 5-change draft (v2.1) remains available for audit."
+                : `${Object.values(itemDecisions).filter((v) => v !== null).length} / ${VERSION_DRAFT.items.length} assumptions decided`}
+            </span>
+            {!finalized && (
+              <button
+                type="button"
+                disabled={!allItemsDecided}
+                onClick={() => setFinalized(true)}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold shadow-xs transition-colors",
+                  allItemsDecided
+                    ? "bg-navy-800 text-white hover:bg-navy-700"
+                    : "cursor-not-allowed bg-muted text-muted-foreground"
+                )}
+              >
+                Finalize v3.0 with Accepted Changes
+              </button>
+            )}
+          </div>
         </CardContent>
       </Card>
 

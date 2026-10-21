@@ -9,6 +9,7 @@ import { RegionDashboard } from "@/components/persona/dashboards/region-dashboar
 import { CountryDashboard } from "@/components/persona/dashboards/country-dashboard";
 import { StakeholdersDashboard } from "@/components/persona/dashboards/stakeholders-dashboard";
 import { GovernanceDashboard } from "@/components/persona/dashboards/governance-dashboard";
+import { AudienceDashboard } from "@/components/persona/dashboards/audience-dashboard";
 import { cn } from "@/lib/utils";
 
 // Opt segment out of Next.js Cache Components instant shell validation
@@ -43,6 +44,8 @@ export default async function PersonaDashboard({
         return <StakeholdersDashboard />;
       case "governance":
         return <GovernanceDashboard />;
+      case "audience":
+        return <AudienceDashboard />;
       default:
         return null;
     }
