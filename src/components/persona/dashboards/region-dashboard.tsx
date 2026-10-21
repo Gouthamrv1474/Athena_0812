@@ -194,11 +194,11 @@ export function RegionDashboard() {
               </CardTitle>
             </div>
             <CardDescription className="mt-1">
-              Per Athena Mandate §3.3 &amp; Memo p.10: Region is the primary review and approval layer for local market adjustments before global consolidation.
+              Region is the primary review and approval layer for local market adjustments before global consolidation.
             </CardDescription>
           </div>
           <Badge variant="outline" className="w-fit border-emerald-300 text-emerald-800">
-            Mandate §3.3 Decision Rights
+            Regional Approval Authority
           </Badge>
         </CardHeader>
 
@@ -439,7 +439,7 @@ export function RegionDashboard() {
               </span>
               <div>
                 <CardTitle className="text-base text-navy-900">Pack Configuration Governance Gate</CardTitle>
-                <CardDescription>Athena Memo p.13: Region confirms pack configs prior to regulatory filing</CardDescription>
+                <CardDescription>Region confirms pack configs prior to regulatory filing</CardDescription>
               </div>
             </div>
           </CardHeader>
@@ -476,7 +476,7 @@ export function RegionDashboard() {
               </span>
               <div>
                 <CardTitle className="text-base text-navy-900">Regional Operating Mandate</CardTitle>
-                <CardDescription>Roles &amp; Responsibilities Guide Section 3.3</CardDescription>
+                <CardDescription>How Region fits into the forecasting lifecycle</CardDescription>
               </div>
             </div>
           </CardHeader>
@@ -503,7 +503,7 @@ export function RegionDashboard() {
             </span>
             <div>
               <CardTitle className="text-base text-navy-900">Europe Forecast Evolution &amp; Post-Submission Decisions</CardTitle>
-              <CardDescription>Athena Memo p.12-13</CardDescription>
+              <CardDescription>How country-level forecasts roll up and how late changes are governed</CardDescription>
             </div>
           </div>
         </CardHeader>

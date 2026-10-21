@@ -36,7 +36,7 @@ function EntryList({ entries, highlight }: { entries: LifecycleEntry[]; highligh
   );
 }
 
-/** Section 4 of the Roles & Responsibilities guide, rendered as a table. Highlights one persona's cells when given. */
+/** Responsibilities across the forecasting lifecycle, rendered as a table. Highlights one persona's cells when given. */
 export function LifecycleTable({ highlight }: { highlight?: PersonaSlug }) {
   return (
     <Table>

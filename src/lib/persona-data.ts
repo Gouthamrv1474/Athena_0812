@@ -1,4 +1,4 @@
-// Static demo data. Derived from "ATHENA – Roles & Responsibilities guide" (section 3 & 4).
+// Static demo data for the ATHENA persona dashboards.
 // Figures and action items are illustrative only.
 
 import {
@@ -51,9 +51,9 @@ export type Persona = {
 export const PERSONAS: Persona[] = [
   {
     slug: "accountable",
-    name: "Party Accountable for the Forecast (Commercial Owner)",
-    roleTitle: "Global Commercial & Portfolio Lead / Accountable Owner",
-    shortLabel: "Commercial Owner",
+    name: "Forecast Owner",
+    roleTitle: "Global Commercial & Portfolio Lead",
+    shortLabel: "Forecast Owner",
     representativeUser: {
       name: "Nalina Sen",
       initials: "NS",
@@ -62,7 +62,7 @@ export const PERSONAS: Persona[] = [
     },
     icon: UserCheck,
     purpose:
-      "Acts as the single party accountable for the forecast and drives strategic alignment, review, governance and final scenario sign-off. Accountability does not mean performing every forecasting activity.",
+      "Acts as the single forecast owner, driving strategic alignment, review, governance and final scenario sign-off. Owning the forecast does not mean performing every forecasting activity.",
     whoAreThey:
       "CCO Platform is accountable for all Bio, GLP-1, Gx-In-house and Gx Cross regional BD projects. Regions are accountable for single-region Gx BD projects.",
     accountabilities: [
@@ -96,7 +96,7 @@ export const PERSONAS: Persona[] = [
   },
   {
     slug: "fc-coe",
-    name: "Forecasting Center of Excellence (Technical Lead)",
+    name: "Forecasting Center of Excellence",
     roleTitle: "Global Lead Forecaster & Methodology Architect",
     shortLabel: "Forecasting CoE",
     representativeUser: {
@@ -120,7 +120,7 @@ export const PERSONAS: Persona[] = [
       "Maintain traceability of assumptions, evidence, rationale, timestamps, sources and approvals",
     ],
     keyInputs: [
-      "Business direction and inputs from the party accountable for the forecast",
+      "Business direction and inputs from the forecast owner",
       "Regional and country market inputs when applicable",
       "System-triggered events and update requests",
     ],
@@ -137,7 +137,7 @@ export const PERSONAS: Persona[] = [
       "Whether a technical forecast update is required",
     ],
     mainInteractions: [
-      "Party accountable for the forecast",
+      "Forecast Owner",
       "Regions and Countries",
       "Subject matter experts and approved data providers",
       "Integrated upstream and downstream systems",
@@ -152,7 +152,7 @@ export const PERSONAS: Persona[] = [
   },
   {
     slug: "region",
-    name: "Regional Commercial Lead (Region)",
+    name: "Regional Lead",
     roleTitle: "Regional Commercial Director & Country Coordinator",
     shortLabel: "Regional Lead",
     representativeUser: {
@@ -184,7 +184,7 @@ export const PERSONAS: Persona[] = [
       "Confirmed pack configuration and launch commitment",
     ],
     decisionRights: ["Regional approval of forecasts from L-3", "Modification or rejection of country-proposed assumptions"],
-    mainInteractions: ["Countries", "FC CoE", "Party accountable for the forecast", "Launch and other relevant functions"],
+    mainInteractions: ["Countries", "FC CoE", "Forecast Owner", "Launch and other relevant functions"],
     lifecycleEmphasis: "Before L-3: consulted selectively. From L-3: systematic review and primary approval layer before global consolidation.",
     colorScheme: {
       badgeBg: "bg-emerald-50 text-emerald-700 border-emerald-200",
@@ -194,7 +194,7 @@ export const PERSONAS: Persona[] = [
   },
   {
     slug: "country",
-    name: "Country Brand & Market Lead (Country)",
+    name: "Country Lead",
     roleTitle: "Country Brand Manager & Local Market Specialist",
     shortLabel: "Country Lead",
     representativeUser: {
@@ -224,7 +224,7 @@ export const PERSONAS: Persona[] = [
       "Market validation and supporting evidence",
     ],
     decisionRights: ["Propose changes to forecasts / assumptions", "Maintain designated local inputs"],
-    mainInteractions: ["Region", "FC CoE", "Party accountable for the forecast"],
+    mainInteractions: ["Region", "FC CoE", "Forecast Owner"],
     lifecycleEmphasis: "Direct operational and systematic participation begins at L-3.",
     colorScheme: {
       badgeBg: "bg-amber-50 text-amber-800 border-amber-200",
@@ -234,7 +234,7 @@ export const PERSONAS: Persona[] = [
   },
   {
     slug: "stakeholders",
-    name: "Authorized Cross-Functional Stakeholders (BD / PM / LM)",
+    name: "Cross-Functional Stakeholders",
     roleTitle: "Business Development, Project & Launch Management Specialist",
     shortLabel: "Cross-Functional Partner",
     representativeUser: {
@@ -261,7 +261,7 @@ export const PERSONAS: Persona[] = [
     ],
     keyOutputs: ["Complete update request", "Documented evidence and source", "Clarifications and specialist recommendations"],
     decisionRights: ["Request a review; approval rights depend on the governance design", "Trigger escalation where applicable"],
-    mainInteractions: ["Party accountable for the forecast", "FC CoE", "Regions / Countries where relevant"],
+    mainInteractions: ["Forecast Owner", "FC CoE", "Regions / Countries where relevant"],
     lifecycleEmphasis: "Can participate throughout the lifecycle, based on trigger type, authorization and subject-matter need.",
     colorScheme: {
       badgeBg: "bg-cyan-50 text-cyan-800 border-cyan-200",
@@ -271,7 +271,7 @@ export const PERSONAS: Persona[] = [
   },
   {
     slug: "governance",
-    name: "Applicable Governance Body (Executive Committee)",
+    name: "Governance Board",
     roleTitle: "Portfolio Review Board & Escalation Committee",
     shortLabel: "Governance Board",
     representativeUser: {
@@ -289,7 +289,7 @@ export const PERSONAS: Persona[] = [
     keyInputs: ["Change rationale, impact and supporting evidence", "Prior review and approval history"],
     keyOutputs: ["Governance decision and conditions", "Documented approval, rejection or direction"],
     decisionRights: ["Final authority for matters within its governance mandate"],
-    mainInteractions: ["Party accountable for the forecast", "Relevant Regions, Countries and functions"],
+    mainInteractions: ["Forecast Owner", "Relevant Regions, Countries and functions"],
     lifecycleEmphasis: "Engaged only when predefined (escalation) criteria, thresholds or trigger conditions are met.",
     colorScheme: {
       badgeBg: "bg-purple-50 text-purple-800 border-purple-200",
@@ -299,9 +299,9 @@ export const PERSONAS: Persona[] = [
   },
   {
     slug: "audience",
-    name: "Audience / Read-Only Stakeholder",
+    name: "Audience (Read-Only)",
     roleTitle: "Finance & Portfolio Reporting Viewer",
-    shortLabel: "Audience (Read-only)",
+    shortLabel: "Audience",
     representativeUser: {
       name: "Priya Nair",
       initials: "PN",

@@ -4,19 +4,14 @@ import * as React from "react";
 import Link from "next/link";
 import {
   AlertCircle,
-  ArrowRight,
-  BarChart3,
   Check,
   CheckCircle2,
   ChevronRight,
-  ExternalLink,
   Layers,
   PieChart,
   Send,
   Sliders,
-  TrendingDown,
   TrendingUp,
-  XCircle,
 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -24,7 +19,6 @@ import { StatusBadge } from "@/components/forecast/status-badge";
 import { StatTile } from "@/components/persona/stat-tile";
 import { cn } from "@/lib/utils";
 
-// Source: FC Memo "Who is accountable for forecasts for pipeline assets?" (p.3-4)
 const ACCOUNTABILITY_BY_PROJECT_TYPE = [
   {
     type: "Gx & AI — In-House",
@@ -53,7 +47,6 @@ const ACCOUNTABILITY_BY_PROJECT_TYPE = [
   },
 ];
 
-// Data tailored to CCO Platform Commercial Owner (Accountable Party)
 const PORTFOLIO_PROJECTS = [
   {
     id: "sdz-ustekinumab",
@@ -183,11 +176,11 @@ export function AccountableDashboard() {
               </CardTitle>
             </div>
             <CardDescription className="mt-1">
-              Per Athena Mandate §3.1: As Accountable Party, select 3 scenario ranges (Downside, Base, Upside) and provide binding commercial sign-off for SANITY transfer.
+              As the accountable owner, select 3 scenario ranges (Downside, Base, Upside) and provide binding commercial sign-off for SANITY transfer.
             </CardDescription>
           </div>
           <Badge variant="outline" className="w-fit border-navy-300 text-navy-800">
-            Mandate §3.1 Decision Rights
+            Sign-off Authority
           </Badge>
         </CardHeader>
 
@@ -347,7 +340,7 @@ export function AccountableDashboard() {
             </div>
 
             <div className="rounded-lg border border-border bg-card p-3 text-xs text-muted-foreground">
-              <p className="font-semibold text-navy-900">Threshold Governance Rule (Athena §3.1 &amp; Memo p.8):</p>
+              <p className="font-semibold text-navy-900">Threshold Governance Rule:</p>
               <p className="mt-0.5">
                 Material changes (Launch date change &gt; 15 days or Value/volume change &gt; 5%) require Accountable escalation. Immaterial updates are logged and auto-approved within Athena.
               </p>
@@ -388,18 +381,18 @@ export function AccountableDashboard() {
               </div>
             </div>
             <p className="text-[11px] text-muted-foreground italic">
-              "Global review should not become a second regional review process; focus strictly on major value drivers and strategic fit." — Memo §FC Responsibility Shift
+              "Global review should not become a second regional review process; focus strictly on major value drivers and strategic fit."
             </p>
           </CardContent>
         </Card>
       </div>
 
-      {/* Accountability classification varies by project type — Memo p.3-4 */}
+      {/* Accountability classification varies by project type */}
       <Card className="border-border/80 shadow-xs">
         <CardHeader className="pb-3">
           <CardTitle className="text-base text-navy-900">Accountability Classification by Project Type</CardTitle>
           <CardDescription>
-            Memo §Who is accountable: accountability is determined at individual project level, not at asset/molecule level, and shifts at defined handover gates.
+            Accountability is determined at individual project level, not at asset/molecule level, and shifts at defined handover gates.
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">

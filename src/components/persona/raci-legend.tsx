@@ -1,7 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { BookOpenCheck } from "lucide-react";
 
-// Source: Roles & Responsibilities guide, Section 6 "Working definitions" & Section 7 "Glossary"
 const WORKING_DEFINITIONS = [
   { term: "Accountable", definition: "The role with final ownership of the business outcome." },
   { term: "Responsible", definition: "The role that performs or coordinates the activity." },
@@ -35,7 +34,7 @@ export function RaciLegend() {
           </span>
           <div>
             <CardTitle className="text-base text-navy-900">Working Definitions &amp; Glossary</CardTitle>
-            <CardDescription>Roles &amp; Responsibilities guide, Sections 6 &amp; 7 — shared vocabulary used across every persona dashboard</CardDescription>
+            <CardDescription>Shared vocabulary used across every persona dashboard</CardDescription>
           </div>
         </div>
       </CardHeader>

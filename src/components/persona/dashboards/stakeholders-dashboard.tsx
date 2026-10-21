@@ -11,7 +11,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { StatTile } from "@/components/persona/stat-tile";
 
-// Source: Memo "Automated Forecast Updates" (p.12)
 const AUTOMATED_TRIGGER_TYPES = [
   "Launch date changes",
   "Development or regulatory milestone updates",
@@ -116,11 +115,11 @@ export function StakeholdersDashboard() {
                 </CardTitle>
               </div>
               <Badge variant="outline" className="border-cyan-300 text-cyan-800">
-                Athena Mandate §3.5
+                Event Trigger Rights
               </Badge>
             </div>
             <CardDescription className="mt-1">
-              Per Athena Memo p.7 &amp; p.9: BD, PM, or LM can trigger forecast assessments based on business events, milestone updates, or regulatory shifts.
+              BD, PM, or LM can trigger forecast assessments based on business events, milestone updates, or regulatory shifts.
             </CardDescription>
           </CardHeader>
 
@@ -196,7 +195,7 @@ export function StakeholdersDashboard() {
 
             <div className="flex items-center justify-between pt-2">
               <span className="text-[11px] text-muted-foreground">
-                Automated intake route: FC CoE (Dr. Gaurav Verma) &amp; Commercial Owner
+                Automated intake route: FC CoE (Dr. Gaurav Verma) &amp; Forecast Owner
               </span>
               <button
                 type="button"
@@ -247,12 +246,12 @@ export function StakeholdersDashboard() {
         </Card>
       </div>
 
-      {/* Automated trigger taxonomy — Memo p.12 */}
+      {/* Automated trigger taxonomy */}
       <Card className="border-border/80 shadow-xs">
         <CardHeader className="pb-3">
           <CardTitle className="text-base text-navy-900">Automated Forecast Update Triggers</CardTitle>
           <CardDescription>
-            Athena Memo p.12: beyond manual requests, forecasts can be automatically triggered by these predefined upstream events
+            Beyond manual requests, forecasts can be automatically triggered by these predefined upstream events
           </CardDescription>
         </CardHeader>
         <CardContent>

@@ -83,7 +83,7 @@ export function PersonaSwitcher() {
                 Demo Persona Switcher
               </span>
               <span className="rounded-full bg-gold-100 px-2 py-0.5 text-[10px] font-semibold text-gold-800">
-                ATHENA Roles &amp; Resp
+                7 Roles
               </span>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">

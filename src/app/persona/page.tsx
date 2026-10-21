@@ -7,9 +7,8 @@ import { RaciLegend } from "@/components/persona/raci-legend";
 import { PERSONAS } from "@/lib/persona-data";
 import { cn } from "@/lib/utils";
 
-// Source: Oct 21, 2026 progress review — the 6 governance personas above describe
-// decision rights per the Roles & Responsibilities guide; underneath them, Athena
-// provisions access through a much simpler task-based model.
+// The governance personas above describe decision rights; underneath them, Athena
+// provisions day-to-day access through a much simpler task-based model.
 const OPERATING_MODEL = [
   {
     icon: Crown,
@@ -40,26 +39,26 @@ export default function PersonaHub() {
           <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <Link href="/" className="hover:text-navy-500">ATHENA</Link>
             <ChevronRight className="size-3" />
-            <span className="font-medium text-foreground">Roles &amp; Governance Personas</span>
+            <span className="font-medium text-foreground">Personas</span>
           </nav>
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-gold-700">
-                ATHENA Roles &amp; Responsibilities Architecture
+                ATHENA Forecasting Platform
               </p>
               <h1 className="mt-1 text-2xl font-bold tracking-tight text-navy-900 sm:text-3xl">
-                Persona Dashboards &amp; Mandates
+                Persona Dashboards
               </h1>
               <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-                Role-specific operational views of the ATHENA forecasting platform based on Section 3 &amp; 4 of the
-                Roles &amp; Responsibilities guide. Select a persona below or use the profile switcher in the top right
-                to simulate how each role interacts with forecasts, approvals, and escalations.
+                Role-specific operational views of the ATHENA forecasting platform. Select a persona below or use the
+                profile switcher in the top right to simulate how each role interacts with forecasts, approvals, and
+                escalations.
               </p>
             </div>
           </div>
         </div>
 
-        {/* 6 Persona Cards */}
+        {/* Persona Cards */}
         <section className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {PERSONAS.map((p) => {
             const Icon = p.icon;
@@ -130,8 +129,7 @@ export default function PersonaHub() {
           <CardHeader className="pb-3">
             <CardTitle className="text-lg text-navy-900">How Athena Access Is Provisioned</CardTitle>
             <CardDescription>
-              Confirmed in the Oct 21, 2026 progress review: the six roles above describe decision rights per the
-              Roles &amp; Responsibilities guide. Day-to-day Athena access is provisioned through a simpler,
+              The roles above describe decision rights; day-to-day Athena access is provisioned through a simpler,
               task-based model underneath them.
             </CardDescription>
           </CardHeader>
@@ -156,7 +154,7 @@ export default function PersonaHub() {
           <CardHeader>
             <CardTitle className="text-lg text-navy-900">Full Forecast Lifecycle Matrix</CardTitle>
             <CardDescription>
-              End-to-end responsibilities across the forecasting lifecycle, from initial forecast creation through Before L-3 and From L-3 (section 4 of the guide)
+              End-to-end responsibilities across the forecasting lifecycle, from initial forecast creation through Before L-3 and From L-3
             </CardDescription>
           </CardHeader>
           <CardContent className="overflow-x-auto px-0">

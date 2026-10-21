@@ -117,11 +117,11 @@ export function GovernanceDashboard() {
               </CardTitle>
             </div>
             <CardDescription className="mt-1">
-              Per Athena Mandate §3.6 &amp; Memo p.14: Final authority on material matters, threshold breaches, and key country scope decisions. Athena preserves stage-gate governance.
+              Final authority on material matters, threshold breaches, and key country scope decisions. Athena preserves existing stage-gate governance.
             </CardDescription>
           </div>
           <Badge variant="outline" className="border-purple-300 text-purple-900">
-            Mandate §3.6 Authority
+            Final Authority
           </Badge>
         </CardHeader>
 
@@ -219,7 +219,7 @@ export function GovernanceDashboard() {
             <Scale className="size-4 text-purple-800" />
           </div>
           <CardDescription>
-            Section 3.6 &amp; Memo p.13-14: Explicit boundaries triggering mandatory governance intervention
+            Explicit boundaries that trigger mandatory governance intervention
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
@@ -241,7 +241,7 @@ export function GovernanceDashboard() {
         </CardContent>
       </Card>
 
-      {/* Escalation independence & launch date governance — Memo p.13-14 */}
+      {/* Escalation independence & launch date governance */}
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="border-border/80 shadow-xs">
           <CardHeader className="pb-3">
@@ -251,7 +251,7 @@ export function GovernanceDashboard() {
               </span>
               <div>
                 <CardTitle className="text-base text-navy-900">Escalation Is Independent of Process Approvals</CardTitle>
-                <CardDescription>Memo §Escalation/Elevation</CardDescription>
+                <CardDescription>Escalation and workflow approval are separate tracks</CardDescription>
               </div>
             </div>
           </CardHeader>
@@ -272,7 +272,7 @@ export function GovernanceDashboard() {
               </span>
               <div>
                 <CardTitle className="text-base text-navy-900">Launch Date Governance</CardTitle>
-                <CardDescription>Memo §Launch Date Governance</CardDescription>
+                <CardDescription>How Athena estimates and refines key-country launch dates</CardDescription>
               </div>
             </div>
           </CardHeader>

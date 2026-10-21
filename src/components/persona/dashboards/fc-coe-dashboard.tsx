@@ -16,7 +16,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { StatTile } from "@/components/persona/stat-tile";
 import { cn } from "@/lib/utils";
 
-// Source: Memo "Supplemental details - FC Input gathering" table (p.11-12)
 const INPUT_OWNERSHIP_MAP = [
   { input: "Geography scope (Region / Country)", early: "CCO Platform", beforeL3: "CCO Platform (aligned with Region as needed)", fromL3: "CCO Platform / Region" },
   { input: "Product / molecule, dosage form & strength", early: "CCO Platform (Pipeline)", beforeL3: "CCO Platform (Pipeline)", fromL3: "Region" },
@@ -161,7 +160,7 @@ export function FcCoeDashboard() {
               </CardTitle>
             </div>
             <CardDescription className="mt-1">
-              Per Athena Mandate §3.2: FC CoE owns forecast technical quality—beyond consolidating stakeholder inputs—translating evidence into methodologically consistent models, ranges, and analogues.
+              FC CoE owns forecast technical quality—beyond consolidating stakeholder inputs—translating evidence into methodologically consistent models, ranges, and analogues.
             </CardDescription>
           </div>
           <div className="flex items-center gap-2">
@@ -219,7 +218,7 @@ export function FcCoeDashboard() {
                 </TableBody>
               </Table>
               <p className="border-t border-border/60 px-6 py-3 text-[11px] text-muted-foreground italic">
-                Latest thinking per Athena Memo — ownership of each input is still under discussion and subject to change.
+                Latest thinking only — ownership of each input is still under discussion and subject to change.
               </p>
             </div>
           ) : activeTab === "qa" ? (
@@ -329,7 +328,7 @@ export function FcCoeDashboard() {
               </span>
               <div>
                 <CardTitle className="text-base text-navy-900">Proactive Information Gap Protocol</CardTitle>
-                <CardDescription>Athena Memo p.5: Close gaps centrally before requesting SME support</CardDescription>
+                <CardDescription>Close gaps centrally before requesting SME support</CardDescription>
               </div>
             </div>
           </CardHeader>
@@ -367,7 +366,7 @@ export function FcCoeDashboard() {
               </span>
               <div>
                 <CardTitle className="text-base text-navy-900">Audit-Ready Decision &amp; Traceability Record</CardTitle>
-                <CardDescription>Section 3.2 Decision Rights: Maintain full model lineage</CardDescription>
+                <CardDescription>Maintain full model lineage</CardDescription>
               </div>
             </div>
           </CardHeader>

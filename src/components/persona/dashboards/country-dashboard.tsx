@@ -128,7 +128,7 @@ export function CountryDashboard() {
                 </CardTitle>
               </div>
               <Badge variant="outline" className="border-amber-300 text-amber-900">
-                Mandate §3.4
+                Local Input Submission
               </Badge>
             </div>
             <CardDescription className="mt-1">
@@ -211,7 +211,7 @@ export function CountryDashboard() {
             {/* Evidence & Rationale */}
             <div>
               <label className="text-xs font-semibold text-navy-900">
-                Documented Market Rationale (Required by Athena §3.4)
+                Documented Market Rationale (Required for Submission)
               </label>
               <textarea
                 rows={2}
@@ -260,7 +260,7 @@ export function CountryDashboard() {
         <Card className="border-border/80 shadow-xs">
           <CardHeader className="pb-3">
             <CardTitle className="text-base text-navy-900">Germany Market Pipeline Status</CardTitle>
-            <CardDescription>Section 3.4 Active Local Forecasts</CardDescription>
+            <CardDescription>Active Local Forecasts</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {LOCAL_PRODUCTS.map((p) => (
