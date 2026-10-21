@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Bell, CalendarClock, Search } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { BrandMark } from "./brand-mark";
+import { PersonaSwitcher } from "./persona-switcher";
 import { SidebarNav } from "./sidebar-nav";
 import { CYCLE } from "@/lib/forecast-data";
 
@@ -48,9 +49,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Bell className="size-4" />
               <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-gold-500 ring-2 ring-background" />
             </button>
-            <Avatar className="size-8">
-              <AvatarFallback className="bg-navy-500 text-xs font-semibold text-white">GV</AvatarFallback>
-            </Avatar>
+            <PersonaSwitcher />
           </div>
         </header>
         <main className="flex-1 px-5 py-8 lg:px-8">{children}</main>

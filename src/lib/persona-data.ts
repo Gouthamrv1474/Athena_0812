@@ -22,7 +22,14 @@ export type PersonaSlug =
 export type Persona = {
   slug: PersonaSlug;
   name: string;
+  roleTitle: string;
   shortLabel: string;
+  representativeUser: {
+    name: string;
+    initials: string;
+    title: string;
+    department: string;
+  };
   icon: LucideIcon;
   purpose: string;
   whoAreThey?: string;
@@ -32,13 +39,25 @@ export type Persona = {
   decisionRights: string[];
   mainInteractions: string[];
   lifecycleEmphasis: string;
+  colorScheme: {
+    badgeBg: string;
+    badgeText: string;
+    borderAccent: string;
+  };
 };
 
 export const PERSONAS: Persona[] = [
   {
     slug: "accountable",
-    name: "Party Accountable for the Forecast",
-    shortLabel: "Accountable",
+    name: "Party Accountable for the Forecast (Commercial Owner)",
+    roleTitle: "Global Commercial & Portfolio Lead / Accountable Owner",
+    shortLabel: "Commercial Owner",
+    representativeUser: {
+      name: "Nalina Sen",
+      initials: "NS",
+      title: "Global Commercial Head, Biosimilars & Cross-Regional BD",
+      department: "Global Commercial Operations",
+    },
     icon: UserCheck,
     purpose:
       "Acts as the single party accountable for the forecast and drives strategic alignment, review, governance and final scenario sign-off. Accountability does not mean performing every forecasting activity.",
@@ -67,11 +86,23 @@ export const PERSONAS: Persona[] = [
     mainInteractions: ["FC CoE", "Regions and Countries", "BD, PM, LM and other functions", "Applicable governance bodies"],
     lifecycleEmphasis:
       "Initial and before L-3: central ownership and strategic review. From L-3: consolidated project outlook, significant forecast changes, key markets, portfolio impact, supply implications and major value drivers.",
+    colorScheme: {
+      badgeBg: "bg-navy-50 text-navy-700 border-navy-200",
+      badgeText: "text-navy-700",
+      borderAccent: "border-l-navy-600",
+    },
   },
   {
     slug: "fc-coe",
-    name: "Forecasting Center of Excellence (FC CoE)",
-    shortLabel: "FC CoE",
+    name: "Forecasting Center of Excellence (Technical Lead)",
+    roleTitle: "Global Lead Forecaster & Methodology Architect",
+    shortLabel: "Forecasting CoE",
+    representativeUser: {
+      name: "Dr. Gaurav Verma",
+      initials: "GV",
+      title: "Head of Forecasting Center of Excellence (FC CoE)",
+      department: "Global Commercial Analytics & Insights",
+    },
     icon: FlaskConical,
     purpose:
       "Owns the technical quality of the forecast — not merely the consolidation of inputs — and converts available evidence into methodologically consistent assumptions, forecast ranges and scenarios. Acts as a strategic forecasting partner.",
@@ -111,11 +142,23 @@ export const PERSONAS: Persona[] = [
     ],
     lifecycleEmphasis:
       "Remains responsible for forecast generation, assumption development, technical quality, documentation and global consolidation throughout the lifecycle.",
+    colorScheme: {
+      badgeBg: "bg-indigo-50 text-indigo-700 border-indigo-200",
+      badgeText: "text-indigo-700",
+      borderAccent: "border-l-indigo-600",
+    },
   },
   {
     slug: "region",
-    name: "Region",
-    shortLabel: "Region",
+    name: "Regional Commercial Lead (Region)",
+    roleTitle: "Regional Commercial Director & Country Coordinator",
+    shortLabel: "Regional Lead",
+    representativeUser: {
+      name: "Marcus Lindner",
+      initials: "ML",
+      title: "Commercial Director, Western & Central Europe",
+      department: "Regional Commercial Operations - Europe",
+    },
     icon: Globe2,
     purpose:
       "Provides a regional market lens, coordinates country input and becomes the primary review and approval layer for local changes from L-3.",
@@ -141,11 +184,23 @@ export const PERSONAS: Persona[] = [
     decisionRights: ["Regional approval of forecasts from L-3", "Modification or rejection of country-proposed assumptions"],
     mainInteractions: ["Countries", "FC CoE", "Party accountable for the forecast", "Launch and other relevant functions"],
     lifecycleEmphasis: "Before L-3: consulted selectively. From L-3: systematic review and primary approval layer before global consolidation.",
+    colorScheme: {
+      badgeBg: "bg-emerald-50 text-emerald-700 border-emerald-200",
+      badgeText: "text-emerald-700",
+      borderAccent: "border-l-emerald-600",
+    },
   },
   {
     slug: "country",
-    name: "Country",
-    shortLabel: "Country",
+    name: "Country Brand & Market Lead (Country)",
+    roleTitle: "Country Brand Manager & Local Market Specialist",
+    shortLabel: "Country Lead",
+    representativeUser: {
+      name: "Claire Dupont",
+      initials: "CD",
+      title: "Product Lead, Specialty & Hospital Care Germany",
+      department: "Country Commercial Operations - Germany",
+    },
     icon: MapPin,
     purpose:
       "Contributes local market intelligence and proposes justified market-specific adjustments to the centrally generated forecast from L-3. The central forecast remains the starting point; country changes should be based on specific market insight.",
@@ -169,11 +224,23 @@ export const PERSONAS: Persona[] = [
     decisionRights: ["Propose changes to forecasts / assumptions", "Maintain designated local inputs"],
     mainInteractions: ["Region", "FC CoE", "Party accountable for the forecast"],
     lifecycleEmphasis: "Direct operational and systematic participation begins at L-3.",
+    colorScheme: {
+      badgeBg: "bg-amber-50 text-amber-800 border-amber-200",
+      badgeText: "text-amber-800",
+      borderAccent: "border-l-amber-600",
+    },
   },
   {
     slug: "stakeholders",
-    name: "Authorized Stakeholders and Functions",
-    shortLabel: "Stakeholders",
+    name: "Authorized Cross-Functional Stakeholders (BD / PM / LM)",
+    roleTitle: "Business Development, Project & Launch Management Specialist",
+    shortLabel: "Cross-Functional Partner",
+    representativeUser: {
+      name: "Thomas Richter",
+      initials: "TR",
+      title: "Senior Launch & Portfolio Program Manager",
+      department: "Global Launch & Program Management",
+    },
     icon: Users,
     purpose: "Provide specialist information or initiate a forecast review when a valid business event, decision or information change occurs.",
     whoAreThey: "Business Development, Project Management and Launch Management.",
@@ -194,11 +261,23 @@ export const PERSONAS: Persona[] = [
     decisionRights: ["Request a review; approval rights depend on the governance design", "Trigger escalation where applicable"],
     mainInteractions: ["Party accountable for the forecast", "FC CoE", "Regions / Countries where relevant"],
     lifecycleEmphasis: "Can participate throughout the lifecycle, based on trigger type, authorization and subject-matter need.",
+    colorScheme: {
+      badgeBg: "bg-cyan-50 text-cyan-800 border-cyan-200",
+      badgeText: "text-cyan-800",
+      borderAccent: "border-l-cyan-600",
+    },
   },
   {
     slug: "governance",
-    name: "Applicable Governance Body",
-    shortLabel: "Governance",
+    name: "Applicable Governance Body (Executive Committee)",
+    roleTitle: "Portfolio Review Board & Escalation Committee",
+    shortLabel: "Governance Board",
+    representativeUser: {
+      name: "Dr. Elena Rostova",
+      initials: "ER",
+      title: "Chair, Executive Portfolio Governance & Risk Committee",
+      department: "Executive Leadership Team & Sandoz Portfolio Board",
+    },
     icon: Gavel,
     purpose: "Reviews and decides escalated material matters under the approved governance framework.",
     accountabilities: [
@@ -210,6 +289,11 @@ export const PERSONAS: Persona[] = [
     decisionRights: ["Final authority for matters within its governance mandate"],
     mainInteractions: ["Party accountable for the forecast", "Relevant Regions, Countries and functions"],
     lifecycleEmphasis: "Engaged only when predefined (escalation) criteria, thresholds or trigger conditions are met.",
+    colorScheme: {
+      badgeBg: "bg-purple-50 text-purple-800 border-purple-200",
+      badgeText: "text-purple-800",
+      borderAccent: "border-l-purple-600",
+    },
   },
 ];
 
@@ -343,40 +427,40 @@ export type PersonaKpi = { label: string; value: string; note: string };
 
 export const PERSONA_KPIS: Record<PersonaSlug, PersonaKpi[]> = {
   accountable: [
-    { label: "Awaiting your sign-off", value: "2", note: "Due by Nov 14" },
-    { label: "Scenarios selected this cycle", value: "4/6", note: "Base, upside, downside" },
-    { label: "Escalations raised", value: "1", note: "SDZ-Aflibercept portfolio impact" },
-    { label: "Avg. review turnaround", value: "3.2 days", note: "Across active forecasts" },
+    { label: "Awaiting your sign-off", value: "2", note: "Due by Nov 14 (Ustekinumab, Edaravone)" },
+    { label: "Scenarios selected this cycle", value: "4/6", note: "Base, Upside (+15%), Downside (-20%)" },
+    { label: "Active escalations", value: "1", note: "SDZ-Aflibercept portfolio net impact" },
+    { label: "Avg. review turnaround", value: "3.2 days", note: "Target SLA < 5 days" },
   ],
   "fc-coe": [
-    { label: "In technical QA", value: "3", note: "Pre-consolidation" },
-    { label: "Assumption sets updated", value: "11", note: "This cycle" },
-    { label: "SME engagements open", value: "2", note: "Market share, competitive" },
-    { label: "Avg. generation cycle time", value: "1.8 days", note: "Baseline to first output" },
+    { label: "In technical QA", value: "3", note: "Pre-consolidation checks active" },
+    { label: "Assumption sets calibrated", value: "11", note: "Across 6 live products this cycle" },
+    { label: "SME engagements open", value: "2", note: "Market share, competitive analogue" },
+    { label: "Avg. model cycle time", value: "1.8 days", note: "Baseline to first calibrated output" },
   ],
   region: [
-    { label: "Country submissions pending", value: "4", note: "Awaiting regional decision" },
-    { label: "Pack configs confirmed", value: "5/6", note: "Before regulatory submission" },
-    { label: "Countries coordinated", value: "9", note: "Across 3 clusters" },
-    { label: "Escalations initiated", value: "0", note: "This cycle" },
+    { label: "Country submissions pending", value: "4", note: "DE, FR, UK, IT submissions in review" },
+    { label: "Pack configs confirmed", value: "5/6", note: "Pre-regulatory review gate complete" },
+    { label: "Affiliates coordinated", value: "9", note: "Across 3 European cluster teams" },
+    { label: "Regional variance to plan", value: "+3.4%", note: "Consolidated vs target budget" },
   ],
   country: [
-    { label: "Proposed changes submitted", value: "6", note: "With documented rationale" },
-    { label: "Awaiting regional decision", value: "3", note: "Approve / reject / modify" },
-    { label: "Channel inputs updated", value: "9", note: "Retail, hospital, tender" },
-    { label: "Market validation docs", value: "12", note: "Attached as evidence" },
+    { label: "Proposed adjustments", value: "6", note: "Documented with local market evidence" },
+    { label: "Awaiting regional sign-off", value: "3", note: "Pricing and tender adjustments" },
+    { label: "Channel assumptions updated", value: "9", note: "Retail, Hospital, Tender channels" },
+    { label: "Validation dossiers", value: "12", note: "Attached competitor and tender data" },
   ],
   stakeholders: [
-    { label: "Update requests initiated", value: "5", note: "BD, PM, LM" },
-    { label: "Awaiting clarification", value: "2", note: "From FC CoE" },
-    { label: "Outcome notifications", value: "8", note: "Received this cycle" },
-    { label: "Avg. request-to-decision", value: "4.1 days", note: "Across all triggers" },
+    { label: "Update triggers logged", value: "5", note: "BD (2), Project Mgmt (2), Launch (1)" },
+    { label: "Awaiting CoE technical intake", value: "2", note: "Clarifications requested on launch delay" },
+    { label: "Outcome notifications", value: "8", note: "Approved milestone adjustments" },
+    { label: "Avg. trigger turnaround", value: "4.1 days", note: "Submission to model execution" },
   ],
   governance: [
-    { label: "Escalations this cycle", value: "1", note: "Material forecast change" },
-    { label: "Decisions pending", value: "1", note: "Portfolio impact threshold" },
-    { label: "Avg. decision time", value: "5 days", note: "From escalation to ruling" },
-    { label: "Thresholds breached", value: "2", note: "Net sales, supply implications" },
+    { label: "Escalated matters open", value: "1", note: "Material forecast variance >$50M threshold" },
+    { label: "Decisions pending board", value: "1", note: "SDZ-Aflibercept competitive response" },
+    { label: "Avg. ruling cycle", value: "5.0 days", note: "From formal escalation to binding sign-off" },
+    { label: "Risk thresholds tracked", value: "4", note: "Gross margin, launch slip, supply bottleneck" },
   ],
 };
 
@@ -385,36 +469,38 @@ export type PersonaAction = {
   stage: Stage;
   task: string;
   due?: string;
+  priority: "High" | "Medium" | "Urgent";
+  actionType: "Sign-off" | "QA Review" | "Regional Approval" | "Market Input" | "Trigger Intake" | "Governance Ruling";
 };
 
 export const PERSONA_ACTIONS: Record<PersonaSlug, PersonaAction[]> = {
   accountable: [
-    { forecastId: "sdz-ustekinumab", stage: "fromL3", task: "Select three scenarios and provide final business sign-off", due: "Nov 14" },
-    { forecastId: "sdz-edaravone", stage: "beforeL3", task: "Assess strategic fit for the before-L-3 update" },
-    { forecastId: "sdz-aflibercept", stage: "fromL3", task: "Confirm portfolio impact ahead of consolidated outlook review" },
+    { forecastId: "sdz-ustekinumab", stage: "fromL3", task: "Select 3 scenarios and provide final commercial sign-off", due: "Nov 14", priority: "Urgent", actionType: "Sign-off" },
+    { forecastId: "sdz-edaravone", stage: "beforeL3", task: "Assess strategic fit & commercial scope for before-L-3 update", due: "Nov 18", priority: "High", actionType: "Sign-off" },
+    { forecastId: "sdz-aflibercept", stage: "fromL3", task: "Confirm portfolio revenue impact ahead of executive governance review", due: "Nov 21", priority: "Medium", actionType: "Sign-off" },
   ],
   "fc-coe": [
-    { forecastId: "sdz-daptomycin", stage: "initial", task: "Assess data gaps, develop assumptions and select methodology" },
-    { forecastId: "sdz-liraglutide", stage: "fromL3", task: "Regenerate forecast after country and regional inputs" },
-    { forecastId: "sdz-ustekinumab", stage: "fromL3", task: "Perform technical QA ahead of global consolidation" },
+    { forecastId: "sdz-daptomycin", stage: "initial", task: "Calibrate analogue curve, address epidemiology gaps & select methodology", due: "Nov 12", priority: "High", actionType: "QA Review" },
+    { forecastId: "sdz-liraglutide", stage: "fromL3", task: "Regenerate forecast with updated country pricing & regional uptake inputs", due: "Nov 15", priority: "Urgent", actionType: "QA Review" },
+    { forecastId: "sdz-ustekinumab", stage: "fromL3", task: "Execute technical QA audit on penetration elasticity before global consolidation", due: "Nov 16", priority: "High", actionType: "QA Review" },
   ],
   region: [
-    { forecastId: "sdz-ustekinumab", stage: "fromL3", task: "Approve country-proposed assumption changes (Germany, France)" },
-    { forecastId: "sdz-denosumab", stage: "fromL3", task: "Coordinate country scope and confirm pack configuration" },
-    { forecastId: "sdz-edaravone", stage: "beforeL3", task: "Challenge country forecast inputs on a need basis" },
+    { forecastId: "sdz-ustekinumab", stage: "fromL3", task: "Review and approve country-proposed price discounts (Germany, France)", due: "Nov 13", priority: "Urgent", actionType: "Regional Approval" },
+    { forecastId: "sdz-denosumab", stage: "fromL3", task: "Coordinate cluster country scope and confirm pack configuration submission", due: "Nov 17", priority: "High", actionType: "Regional Approval" },
+    { forecastId: "sdz-edaravone", stage: "beforeL3", task: "Challenge regional market share assumptions on need basis", due: "Nov 22", priority: "Medium", actionType: "Regional Approval" },
   ],
   country: [
-    { forecastId: "sdz-ustekinumab", stage: "fromL3", task: "Propose pricing change with documented rationale (Germany)" },
-    { forecastId: "sdz-aflibercept", stage: "fromL3", task: "Provide channel-specific tender inputs (Nordics)" },
-    { forecastId: "sdz-daptomycin", stage: "fromL3", task: "Support pack configuration review (Cluster 1)" },
+    { forecastId: "sdz-ustekinumab", stage: "fromL3", task: "Submit local hospital tender discount adjustment with hospital data dossier", due: "Nov 11", priority: "Urgent", actionType: "Market Input" },
+    { forecastId: "sdz-aflibercept", stage: "fromL3", task: "Provide channel-specific tender inputs & retail margin shift for Germany", due: "Nov 15", priority: "High", actionType: "Market Input" },
+    { forecastId: "sdz-daptomycin", stage: "fromL3", task: "Validate pack SKU configuration and hospital channel launch timeline", due: "Nov 19", priority: "Medium", actionType: "Market Input" },
   ],
   stakeholders: [
-    { forecastId: "sdz-liraglutide", stage: "fromL3", task: "Initiate update: launch timing shifted by two months (LM)" },
-    { forecastId: "sdz-edaravone", stage: "beforeL3", task: "Provide specialist input on in-licensing terms (BD)" },
-    { forecastId: "sdz-ustekinumab", stage: "fromL3", task: "Respond to FC CoE clarification request (PM)" },
+    { forecastId: "sdz-liraglutide", stage: "fromL3", task: "Initiate formal update request: regulatory launch milestone delayed by 2 months (LM)", due: "Nov 12", priority: "Urgent", actionType: "Trigger Intake" },
+    { forecastId: "sdz-edaravone", stage: "beforeL3", task: "Upload amended in-licensing royalty and co-promotion terms (BD)", due: "Nov 16", priority: "High", actionType: "Trigger Intake" },
+    { forecastId: "sdz-ustekinumab", stage: "fromL3", task: "Submit clinical trial milestone update response to FC CoE clarification query (PM)", due: "Nov 20", priority: "Medium", actionType: "Trigger Intake" },
   ],
   governance: [
-    { forecastId: "sdz-aflibercept", stage: "fromL3", task: "Confirm decision on portfolio-impact change exceeding threshold" },
-    { forecastId: "sdz-ustekinumab", stage: "fromL3", task: "Review escalated scenario-selection rationale" },
+    { forecastId: "sdz-aflibercept", stage: "fromL3", task: "Review escalated portfolio-impact change exceeding $50M net variance threshold", due: "Nov 10", priority: "Urgent", actionType: "Governance Ruling" },
+    { forecastId: "sdz-ustekinumab", stage: "fromL3", task: "Deliberate on contested scenario-selection between Commercial and Supply Chain", due: "Nov 17", priority: "High", actionType: "Governance Ruling" },
   ],
 };
