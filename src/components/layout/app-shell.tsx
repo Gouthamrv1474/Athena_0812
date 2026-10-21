@@ -4,6 +4,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { BrandMark } from "./brand-mark";
 import { PersonaSwitcher } from "./persona-switcher";
 import { SidebarNav } from "./sidebar-nav";
+import { TourStatusPill } from "@/components/tour/tour-status-pill";
 import { CYCLE } from "@/lib/forecast-data";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -49,6 +50,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Bell className="size-4" />
               <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-gold-500 ring-2 ring-background" />
             </button>
+            <TourStatusPill />
             <PersonaSwitcher />
           </div>
         </header>

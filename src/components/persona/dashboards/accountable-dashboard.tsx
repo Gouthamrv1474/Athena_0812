@@ -164,7 +164,7 @@ export function AccountableDashboard() {
       </div>
 
       {/* Main Accountable Feature: Scenario Selection & Business Sign-off Console */}
-      <Card className="border-border/80 shadow-xs">
+      <Card data-tour-id="scenario-console" className="border-border/80 shadow-xs">
         <CardHeader className="flex flex-col gap-1 border-b border-border/60 pb-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">

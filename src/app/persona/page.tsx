@@ -4,6 +4,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { LifecycleTable } from "@/components/persona/lifecycle-table";
 import { RaciLegend } from "@/components/persona/raci-legend";
+import { TourLauncher } from "@/components/tour/tour-launcher";
 import { PERSONAS } from "@/lib/persona-data";
 import { cn } from "@/lib/utils";
 
@@ -55,6 +56,7 @@ export default function PersonaHub() {
                 escalations.
               </p>
             </div>
+            <TourLauncher />
           </div>
         </div>
 
@@ -125,7 +127,7 @@ export default function PersonaHub() {
         </section>
 
         {/* Simplified task-based access model, underneath the 6 governance personas */}
-        <Card className="border-border/80 shadow-xs">
+        <Card data-tour-id="operating-model" className="border-border/80 shadow-xs">
           <CardHeader className="pb-3">
             <CardTitle className="text-lg text-navy-900">How Athena Access Is Provisioned</CardTitle>
             <CardDescription>

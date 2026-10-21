@@ -103,7 +103,7 @@ export function StakeholdersDashboard() {
 
       {/* Main Stakeholder Feature: Trigger Initiation Portal */}
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="border-border/80 shadow-xs lg:col-span-2">
+        <Card data-tour-id="trigger-form" className="border-border/80 shadow-xs lg:col-span-2">
           <CardHeader className="border-b border-border/60 pb-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">

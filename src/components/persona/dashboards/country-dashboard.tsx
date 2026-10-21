@@ -116,7 +116,7 @@ export function CountryDashboard() {
       {/* Main Country Feature: Local Market Intelligence & Channel Adjustment Console */}
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Adjustment Submission Form */}
-        <Card className="border-border/80 shadow-xs lg:col-span-2">
+        <Card data-tour-id="submission-form" className="border-border/80 shadow-xs lg:col-span-2">
           <CardHeader className="border-b border-border/60 pb-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">

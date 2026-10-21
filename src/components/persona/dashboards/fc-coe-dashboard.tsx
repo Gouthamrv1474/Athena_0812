@@ -148,7 +148,7 @@ export function FcCoeDashboard() {
       </div>
 
       {/* Main CoE Workbench: Technical Quality Assurance & Model Rigor */}
-      <Card className="border-border/80 shadow-xs">
+      <Card data-tour-id="qa-workbench" className="border-border/80 shadow-xs">
         <CardHeader className="flex flex-col gap-2 border-b border-border/60 pb-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">

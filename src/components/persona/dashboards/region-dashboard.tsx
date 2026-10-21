@@ -300,7 +300,7 @@ export function RegionDashboard() {
       </Card>
 
       {/* Version History & Partial Acceptance — mirrors Excel-style version history */}
-      <Card className="border-border/80 shadow-xs">
+      <Card data-tour-id="version-history" className="border-border/80 shadow-xs">
         <CardHeader className="flex flex-col gap-1 border-b border-border/60 pb-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
