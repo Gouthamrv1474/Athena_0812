@@ -1,0 +1,77 @@
+"use client";
+
+import * as React from "react";
+import { FlowDiagram, FlowLegend } from "./flow-diagram";
+import { StepDetail } from "./step-detail";
+import { useGovernance } from "./governance-store";
+import { PHASES, PHASE_ORDER, rolesFor, type PhaseId } from "@/lib/governance/flow";
+import { ARCHETYPES, overrideCount, type ArchetypeId } from "@/lib/governance/archetypes";
+import { ACTOR_LABELS } from "@/lib/governance/engine";
+import { cn } from "@/lib/utils";
+
+export function FlowExplorer() {
+  const { actor } = useGovernance();
+  const [phase, setPhase] = React.useState<PhaseId>("afterL3");
+  const [selected, setSelected] = React.useState<string>("A4");
+  const [archetype, setArchetype] = React.useState<ArchetypeId>("bio");
+  const [highlight, setHighlight] = React.useState(true);
+
+  const roles = rolesFor(actor, phase);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex gap-1 rounded-lg bg-muted p-1" role="tablist" aria-label="Lifecycle phase">
+          {PHASE_ORDER.map((p) => (
+            <button
+              key={p}
+              role="tab"
+              aria-selected={phase === p}
+              onClick={() => {
+                setPhase(p);
+                setSelected(p === "initial" ? "I1" : p === "beforeL3" ? "B1" : "A1");
+              }}
+              className={cn(
+                "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+                phase === p ? "bg-card text-navy-900 shadow-xs" : "text-muted-foreground hover:text-navy-700",
+              )}
+            >
+              {PHASES[p].short}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+          <label className="flex items-center gap-2">
+            <span className="font-semibold uppercase tracking-wider">Archetype</span>
+            <select
+              value={archetype}
+              onChange={(e) => setArchetype(e.target.value as ArchetypeId)}
+              className="h-8 rounded-lg border bg-card px-2 text-xs font-medium text-navy-900 outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
+            >
+              {ARCHETYPES.map((a) => (
+                <option key={a.id} value={a.id}>{a.label}</option>
+              ))}
+            </select>
+          </label>
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={highlight} onChange={(e) => setHighlight(e.target.checked)} />
+            Highlight my lanes ({ACTOR_LABELS[actor]})
+          </label>
+        </div>
+      </div>
+
+      <p className="text-sm text-muted-foreground">
+        <span className="font-semibold text-navy-800">{PHASES[phase].label}.</span> {PHASES[phase].blurb}{" "}
+        {overrideCount(archetype) === 0 && <span className="text-xs">No archetype-specific differences recorded yet; every archetype follows this skeleton.</span>}
+      </p>
+
+      <div className="grid gap-4 xl:grid-cols-[1fr_320px]">
+        <div className="min-w-0 space-y-3">
+          <FlowDiagram phase={phase} selectedId={selected} onSelect={setSelected} highlightRoles={highlight ? roles : undefined} />
+          <FlowLegend />
+        </div>
+        <StepDetail stepId={selected} archetype={archetype} />
+      </div>
+    </div>
+  );
+}

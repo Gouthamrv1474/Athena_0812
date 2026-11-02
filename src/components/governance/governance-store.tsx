@@ -48,11 +48,12 @@ const VALID_ACTORS: ActorId[] = ["accountable", "fc-coe", "region", "country", "
 
 export function GovernanceProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = React.useState<GovState>(() => seedState());
-  const [actor, setActorState] = React.useState<ActorId>("accountable");
+  const [picked, setActorState] = React.useState<ActorId>("accountable");
   const [hydrated, setHydrated] = React.useState(false);
   const pathname = usePathname();
 
   // Restore saved demo state after mount (the server render always uses the seed).
+  /* eslint-disable react-hooks/set-state-in-effect -- one-off restore from localStorage after hydration */
   React.useEffect(() => {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -64,6 +65,7 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
     }
     setHydrated(true);
   }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   React.useEffect(() => {
     if (!hydrated) return;
@@ -84,12 +86,9 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
   }, []);
 
   // Persona dashboards drive the acting role (keeps "Country Co-lead" if already chosen).
-  React.useEffect(() => {
-    const m = pathname.match(/^\/persona\/([a-z-]+)/);
-    const slug = m?.[1] as ActorId | undefined;
-    if (!slug || !VALID_ACTORS.includes(slug)) return;
-    setActorState((cur) => (slug === "country" && cur === "country-colead" ? cur : slug));
-  }, [pathname]);
+  const pathSlug = pathname.match(/^\/persona\/([a-z-]+)/)?.[1] as ActorId | undefined;
+  const actor: ActorId =
+    pathSlug && VALID_ACTORS.includes(pathSlug) ? (pathSlug === "country" && picked === "country-colead" ? picked : pathSlug) : picked;
 
   const store = React.useMemo<Store>(
     () => ({

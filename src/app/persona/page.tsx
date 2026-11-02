@@ -65,7 +65,14 @@ export default function PersonaHub() {
           {PERSONAS.map((p) => {
             const Icon = p.icon;
             return (
-              <Link key={p.slug} href={`/persona/${p.slug}`} className="group block focus-visible:outline-none">
+              <Link
+                key={p.slug}
+                href={`/persona/${p.slug}`}
+                aria-disabled={!!p.disabledReason}
+                tabIndex={p.disabledReason ? -1 : undefined}
+                title={p.disabledReason}
+                className={cn("group block focus-visible:outline-none", p.disabledReason && "pointer-events-none opacity-55 grayscale")}
+              >
                 <Card className={cn(
                   "relative h-full overflow-hidden border-border/80 transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-gold-400 group-hover:shadow-md",
                   p.colorScheme.borderAccent,
@@ -116,7 +123,7 @@ export default function PersonaHub() {
                         {p.accountabilities.length} Core Accountabilities
                       </span>
                       <span className="inline-flex items-center gap-1 font-semibold text-gold-700 group-hover:text-gold-800 group-hover:underline">
-                        Open dashboard <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+                        {p.disabledReason ? "Disabled — not in SME flow" : <>Open dashboard <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" /></>}
                       </span>
                     </div>
                   </CardContent>

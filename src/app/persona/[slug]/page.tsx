@@ -11,6 +11,7 @@ import { StakeholdersDashboard } from "@/components/persona/dashboards/stakehold
 import { GovernanceDashboard } from "@/components/persona/dashboards/governance-dashboard";
 import { AudienceDashboard } from "@/components/persona/dashboards/audience-dashboard";
 import { cn } from "@/lib/utils";
+import { GovernanceTasks } from "@/components/governance/governance-tasks";
 
 // Opt segment out of Next.js Cache Components instant shell validation
 export const instant = false;
@@ -115,6 +116,14 @@ export default async function PersonaDashboard({
             </div>
           </div>
         </div>
+
+        {persona.disabledReason && (
+          <div className="rounded-lg border border-dashed border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+            <span className="font-semibold">Disabled persona.</span> {persona.disabledReason}
+          </div>
+        )}
+
+        <GovernanceTasks slug={persona.slug} />
 
         {/* Unique Bespoke Dashboard Content for This Role */}
         <div className="pt-1">

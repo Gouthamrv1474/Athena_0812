@@ -26,7 +26,7 @@ const ANALYSE: Item[] = [
   { label: "Simulator", icon: SlidersHorizontal },
   { label: "Key insights", icon: Lightbulb },
 ];
-const ADMIN: Item[] = [{ label: "Governance", icon: ShieldCheck }];
+const ADMIN: Item[] = [{ label: "Governance", href: "/governance", icon: ShieldCheck, match: "/governance" }];
 
 function NavGroup({ title, items, pathname }: { title: string; items: Item[]; pathname: string }) {
   return (

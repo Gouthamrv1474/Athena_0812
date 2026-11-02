@@ -33,6 +33,8 @@ export type Persona = {
     department: string;
   };
   icon: LucideIcon;
+  /** Set when the persona is not part of the SME governance flow: shown greyed out and not selectable. */
+  disabledReason?: string;
   purpose: string;
   whoAreThey?: string;
   accountabilities: string[];
@@ -281,6 +283,7 @@ export const PERSONAS: Persona[] = [
       department: "Executive Leadership Team & Sandoz Portfolio Board",
     },
     icon: Gavel,
+    disabledReason: "Not in the SME governance flow (thresholds and escalation removed for now). Kept for the demo, disabled until the flow defines a board step.",
     purpose: "Reviews and decides escalated material matters under the approved governance framework.",
     accountabilities: [
       "Review escalated forecast changes against the approved governance framework",

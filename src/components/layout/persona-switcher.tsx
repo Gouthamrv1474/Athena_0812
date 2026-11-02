@@ -6,6 +6,8 @@ import { Check, ChevronDown, UserCircle2 } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { PERSONAS, getPersona, type PersonaSlug } from "@/lib/persona-data";
 import { cn } from "@/lib/utils";
+import { useGovernance } from "@/components/governance/governance-store";
+import type { ActorId } from "@/lib/governance/flow";
 
 export function PersonaSwitcher() {
   const pathname = usePathname();
@@ -14,8 +16,11 @@ export function PersonaSwitcher() {
   const containerRef = React.useRef<HTMLDivElement>(null);
 
   // Determine current active persona based on route if on a persona dashboard, default to fc-coe for general platform view
+  const { actor, setActor } = useGovernance();
+  const onGovernance = pathname.startsWith("/governance");
   const personaMatch = pathname.match(/\/persona\/([a-z-]+)/);
-  const activeSlug = (personaMatch ? personaMatch[1] : "fc-coe") as PersonaSlug;
+  const governanceSlug = (actor === "country-colead" ? "country" : actor) as PersonaSlug;
+  const activeSlug = (personaMatch ? personaMatch[1] : onGovernance ? governanceSlug : "fc-coe") as PersonaSlug;
   const currentPersona = getPersona(activeSlug) || PERSONAS[1];
 
   // Close dropdown on click outside
@@ -35,7 +40,9 @@ export function PersonaSwitcher() {
 
   const handleSelectPersona = (slug: PersonaSlug) => {
     setOpen(false);
-    router.push(`/persona/${slug}`);
+    // On the governance pages the switcher changes who you are acting as, without leaving the page.
+    if (onGovernance) setActor(slug as ActorId);
+    else router.push(`/persona/${slug}`);
   };
 
   return (
@@ -83,7 +90,7 @@ export function PersonaSwitcher() {
                 Demo Persona Switcher
               </span>
               <span className="rounded-full bg-gold-100 px-2 py-0.5 text-[10px] font-semibold text-gold-800">
-                7 Roles
+                6 active · 1 disabled
               </span>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -100,9 +107,12 @@ export function PersonaSwitcher() {
                   key={p.slug}
                   role="menuitem"
                   type="button"
+                  disabled={!!p.disabledReason}
+                  title={p.disabledReason}
                   onClick={() => handleSelectPersona(p.slug)}
                   className={cn(
                     "group flex w-full items-start gap-3 rounded-lg p-2.5 text-left transition-colors",
+                    p.disabledReason && "cursor-not-allowed opacity-50",
                     isSelected
                       ? "bg-navy-800 text-white"
                       : "hover:bg-muted/80 text-foreground"
@@ -123,7 +133,9 @@ export function PersonaSwitcher() {
                       <p className={cn("text-xs font-semibold", isSelected ? "text-white" : "text-navy-900")}>
                         {p.shortLabel}
                       </p>
-                      {isSelected ? (
+                      {p.disabledReason ? (
+                        <span className="rounded bg-muted px-1 py-0.5 text-[10px] font-medium text-muted-foreground">Disabled</span>
+                      ) : isSelected ? (
                         <Check className="size-3.5 text-gold-400" />
                       ) : (
                         <span className="text-[10px] text-muted-foreground">
