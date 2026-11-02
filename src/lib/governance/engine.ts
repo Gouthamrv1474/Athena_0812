@@ -13,6 +13,8 @@ import {
   type StepAction,
 } from "./flow";
 import type { ArchetypeId } from "./archetypes";
+import { ASSUMPTIONS, ASSUMPTION_MAP, COUNTRY_MAP, OWN_COUNTRY, round1, type Proposal, type Review } from "./assumptions";
+import { autofill, blockers, evaluateChecks, inp } from "./step-rules";
 
 export type GovSettings = {
   /** Q1: who sets the time window for Countries. */
@@ -60,6 +62,8 @@ export type Handshake = {
   escalated?: boolean;
 };
 
+export type VersionRecord = { n: number; day: number; cycle: number; netSales: number; delta: number; summary: string[] };
+
 export type GovCase = {
   forecastId: string;
   archetype: ArchetypeId;
@@ -76,6 +80,22 @@ export type GovCase = {
   handshake: Handshake;
   deadline?: Deadline;
   audit: AuditEntry[];
+  /** Current (Source of Truth) value of each assumption. */
+  assumptions: Record<string, number>;
+  /** CoE's pending global changes for this cycle. */
+  draft: Record<string, { value: number; note: string }>;
+  /** Countries notified at A4 for this cycle. */
+  countries: string[];
+  /** Country submissions (the shared file) and Region's review of them. */
+  proposals: Record<string, Record<string, Proposal>>;
+  review: Record<string, Record<string, Review>>;
+  /** Country-level values that were accepted into a pushed version. */
+  overrides: Record<string, Record<string, number>>;
+  /** What was entered on each step's screen, by step id. */
+  inputs: Record<string, Record<string, unknown>>;
+  /** 2031 net sales (USD m) of the Source of Truth version. */
+  netSales: number;
+  versions: VersionRecord[];
 };
 
 export type CaseLogRow = {
@@ -151,7 +171,7 @@ export function defaultHolders(): Record<RoleId, string[]> {
   };
 }
 
-export function newCase(forecastId: string, archetype: ArchetypeId): GovCase {
+export function newCase(forecastId: string, archetype: ArchetypeId, netSales = 0): GovCase {
   return {
     forecastId,
     archetype,
@@ -163,6 +183,15 @@ export function newCase(forecastId: string, archetype: ArchetypeId): GovCase {
     holders: defaultHolders(),
     handshake: { global: false, region: false, notes: [] },
     audit: [],
+    assumptions: Object.fromEntries(ASSUMPTIONS.map((a) => [a.id, a.baseline])),
+    draft: {},
+    countries: [],
+    proposals: {},
+    review: {},
+    overrides: {},
+    inputs: {},
+    netSales,
+    versions: [],
   };
 }
 
@@ -191,6 +220,31 @@ function log(s: GovState, c: GovCase, entry: Omit<AuditEntry, "id" | "day" | "cy
   });
 }
 
+/** Folds the cycle's CoE changes and accepted country proposals into the baseline when a version is pushed. */
+function applyPush(c: GovCase) {
+  let delta = 0;
+  const summary: string[] = [];
+  for (const [id, d] of Object.entries(c.draft)) {
+    const def = ASSUMPTION_MAP[id];
+    delta += (d.value - c.assumptions[id]) * def.sensitivity;
+    summary.push(`${def.label}: ${c.assumptions[id]} → ${d.value}`);
+    c.assumptions[id] = d.value;
+  }
+  for (const country of c.countries) {
+    for (const [id, p] of Object.entries(c.proposals[country] ?? {})) {
+      if (c.review[country]?.[id]?.status !== "accepted" || p.value === c.assumptions[id]) continue;
+      const def = ASSUMPTION_MAP[id];
+      delta += (p.value - c.assumptions[id]) * def.sensitivity * (COUNTRY_MAP[country]?.weight ?? 0);
+      c.overrides[country] = { ...(c.overrides[country] ?? {}), [id]: p.value };
+      summary.push(`${country} ${def.label}: ${p.value}`);
+    }
+  }
+  c.draft = {};
+  c.proposals = {};
+  c.review = {};
+  return { delta: round1(delta), summary };
+}
+
 /** Moves a case to a step, running system steps (push to SANITY) automatically. */
 function goto(s: GovState, c: GovCase, to: string) {
   if (to === "end") {
@@ -201,11 +255,14 @@ function goto(s: GovState, c: GovCase, to: string) {
   const step = STEP_MAP[to];
   c.stepId = to;
   if (step.kind === "system") {
+    const { delta, summary } = applyPush(c);
     c.version += 1;
+    c.netSales = round1(c.netSales + delta);
+    c.versions.push({ n: c.version, day: s.day, cycle: c.cycle, netSales: c.netSales, delta, summary });
     log(s, c, {
       actor: actorStamp("system"),
-      action: `V${c.version} pushed to SANITY — now the Source of Truth`,
-      note: "Only the final version is pushed; drafts and intermediate files stay in Athena.",
+      action: `V${c.version} pushed to SANITY — now the Source of Truth (2031 net sales $${c.netSales.toFixed(1)}M)`,
+      note: summary.length ? summary.join("; ") : "Only the final version is pushed; drafts and intermediate files stay in Athena.",
       kind: "version",
       stepId: step.id,
     });
@@ -248,7 +305,7 @@ export function actionsFor(c: GovCase): StepAction[] {
 
 // ---------- transitions ----------
 
-export type ActInput = { actor: ActorId; actionId: string; note?: string; days?: number; day?: number };
+export type ActInput = { actor: ActorId; actionId: string; note?: string; days?: number; day?: number; autofill?: boolean };
 
 export function act(state: GovState, forecastId: string, input: ActInput): GovState {
   const s = cloneState(state);
@@ -259,17 +316,33 @@ export function act(state: GovState, forecastId: string, input: ActInput): GovSt
   if (!step || !canAct(s, c, input.actor)) return state;
   const action = step.actions.find((a) => a.id === input.actionId);
   if (!action) return state;
-  const note = input.note?.trim() || undefined;
+  if (input.autofill) autofill(c, step.id, action.id);
+  const note = input.note?.trim() || inp<string>(c, step.id, "note", "").trim() || undefined;
   if (action.note?.required && !note) return state;
+  if (blockers(c, step.id, action.id)) return state;
 
   log(s, c, { actor: actorStamp(input.actor), action: `${step.id} · ${step.label} — ${action.label}`, note, kind: "step" });
 
+  if (step.id === "I2") {
+    const owner = inp<string>(c, "I2", "owner", "");
+    const co = inp<string>(c, "I2", "coowner", "");
+    const backup = inp<string>(c, "I2", "backup", "");
+    if (owner) c.holders["forecast-owner"] = [owner];
+    if (co) c.holders.coe = [co, ...(backup ? [backup] : [])];
+  }
   if (step.id === "A4") {
-    const days = s.settings.q1 === "fixed" ? FIXED_WINDOW_DAYS : Math.max(1, Math.round(input.days ?? FIXED_WINDOW_DAYS));
-    c.holders["country-lead"] = [ACTOR_NAMES.country];
-    c.holders["country-coleads"] = [ACTOR_NAMES["country-colead"], "Jean-Paul M."];
+    const days = s.settings.q1 === "fixed" ? FIXED_WINDOW_DAYS : Math.max(1, Math.round(input.days ?? inp<number>(c, "A4", "days", FIXED_WINDOW_DAYS)));
+    c.countries = inp<string[]>(c, "A4", "countries", []);
+    const leads = c.countries.map((k) => COUNTRY_MAP[k]?.lead).filter(Boolean) as string[];
+    c.holders["country-lead"] = leads.length ? leads : [ACTOR_NAMES.country];
+    c.holders["country-coleads"] = [...new Set(c.countries.flatMap((k) => COUNTRY_MAP[k]?.coleads ?? []))];
     c.deadline = { setDay: s.day, dueDay: s.day + days, windowNote: note ?? "", received: false, remindersSent: [] };
     log(s, c, { actor: actorStamp("system"), action: "Country Assumption Editor Lead role created by the Forecast Owner", note: `Response due ${formatDay(c.deadline.dueDay)} (${days} days). Reminders at D-3, D-2, D-1.`, kind: "role" });
+  }
+  if (step.id === "A5") {
+    const assign = inp<Record<string, string[]>>(c, "A5", "assign", {});
+    const names = [...new Set(Object.values(assign).flat())];
+    if (names.length) c.holders["country-coleads"] = names;
   }
   if (step.id === "A7" && c.deadline) {
     c.deadline.received = true;
@@ -346,6 +419,11 @@ export function startCycle(state: GovState, forecastId: string, input: { actor: 
   c.stepId = CYCLE_START[phase];
   c.handshake = { global: false, region: false, notes: [] };
   c.deadline = undefined;
+  c.inputs = {};
+  c.draft = {};
+  c.countries = [];
+  c.proposals = {};
+  c.review = {};
   log(s, c, { actor: actorStamp(input.actor), action: `Update cycle ${c.cycle} started`, note: `Entered at ${c.stepId}`, kind: "system" });
   return s;
 }
@@ -381,6 +459,76 @@ export function setArchetype(state: GovState, forecastId: string, archetype: Arc
 
 export function setSetting<K extends keyof GovSettings>(state: GovState, key: K, value: GovSettings[K]): GovState {
   return { ...state, settings: { ...state.settings, [key]: value } };
+}
+
+// ---------- Screen data: inputs, shared file, review, QA ----------
+
+function mutable(state: GovState, forecastId: string, actor: ActorId, step: string) {
+  const c = state.cases[forecastId];
+  if (!c || c.stepId !== step || !canAct(state, c, actor)) return null;
+  return c;
+}
+
+/** Saves one field of the current step's screen. */
+export function setInput(state: GovState, forecastId: string, input: { actor: ActorId; step: string; key: string; value: unknown }): GovState {
+  const s = cloneState(state);
+  const c = s.cases[forecastId];
+  const onStep = c && (c.stepId === input.step || (input.step === "A11" && c.stepId === "A10"));
+  if (!c || !onStep || !canAct(s, c, input.actor)) return state;
+  c.inputs[input.step] = { ...(c.inputs[input.step] ?? {}), [input.key]: input.value };
+  return s;
+}
+
+/** CoE's global change for this cycle (Update FC). Setting a value equal to the baseline clears the change. */
+export function setDraft(state: GovState, forecastId: string, input: { actor: ActorId; assumptionId: string; value: number; note?: string }): GovState {
+  const s = cloneState(state);
+  const c = mutable(s, forecastId, input.actor, "B4") ?? mutable(s, forecastId, input.actor, "I4");
+  if (!c) return state;
+  if (input.value === c.assumptions[input.assumptionId]) delete c.draft[input.assumptionId];
+  else c.draft[input.assumptionId] = { value: input.value, note: input.note ?? c.draft[input.assumptionId]?.note ?? "" };
+  return s;
+}
+
+/** A Co-lead edits the shared file for their country. Editing a row clears any earlier review of it. */
+export function setProposal(state: GovState, forecastId: string, input: { actor: ActorId; country: string; assumptionId: string; value: number | null; evidence?: string }): GovState {
+  const s = cloneState(state);
+  const c = mutable(s, forecastId, input.actor, "A6");
+  if (!c || input.country !== OWN_COUNTRY || !c.countries.includes(input.country)) return state;
+  const map = (c.proposals[input.country] = { ...(c.proposals[input.country] ?? {}) });
+  if (input.value === null) delete map[input.assumptionId];
+  else map[input.assumptionId] = { value: input.value, evidence: input.evidence ?? map[input.assumptionId]?.evidence ?? "", by: ACTOR_NAMES[input.actor] };
+  if (c.review[input.country]) delete c.review[input.country][input.assumptionId];
+  return s;
+}
+
+/** Region's per-assumption review (A8). The overall decision is still accept / reject. */
+export function setReview(state: GovState, forecastId: string, input: { actor: ActorId; country: string; assumptionId: string; status: "accepted" | "rejected" | null; comment?: string }): GovState {
+  const s = cloneState(state);
+  const c = mutable(s, forecastId, input.actor, "A8");
+  if (!c) return state;
+  c.review[input.country] = { ...(c.review[input.country] ?? {}) };
+  if (input.status === null) delete c.review[input.country][input.assumptionId];
+  else c.review[input.country][input.assumptionId] = { status: input.status, comment: input.comment ?? c.review[input.country][input.assumptionId]?.comment ?? "" };
+  return s;
+}
+
+/** Runs the technical QA checks for B5 (model) or A9 (consolidation) and stores the results. */
+export function runChecks(state: GovState, forecastId: string, input: { actor: ActorId; step: "B5" | "A9" }): GovState {
+  const s = cloneState(state);
+  const c = mutable(s, forecastId, input.actor, input.step);
+  if (!c) return state;
+  c.inputs[input.step] = { ...(c.inputs[input.step] ?? {}), results: evaluateChecks(c, input.step === "B5" ? "model" : "consolidation") };
+  log(s, c, { actor: actorStamp(input.actor), action: `${input.step} · Technical QA checks run`, kind: "system", stepId: input.step });
+  return s;
+}
+
+/** "Fill with demo data" for the current step. */
+export function fillStep(state: GovState, forecastId: string, input: { actor: ActorId }): GovState {
+  const s = cloneState(state);
+  const c = s.cases[forecastId];
+  if (!c || !c.stepId || !canAct(s, c, input.actor)) return state;
+  autofill(c, c.stepId);
+  return s;
 }
 
 // ---------- Case log (Before L-3 region input requests) ----------

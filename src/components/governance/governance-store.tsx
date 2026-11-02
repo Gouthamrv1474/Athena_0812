@@ -8,6 +8,12 @@ import {
   challenge as engineChallenge,
   closeCaseLog as engineCloseCaseLog,
   confirmHandshake,
+  fillStep,
+  runChecks as engineRunChecks,
+  setDraft as engineSetDraft,
+  setInput as engineSetInput,
+  setProposal as engineSetProposal,
+  setReview as engineSetReview,
   markL3 as engineMarkL3,
   requestRegionInput as engineRequestRegionInput,
   resolveDeadlock,
@@ -31,7 +37,14 @@ type Store = {
   act: (forecastId: string, actionId: string, note?: string, days?: number) => void;
   confirm: (forecastId: string, side: "global" | "region", note: string) => void;
   /** Same as act / confirm but as an explicit actor (used by the guided walkthrough). */
-  actAs: (actor: ActorId, forecastId: string, actionId: string, note?: string, days?: number) => void;
+  actAs: (actor: ActorId, forecastId: string, actionId: string, note?: string, days?: number, autofill?: boolean) => void;
+  /** Screen data (see engine.ts). All of these are no-ops unless the acting role holds the current step. */
+  setInput: (forecastId: string, step: string, key: string, value: unknown) => void;
+  setDraft: (forecastId: string, assumptionId: string, value: number, note?: string) => void;
+  setProposal: (forecastId: string, country: string, assumptionId: string, value: number | null, evidence?: string) => void;
+  setReview: (forecastId: string, country: string, assumptionId: string, status: "accepted" | "rejected" | null, comment?: string) => void;
+  runChecks: (forecastId: string, step: "B5" | "A9") => void;
+  fill: (forecastId: string) => void;
   confirmAs: (actor: ActorId, forecastId: string, side: "global" | "region", note: string) => void;
   startWalkthrough: (forecastId: string) => void;
   resolve: (forecastId: string, note: string) => void;
@@ -100,7 +113,13 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
       actor,
       setActor,
       act: (id, actionId, note, days) => setState((s) => engineAct(s, id, { actor, actionId, note, days })),
-      actAs: (who, id, actionId, note, days) => setState((s) => engineAct(s, id, { actor: who, actionId, note, days })),
+      actAs: (who, id, actionId, note, days, autofill) => setState((s) => engineAct(s, id, { actor: who, actionId, note, days, autofill })),
+      setInput: (id, step, key, value) => setState((s) => engineSetInput(s, id, { actor, step, key, value })),
+      setDraft: (id, assumptionId, value, note) => setState((s) => engineSetDraft(s, id, { actor, assumptionId, value, note })),
+      setProposal: (id, country, assumptionId, value, evidence) => setState((s) => engineSetProposal(s, id, { actor, country, assumptionId, value, evidence })),
+      setReview: (id, country, assumptionId, status, comment) => setState((s) => engineSetReview(s, id, { actor, country, assumptionId, status, comment })),
+      runChecks: (id, step) => setState((s) => engineRunChecks(s, id, { actor, step })),
+      fill: (id) => setState((s) => fillStep(s, id, { actor })),
       confirmAs: (who, id, side, note) => setState((s) => confirmHandshake(s, id, { actor: who, side, note })),
       startWalkthrough: (id) => setState((s) => walkthroughStart(s, id)),
       confirm: (id, side, note) => setState((s) => confirmHandshake(s, id, { actor, side, note })),

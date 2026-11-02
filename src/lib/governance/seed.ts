@@ -68,7 +68,7 @@ function runScript(input: GovState, id: string, script: Op[], endDay: number): G
     else {
       const step = stepOf(c);
       if (!step) return;
-      state = act(state, id, { actor: actorForRole(step.role), actionId: o.a, note: o.note, days: o.days, day });
+      state = act(state, id, { actor: actorForRole(step.role), actionId: o.a, note: o.note, days: o.days, day, autofill: true });
     }
   });
   return state;
@@ -77,7 +77,7 @@ function runScript(input: GovState, id: string, script: Op[], endDay: number): G
 export function seedState(): GovState {
   let state = initialState();
   FORECASTS.forEach((f) => {
-    state.cases[f.id] = newCase(f.id, ARCHETYPE_BY_ID[f.id] ?? "bio");
+    state.cases[f.id] = newCase(f.id, ARCHETYPE_BY_ID[f.id] ?? "bio", f.netSales2031);
   });
   for (const f of FORECASTS) state = runScript(state, f.id, SCRIPTS[f.id] ?? [], 0);
 
@@ -94,7 +94,7 @@ export function seedState(): GovState {
 /** Puts one forecast at the start of an After L-3 update cycle (A1) so the guided walkthrough always starts clean. */
 export function walkthroughStart(input: GovState, id: string): GovState {
   const today = input.day;
-  let state = { ...input, cases: { ...input.cases, [id]: newCase(id, ARCHETYPE_BY_ID[id] ?? "bio") } };
+  let state = { ...input, cases: { ...input.cases, [id]: newCase(id, ARCHETYPE_BY_ID[id] ?? "bio", FORECASTS.find((f) => f.id === id)?.netSales2031 ?? 0) } };
   state = runScript(state, id, [...INITIAL, ...BEFORE_L3, "L3", "START"], today - 3);
   return { ...state, day: today };
 }
