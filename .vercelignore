@@ -1,0 +1,7 @@
+*.pdf
+*.docx
+*.xlsx
+memo_text.txt
+roles_text.txt
+.env*
+docs

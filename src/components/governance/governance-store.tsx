@@ -107,7 +107,14 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
         setState((s) => engineRequestRegionInput(s, id, { actor, product, region, feedbackRequest: request })),
       closeCaseLog: (caseId, feedback, impact) => setState((s) => engineCloseCaseLog(s, caseId, { actor, feedback, impact })),
       advance: (days) => setState((s) => advanceClock(s, days)),
-      reset: () => setState(seedState()),
+      reset: () => {
+        setState(seedState());
+        try {
+          window.localStorage.removeItem(STORAGE_KEY);
+        } catch {
+          // ignore
+        }
+      },
     }),
     [state, actor, setActor],
   );

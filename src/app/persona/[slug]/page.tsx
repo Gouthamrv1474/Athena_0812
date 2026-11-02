@@ -125,10 +125,18 @@ export default async function PersonaDashboard({
 
         <GovernanceTasks slug={persona.slug} />
 
-        {/* Unique Bespoke Dashboard Content for This Role */}
-        <div className="pt-1">
+        {/* Earlier role dashboard (memo-era), kept separate from the SME governance flow above */}
+        <section aria-labelledby="legacy-dashboard" className="space-y-4 border-t pt-6">
+          <div>
+            <h2 id="legacy-dashboard" className="text-sm font-semibold uppercase tracking-wider text-navy-700">
+              Role dashboard — earlier view
+            </h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Built from the high-level process memo before the SME governance flow. Escalation and threshold content here is not part of the SME flow above and is pending reconciliation.
+            </p>
+          </div>
           {renderBespokeDashboard(persona.slug)}
-        </div>
+        </section>
       </div>
     </AppShell>
   );
