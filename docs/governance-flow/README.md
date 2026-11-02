@@ -44,3 +44,11 @@ To change the flow, edit `flow.ts`. The diagram, the engine and the task queues 
 - Archetype exceptions once the SME sheets are filled.
 - Real role assignment from SANITY (per the 21 Oct call, role groups are Sandoz-owned).
 - Governance Board step, once the SMEs define Q5.
+
+## Sharing the demo
+
+- Live: https://sandoz-athena.vercel.app (Vercel project `sandoz-athena`, deployed from the CLI with `vercel deploy --prod`).
+- Login is a shared username/password gate (`src/proxy.ts`, `src/lib/auth.ts`). Credentials are the Vercel production env vars `DEMO_USER`, `DEMO_PASSWORD`, `DEMO_SESSION_SECRET`; they are not in the repo. To change the password: `vercel env rm DEMO_PASSWORD production`, `vercel env add DEMO_PASSWORD production`, then redeploy. Locally the same variables live in `.env.local` (git-ignored); with them unset, local dev is open.
+- "Reset demo" (header) puts every forecast back to its starting step for that browser.
+- Shareable PDF of the open queries: `docs/governance-flow/Athena_Governance_Open_Queries.pdf` (source: `governance-open-queries.html`, rendered with headless Chrome).
+- The Sandoz source documents are excluded from deploys by `.vercelignore`.
