@@ -1,0 +1,123 @@
+"use client";
+
+import * as React from "react";
+import { usePathname } from "next/navigation";
+import {
+  act as engineAct,
+  advanceClock,
+  challenge as engineChallenge,
+  closeCaseLog as engineCloseCaseLog,
+  confirmHandshake,
+  markL3 as engineMarkL3,
+  requestRegionInput as engineRequestRegionInput,
+  resolveDeadlock,
+  setArchetype as engineSetArchetype,
+  setSetting as engineSetSetting,
+  startCycle as engineStartCycle,
+  type GovSettings,
+  type GovState,
+} from "@/lib/governance/engine";
+import { seedState } from "@/lib/governance/seed";
+import type { ArchetypeId } from "@/lib/governance/archetypes";
+import type { ActorId } from "@/lib/governance/flow";
+
+const STORAGE_KEY = "athena-governance-v1";
+const ACTOR_KEY = "athena-governance-actor";
+
+type Store = {
+  state: GovState;
+  actor: ActorId;
+  setActor: (a: ActorId) => void;
+  act: (forecastId: string, actionId: string, note?: string, days?: number) => void;
+  confirm: (forecastId: string, side: "global" | "region", note: string) => void;
+  resolve: (forecastId: string, note: string) => void;
+  challenge: (forecastId: string, note: string) => void;
+  startCycle: (forecastId: string) => void;
+  markL3: (forecastId: string) => void;
+  setArchetype: (forecastId: string, a: ArchetypeId) => void;
+  setSetting: <K extends keyof GovSettings>(key: K, value: GovSettings[K]) => void;
+  requestRegionInput: (forecastId: string, product: string, region: string, request: string) => void;
+  closeCaseLog: (caseId: string, feedback: string, impact: string) => void;
+  advance: (days: number) => void;
+  reset: () => void;
+};
+
+const Ctx = React.createContext<Store | null>(null);
+
+const VALID_ACTORS: ActorId[] = ["accountable", "fc-coe", "region", "country", "country-colead", "stakeholders", "governance", "audience"];
+
+export function GovernanceProvider({ children }: { children: React.ReactNode }) {
+  const [state, setState] = React.useState<GovState>(() => seedState());
+  const [actor, setActorState] = React.useState<ActorId>("accountable");
+  const [hydrated, setHydrated] = React.useState(false);
+  const pathname = usePathname();
+
+  // Restore saved demo state after mount (the server render always uses the seed).
+  React.useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (raw) setState(JSON.parse(raw) as GovState);
+      const a = window.localStorage.getItem(ACTOR_KEY) as ActorId | null;
+      if (a && VALID_ACTORS.includes(a)) setActorState(a);
+    } catch {
+      // storage unavailable or corrupt: keep the seed
+    }
+    setHydrated(true);
+  }, []);
+
+  React.useEffect(() => {
+    if (!hydrated) return;
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // ignore quota / privacy-mode errors
+    }
+  }, [state, hydrated]);
+
+  const setActor = React.useCallback((a: ActorId) => {
+    setActorState(a);
+    try {
+      window.localStorage.setItem(ACTOR_KEY, a);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  // Persona dashboards drive the acting role (keeps "Country Co-lead" if already chosen).
+  React.useEffect(() => {
+    const m = pathname.match(/^\/persona\/([a-z-]+)/);
+    const slug = m?.[1] as ActorId | undefined;
+    if (!slug || !VALID_ACTORS.includes(slug)) return;
+    setActorState((cur) => (slug === "country" && cur === "country-colead" ? cur : slug));
+  }, [pathname]);
+
+  const store = React.useMemo<Store>(
+    () => ({
+      state,
+      actor,
+      setActor,
+      act: (id, actionId, note, days) => setState((s) => engineAct(s, id, { actor, actionId, note, days })),
+      confirm: (id, side, note) => setState((s) => confirmHandshake(s, id, { actor, side, note })),
+      resolve: (id, note) => setState((s) => resolveDeadlock(s, id, { actor, note })),
+      challenge: (id, note) => setState((s) => engineChallenge(s, id, { actor, note })),
+      startCycle: (id) => setState((s) => engineStartCycle(s, id, { actor })),
+      markL3: (id) => setState((s) => engineMarkL3(s, id, { actor })),
+      setArchetype: (id, a) => setState((s) => engineSetArchetype(s, id, a)),
+      setSetting: (key, value) => setState((s) => engineSetSetting(s, key, value)),
+      requestRegionInput: (id, product, region, request) =>
+        setState((s) => engineRequestRegionInput(s, id, { actor, product, region, feedbackRequest: request })),
+      closeCaseLog: (caseId, feedback, impact) => setState((s) => engineCloseCaseLog(s, caseId, { actor, feedback, impact })),
+      advance: (days) => setState((s) => advanceClock(s, days)),
+      reset: () => setState(seedState()),
+    }),
+    [state, actor, setActor],
+  );
+
+  return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
+}
+
+export function useGovernance() {
+  const v = React.useContext(Ctx);
+  if (!v) throw new Error("useGovernance must be used inside GovernanceProvider");
+  return v;
+}

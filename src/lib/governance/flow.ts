@@ -1,0 +1,260 @@
+// ATHENA forecast governance: the SME "Skeletal Flow" (Sandoz_Athena_Governance_Flow_v5.xlsx,
+// Governance Flow.pdf) expressed as data. The diagram, the state machine and the task queues
+// all read from this one file, so changing the flow means changing it here.
+
+export type PhaseId = "initial" | "beforeL3" | "afterL3";
+
+export const PHASES: Record<PhaseId, { label: string; short: string; blurb: string }> = {
+  initial: { label: "1 · Initial — Create forecast", short: "Initial", blurb: "CCO creates the forecast; CoE generates it; Owner approves V1." },
+  beforeL3: { label: "2 · Before L-3 — Update forecast", short: "Before L-3", blurb: "Centrally driven yearly / event-based update; Region input only case by case." },
+  afterL3: { label: "3 · After L-3 — Update forecast", short: "After L-3", blurb: "Countries update assumptions; Region reviews; Global ⇄ Region handshake." },
+};
+
+export const PHASE_ORDER: PhaseId[] = ["initial", "beforeL3", "afterL3"];
+
+// Lanes are platform roles, not organisational levels (decision 3).
+export type RoleId =
+  | "forecast-owner"
+  | "coe"
+  | "aor"
+  | "region-input"
+  | "country-lead"
+  | "country-coleads"
+  | "sanity";
+
+export type RoleDef = {
+  id: RoleId;
+  label: string;
+  short: string;
+  description: string;
+  /** Lane colour, matching the SME chart. */
+  color: string;
+  heldBy: Record<PhaseId, string>;
+};
+
+export const ROLES: Record<RoleId, RoleDef> = {
+  "forecast-owner": {
+    id: "forecast-owner",
+    label: "Forecast Owner",
+    short: "Forecast Owner",
+    description:
+      "A role, not a person; held by one or more people from Global (CCO). Holds consolidation and all views. Creates the Country Assumption Editor Lead role. Stays with Global through the lifecycle.",
+    color: "#1F3864",
+    heldBy: { initial: "Global", beforeL3: "Global", afterL3: "Global" },
+  },
+  coe: {
+    id: "coe",
+    label: "CoE / Co-owners",
+    short: "CoE / Co-owners",
+    description: "Generate and update the forecast; technical QA; central baseline.",
+    color: "#5B5EA6",
+    heldBy: { initial: "Generate FC", beforeL3: "Update FC + QA", afterL3: "Baseline + validate / consolidate" },
+  },
+  aor: {
+    id: "aor",
+    label: "Assumption Owner & Reviewer",
+    short: "Assumption Owner & Reviewer",
+    description:
+      "A role, not a person; one or more holders. Any assumption change from Region / Country goes to this role for review. Global can still challenge at every stage.",
+    color: "#2A7F7F",
+    heldBy: { initial: "Global holders", beforeL3: "Global holders", afterL3: "Someone from Region (Global keeps right to challenge and edit)" },
+  },
+  "region-input": {
+    id: "region-input",
+    label: "Region Assumption Input / Editor",
+    short: "Region Input / Editor",
+    description: "Used only when Global asks for region input before L-3. No approval role.",
+    color: "#E9A860",
+    heldBy: { initial: "Case by case", beforeL3: "Case by case", afterL3: "Not used (Region holds Assumption Owner & Reviewer instead)" },
+  },
+  "country-lead": {
+    id: "country-lead",
+    label: "Country Assumption Editor Lead",
+    short: "Country Editor Lead",
+    description: "Role created by the Forecast Owner at Notify Countries. Receives the forecast and shares it with the Co-leads.",
+    color: "#7FB77E",
+    heldBy: { initial: "—", beforeL3: "Case by case (to confirm, Q9)", afterL3: "Receives forecast; shares with Co-leads" },
+  },
+  "country-coleads": {
+    id: "country-coleads",
+    label: "Country Assumption Editor Co-leads",
+    short: "Country Co-leads",
+    description: "Update assumptions in the shared file (SMEs consulted). Who may push to the Assumption Owner & Reviewer is open (Q8).",
+    color: "#B5D9B4",
+    heldBy: { initial: "—", beforeL3: "Case by case (to confirm, Q9)", afterL3: "Update assumptions" },
+  },
+  sanity: {
+    id: "sanity",
+    label: "SANITY (storage)",
+    short: "SANITY (storage)",
+    description: "Only final versions (Vn, Vn+1) are pushed here; intermediate files and drafts stay in Athena.",
+    color: "#BFBFBF",
+    heldBy: { initial: "Final versions only", beforeL3: "Final versions only", afterL3: "Final versions only" },
+  },
+};
+
+export const LANE_ORDER: RoleId[] = [
+  "forecast-owner",
+  "coe",
+  "aor",
+  "region-input",
+  "country-lead",
+  "country-coleads",
+  "sanity",
+];
+
+// Who is sitting at the keyboard. Personas map to the platform roles they hold; the Country
+// persona is split into Editor Lead and Co-lead so the Q8 push-button rule can be demonstrated.
+export type ActorId =
+  | "accountable"
+  | "fc-coe"
+  | "region"
+  | "country"
+  | "country-colead"
+  | "stakeholders"
+  | "governance"
+  | "audience";
+
+export function rolesFor(actor: ActorId, lifecycle: PhaseId): RoleId[] {
+  switch (actor) {
+    case "accountable":
+      return lifecycle === "afterL3" ? ["forecast-owner"] : ["forecast-owner", "aor"];
+    case "fc-coe":
+      return ["coe"];
+    case "region":
+      return lifecycle === "afterL3" ? ["aor", "region-input"] : ["region-input"];
+    case "country":
+      return ["country-lead"];
+    case "country-colead":
+      return ["country-coleads"];
+    default:
+      return [];
+  }
+}
+
+export type StepKind = "task" | "decision" | "optional" | "system" | "event";
+
+export type StepAction = {
+  id: string;
+  label: string;
+  to: string | "end";
+  tone?: "primary" | "reject" | "neutral";
+  note?: { label: string; required?: boolean };
+};
+
+export type FlowStep = {
+  id: string;
+  phase: PhaseId;
+  role: RoleId;
+  /** Column in the swimlane diagram. */
+  col: number;
+  label: string;
+  detail: string;
+  kind: StepKind;
+  actions: StepAction[];
+  /** Other actors authorised to act on this step (e.g. authorised update requests). */
+  also?: ActorId[];
+  /** Open query shown on the step (see open-queries.ts). */
+  openQuery?: string;
+};
+
+const NOTE_RATIONALE = { label: "Rationale", required: true };
+
+export const STEPS: FlowStep[] = [
+  // ---- 1 · INITIAL ----
+  { id: "I1", phase: "initial", role: "forecast-owner", col: 0, label: "Submit create-FC request", detail: "CCO team member; sets scope.", kind: "task", actions: [{ id: "next", label: "Submit create-FC request", to: "I2", tone: "primary" }] },
+  { id: "I2", phase: "initial", role: "forecast-owner", col: 1, label: "Assign Owner & Co-owner", detail: "CCO assigns Owner and Co-owner (primary + back-up).", kind: "task", actions: [{ id: "next", label: "Assign roles", to: "I3", tone: "primary", note: { label: "Owner & Co-owner (primary + back-up)", required: true } }] },
+  { id: "I3", phase: "initial", role: "coe", col: 1, label: "Assess gaps", detail: "Data + analogs; select method.", kind: "task", actions: [{ id: "next", label: "Gaps assessed", to: "I4", tone: "primary" }] },
+  { id: "I4", phase: "initial", role: "coe", col: 2, label: "Generate FC", detail: "Ranges + QA; SMEs if needed.", kind: "task", actions: [{ id: "next", label: "Send for Owner review", to: "I5", tone: "primary" }] },
+  { id: "I5", phase: "initial", role: "forecast-owner", col: 3, label: "Owner review", detail: "Strategic fit; scenarios picked.", kind: "task", actions: [{ id: "next", label: "Move to decision", to: "I6", tone: "primary" }] },
+  {
+    id: "I6", phase: "initial", role: "forecast-owner", col: 4, label: "Owner decision", detail: "Approve / reject; mark final.", kind: "decision",
+    actions: [
+      { id: "approve", label: "Approve & mark final", to: "I7", tone: "primary" },
+      { id: "reject", label: "Reject → revise", to: "I3", tone: "reject", note: NOTE_RATIONALE },
+    ],
+  },
+  { id: "I7", phase: "initial", role: "sanity", col: 4, label: "V1 pushed to SANITY", detail: "Final version only; becomes Source of Truth (read-only).", kind: "system", actions: [{ id: "auto", label: "Push V1", to: "end" }] },
+  { id: "I8", phase: "initial", role: "region-input", col: 2, label: "Region assumption input", detail: "Case by case, when Global asks; no approval role.", kind: "optional", actions: [] },
+
+  // ---- 2 · BEFORE L-3 ----
+  { id: "B1", phase: "beforeL3", role: "forecast-owner", col: 0, label: "FC update request", detail: "Yearly or on events.", kind: "task", also: ["stakeholders", "region"], actions: [{ id: "next", label: "Submit update request", to: "B2", tone: "primary" }] },
+  {
+    id: "B2", phase: "beforeL3", role: "forecast-owner", col: 1, label: "Update?", detail: "Decide whether the forecast needs an update.", kind: "decision",
+    actions: [
+      { id: "yes", label: "Yes — update", to: "B4", tone: "primary" },
+      { id: "no", label: "No — confirm as is", to: "B3", tone: "neutral" },
+    ],
+  },
+  { id: "B3", phase: "beforeL3", role: "forecast-owner", col: 2, label: "Confirm as is", detail: "No update; reason recorded.", kind: "task", actions: [{ id: "next", label: "Confirm as is", to: "end", tone: "primary", note: { label: "Reason for no update", required: true } }] },
+  { id: "B4", phase: "beforeL3", role: "coe", col: 1, label: "Update FC", detail: "Co-owner updates; informs Owner.", kind: "task", actions: [{ id: "next", label: "Updated — run QA", to: "B5", tone: "primary" }] },
+  { id: "B5", phase: "beforeL3", role: "coe", col: 2, label: "Technical QA", detail: "Consolidates; re-runs scenarios.", kind: "task", actions: [{ id: "next", label: "QA complete", to: "B6", tone: "primary" }] },
+  { id: "B6", phase: "beforeL3", role: "forecast-owner", col: 3, label: "Owner review", detail: "Scenarios picked; regions if needed.", kind: "task", actions: [{ id: "next", label: "Move to decision", to: "B7", tone: "primary" }] },
+  {
+    id: "B7", phase: "beforeL3", role: "forecast-owner", col: 4, label: "Owner decision", detail: "Approve / reject; mark final.", kind: "decision",
+    actions: [
+      { id: "approve", label: "Approve & mark final", to: "B8", tone: "primary" },
+      { id: "reject", label: "Reject → revise", to: "B4", tone: "reject", note: NOTE_RATIONALE },
+    ],
+  },
+  { id: "B8", phase: "beforeL3", role: "sanity", col: 4, label: "Vn+1 pushed to SANITY", detail: "Final version only; becomes Source of Truth (read-only).", kind: "system", actions: [{ id: "auto", label: "Push Vn+1", to: "end" }] },
+  { id: "B10", phase: "beforeL3", role: "region-input", col: 1, label: "Region assumption input", detail: "Case by case, when Global asks; no approval role.", kind: "optional", actions: [] },
+
+  // ---- 3 · AFTER L-3 ----
+  { id: "A0", phase: "afterL3", role: "aor", col: 0, label: "Assumption Owner & Reviewer passes to Region", detail: "Role moves from Global to someone from Region at L-3. Global can still challenge.", kind: "event", actions: [] },
+  { id: "A1", phase: "afterL3", role: "forecast-owner", col: 0, label: "FC update request", detail: "Yearly or on events.", kind: "task", also: ["stakeholders", "region"], actions: [{ id: "next", label: "Submit update request", to: "A1b", tone: "primary" }] },
+  {
+    id: "A1b", phase: "afterL3", role: "forecast-owner", col: 1, label: "Update?", detail: "Decide whether the forecast needs an update.", kind: "decision",
+    actions: [
+      { id: "yes", label: "Yes — update", to: "A3", tone: "primary" },
+      { id: "no", label: "No — confirm as is", to: "A2", tone: "neutral" },
+    ],
+  },
+  { id: "A2", phase: "afterL3", role: "forecast-owner", col: 2, label: "Confirm as is", detail: "No update; reason recorded.", kind: "task", actions: [{ id: "next", label: "Confirm as is", to: "end", tone: "primary", note: { label: "Reason for no update", required: true } }] },
+  { id: "A3", phase: "afterL3", role: "coe", col: 1, label: "Central baseline", detail: "CoE sets the starting point (current Vn).", kind: "task", actions: [{ id: "next", label: "Baseline set", to: "A4", tone: "primary" }] },
+  { id: "A4", phase: "afterL3", role: "forecast-owner", col: 3, label: "Notify Countries", detail: "In Athena; replaces the kickoff meeting. Owner creates the Editor Lead role and sets the time window.", kind: "task", openQuery: "Q1", actions: [{ id: "next", label: "Notify Countries", to: "A5", tone: "primary", note: { label: "Comment: time window given to Countries and Global", required: true } }] },
+  { id: "A5", phase: "afterL3", role: "country-lead", col: 3, label: "Editor Lead shares forecast", detail: "Lead passes the FC to the Co-leads.", kind: "task", actions: [{ id: "next", label: "Share with Co-leads", to: "A6", tone: "primary" }] },
+  { id: "A6", phase: "afterL3", role: "country-coleads", col: 4, label: "Co-leads update assumptions", detail: "In the shared file; SMEs consulted.", kind: "task", actions: [{ id: "next", label: "Assumptions updated", to: "A7", tone: "primary" }] },
+  { id: "A7", phase: "afterL3", role: "country-lead", col: 5, label: "Push to Assumption Owner & Reviewer", detail: "Lead only, or can any Co-lead push? (open query)", kind: "task", openQuery: "Q8", actions: [{ id: "next", label: "Push for review", to: "A8", tone: "primary" }] },
+  {
+    id: "A8", phase: "afterL3", role: "aor", col: 6, label: "Assumption review", detail: "Region holder accepts / rejects.", kind: "decision",
+    actions: [
+      { id: "accept", label: "Accept", to: "A9", tone: "primary" },
+      { id: "reject", label: "Reject → revise", to: "A6", tone: "reject", note: NOTE_RATIONALE },
+    ],
+  },
+  { id: "A9", phase: "afterL3", role: "coe", col: 7, label: "Technical QA", detail: "CoE validates inputs; consolidates.", kind: "task", actions: [{ id: "next", label: "QA complete", to: "A10", tone: "primary" }] },
+  { id: "A10", phase: "afterL3", role: "forecast-owner", col: 8, label: "Global confirms", detail: "Forecast Owner reviews the consolidated view; may challenge / edit. Part of the two-button handshake.", kind: "task", openQuery: "Q5", actions: [] },
+  { id: "A11", phase: "afterL3", role: "aor", col: 8, label: "Region confirms", detail: "Assumption Owner & Reviewer; two-button handshake + rationale. Alignment itself stays offline for now.", kind: "task", openQuery: "Q5", actions: [] },
+  { id: "A12", phase: "afterL3", role: "sanity", col: 9, label: "Vn+1 pushed to SANITY", detail: "Final version only; becomes Source of Truth.", kind: "system", actions: [{ id: "auto", label: "Push Vn+1", to: "A13" }] },
+  { id: "A13", phase: "afterL3", role: "forecast-owner", col: 9, label: "Notify Region & Countries", detail: "Final outcome; rationale if Global edited.", kind: "task", actions: [{ id: "next", label: "Notify Region & Countries", to: "end", tone: "primary" }] },
+];
+
+export const STEP_MAP: Record<string, FlowStep> = Object.fromEntries(STEPS.map((s) => [s.id, s]));
+
+export function stepsOf(phase: PhaseId) {
+  return STEPS.filter((s) => s.phase === phase);
+}
+
+export type FlowEdge = { from: string; to: string; style: "solid" | "reject" | "optional"; twoWay?: boolean };
+
+/** Edges drawn on the swimlane: derived from step actions plus the links that are not actions. */
+export function edgesOf(phase: PhaseId): FlowEdge[] {
+  const edges: FlowEdge[] = [];
+  for (const s of stepsOf(phase)) {
+    for (const a of s.actions) {
+      if (a.to === "end") continue;
+      edges.push({ from: s.id, to: a.to, style: a.tone === "reject" ? "reject" : "solid" });
+    }
+  }
+  if (phase === "initial") edges.push({ from: "I8", to: "I4", style: "optional" });
+  if (phase === "beforeL3") edges.push({ from: "B10", to: "B4", style: "optional" });
+  if (phase === "afterL3") {
+    edges.push({ from: "A10", to: "A11", style: "solid", twoWay: true });
+    edges.push({ from: "A11", to: "A12", style: "solid" });
+  }
+  return edges;
+}
+
+/** The step a case enters when a new update cycle starts. */
+export const CYCLE_START: Record<"beforeL3" | "afterL3", string> = { beforeL3: "B1", afterL3: "A1" };
