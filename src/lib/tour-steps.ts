@@ -13,7 +13,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: "/persona",
     persona: "Overview",
     title: "Welcome to ATHENA Personas",
-    kicker: "Step 1 of 8",
+    kicker: "Step 1 of 9",
     talkingPoints: [
       "Seven roles, all viewing the same forecast from a different angle.",
       "Underneath them, access really only has 3 tiers: Forecast Owner, Country Accountable + SMEs, and read-only Audience.",
@@ -22,10 +22,21 @@ export const TOUR_STEPS: TourStep[] = [
     highlightId: "operating-model",
   },
   {
+    route: "/governance",
+    persona: "Governance flow",
+    title: "Governance flow (SME skeleton)",
+    kicker: "Step 2 of 9",
+    talkingPoints: [
+      "The SME swimlane chart, live: Initial, Before L-3 and After L-3. Lanes are platform roles, not org levels.",
+      "Switch 'Acting as' (top right) to highlight your lanes, then open a forecast case and move it step by step.",
+      "Yellow Qn badges are open queries for the SMEs. The demo runs on a stated default; Q1, Q5 and Q8 can be flipped live.",
+    ],
+  },
+  {
     route: "/persona/accountable",
     persona: "Forecast Owner",
     title: "Forecast Owner",
-    kicker: "Step 2 of 8",
+    kicker: "Step 3 of 9",
     talkingPoints: [
       "Nalina owns the forecast end to end — try a scenario toggle (Downside / Base / Upside) on one project.",
       "Hit Sign-off to see the binding commercial decision lock in.",
@@ -37,7 +48,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: "/persona/fc-coe",
     persona: "Forecasting Center of Excellence",
     title: "Forecasting Center of Excellence",
-    kicker: "Step 3 of 8",
+    kicker: "Step 4 of 9",
     talkingPoints: [
       "Before Nalina ever sees numbers, Gaurav's team builds them.",
       "Flip between QA & Gaps, the Assumptions Catalogue, and the Input Ownership Map tabs.",
@@ -49,7 +60,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: "/persona/region",
     persona: "Regional Lead",
     title: "Regional Lead",
-    kicker: "Step 4 of 8",
+    kicker: "Step 5 of 9",
     talkingPoints: [
       "Once a forecast reaches a market, Region is the approval gate — walk the country submissions table.",
       "Best moment in the demo: Version History & Partial Acceptance. Accept a few assumptions, reject a couple, then Finalize v3.0 live.",
@@ -61,7 +72,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: "/persona/country",
     persona: "Country Lead",
     title: "Country Lead",
-    kicker: "Step 5 of 8",
+    kicker: "Step 6 of 9",
     talkingPoints: [
       "Claire is where local evidence enters the system — fill in a channel split or discount and Submit.",
       "It lands directly in Region's approval queue.",
@@ -73,7 +84,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: "/persona/stakeholders",
     persona: "Cross-Functional Stakeholders",
     title: "Cross-Functional Stakeholders",
-    kicker: "Step 6 of 8",
+    kicker: "Step 7 of 9",
     talkingPoints: [
       "Not everyone touches the forecast for pricing reasons — sometimes it's a BD deal or a launch delay.",
       "Submit a trigger and watch it land in the audit log on the right.",
@@ -85,7 +96,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: "/persona/governance",
     persona: "Governance Board",
     title: "Governance Board",
-    kicker: "Step 7 of 8",
+    kicker: "Step 8 of 9",
     talkingPoints: [
       "When something breaches a threshold, it escalates here — outside the normal workflow.",
       "Try Confirm Decision & Ratify or Remand for Re-work on the Aflibercept case.",
@@ -97,7 +108,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: "/persona/audience",
     persona: "Audience (Read-Only)",
     title: "Audience (Read-Only)",
-    kicker: "Step 8 of 8",
+    kicker: "Step 9 of 9",
     talkingPoints: [
       "Finance never sees any of that back-and-forth — just the published number.",
       "Toggle the Country / Region / Cluster / Global rollup selector to show the same v3.0 number at different altitudes.",
