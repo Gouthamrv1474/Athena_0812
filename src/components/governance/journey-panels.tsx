@@ -27,7 +27,7 @@ export function DemoClock() {
 
 // ---------- Versions ----------
 
-export function VersionChain({ c }: { c: GovCase }) {
+export function VersionChain({ c, hideDraft = false }: { c: GovCase; hideDraft?: boolean }) {
   return (
     <Card>
       <CardHeader className="pb-2"><CardTitle>Versions &amp; SANITY</CardTitle><CardDescription>Only final versions are pushed to SANITY. The latest is the Source of Truth.</CardDescription></CardHeader>
@@ -46,7 +46,7 @@ export function VersionChain({ c }: { c: GovCase }) {
             );
           })}
         </ol>
-        {c.stepId && <p className="rounded-lg border border-dashed px-2.5 py-1.5 text-xs text-muted-foreground">V{c.version + 1} draft · stays in Athena until approved</p>}
+        {c.stepId && !hideDraft && <p className="rounded-lg border border-dashed px-2.5 py-1.5 text-xs text-muted-foreground">V{c.version + 1} draft · stays in Athena until approved</p>}
       </CardContent>
     </Card>
   );

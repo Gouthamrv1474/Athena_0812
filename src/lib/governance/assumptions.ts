@@ -49,15 +49,15 @@ export type Review = { status: "accepted" | "rejected"; comment: string };
 /** Sample country submissions used by "Fill with demo data". */
 export const DEMO_PROPOSALS: Record<string, Record<string, Proposal>> = {
   DE: {
-    "tender-discount": { value: 42, evidence: "AOK and DAK tender results Q3 2026 (attached dossier)", by: "Matteo Rossi" },
+    "tender-discount": { value: 42, evidence: "National payer tender results Q3 2026 (attached dossier)", by: "Matteo Rossi" },
     "retail-share": { value: 33, evidence: "Pharmacy audit Q3 2026: retail share up 3 pts after rebate changes", by: "Anna Weber" },
   },
   FR: {
-    "launch-delay": { value: 3, evidence: "HAS Transparency Committee: listing moved to Q2 2027", by: "Camille Roux" },
+    "launch-delay": { value: 3, evidence: "National pricing committee: listing moved to Q2 2027", by: "Camille Roux" },
     "peak-share": { value: 20, evidence: "Competitor biosimilar entry brought forward by two months", by: "Camille Roux" },
   },
   IT: {
-    "time-to-peak": { value: 4.5, evidence: "AIFA regional tender calendar: staggered awards across 2027", by: "Marco Ferri" },
+    "time-to-peak": { value: 4.5, evidence: "Regional tender calendar: staggered awards across 2027", by: "Marco Ferri" },
   },
 };
 

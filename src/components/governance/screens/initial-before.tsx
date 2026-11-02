@@ -8,7 +8,8 @@ import { GAP_ITEMS, GAP_STATUSES, METHODS, PEOPLE, SCENARIOS, fmtImpact, fmtValu
 import { formatDay, type GovCase } from "@/lib/governance/engine";
 import { projectedNetSales, scenarioNetSales } from "@/lib/governance/step-rules";
 import { getForecast } from "@/lib/forecast-data";
-import { BaselineTable, GlobalEditTable, ChecksPanel, RangeChart, ScenarioPicker } from "./shared";
+import { BaselineTable, BridgeChart, GlobalEditTable, ChecksPanel, RangeChart, ScenarioPicker } from "./shared";
+import { ScenarioLines, YearTable } from "./charts";
 import { ChipSelect, Facts, Field, Pill, ScreenFrame, SectionLabel, SelectInput, TextArea, TextInput, useTask } from "./kit";
 import { cn } from "@/lib/utils";
 import { inputClass } from "@/components/forecast/section";
@@ -95,7 +96,7 @@ export function GenerateScreen({ c }: P) {
         <div className="space-y-2">
           <div className="flex items-center justify-between"><SectionLabel>Forecast range, net sales (USD m)</SectionLabel>
             <Button size="sm" disabled={!t.canEdit} onClick={() => t.set("generated", true)}>{generated ? "Regenerate" : "Generate forecast"}</Button></div>
-          {generated ? <div className="rounded-lg border p-3"><RangeChart base={c.netSales} /></div> : <div className="flex h-40 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">Generate the forecast to see the low / base / high range.</div>}
+          {generated ? <div className="space-y-3"><div className="rounded-lg border p-3"><RangeChart base={c.netSales} /></div><YearTable base={c.netSales} /></div> : <div className="flex h-40 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">Generate the forecast to see the low / base / high range.</div>}
         </div>
         <div className="space-y-2">
           <SectionLabel>Technical QA</SectionLabel>
@@ -127,7 +128,10 @@ export function OwnerReviewScreen({ c, stepId }: P & { stepId: "I5" | "B6" }) {
         <div className="space-y-2"><SectionLabel>Changes from the CoE</SectionLabel>
           <ul className="divide-y rounded-lg border text-sm">{draft.map(([id, d]) => { const a = ASSUMPTION_MAP[id]; const imp = impactOf(a, c.assumptions[id], d.value); return <li key={id} className="flex flex-wrap items-center gap-2 px-3 py-2"><span className="flex-1">{a.label}: {fmtValue(a, c.assumptions[id])} → <b>{fmtValue(a, d.value)}</b><span className="block text-xs text-muted-foreground">{d.note}</span></span><span className={cn("text-xs font-medium tabular-nums", imp < 0 ? "text-red-700" : "text-emerald-700")}>{fmtImpact(imp)}</span></li>; })}</ul></div>
       )}
-      <div className="rounded-lg border p-3"><RangeChart base={base} /></div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="space-y-2"><SectionLabel>Range of the proposed version</SectionLabel><div className="rounded-lg border p-3"><RangeChart base={base} /></div></div>
+        <div className="space-y-2"><SectionLabel>Your selected scenarios by year</SectionLabel><div className="rounded-lg border p-3"><ScenarioLines base={base} picked={t.val<string[]>("scenarios", [])} /></div></div>
+      </div>
       <ScenarioPicker c={c} stepId={stepId} base={base} />
       <div className="grid gap-4 md:grid-cols-[220px_1fr]">
         <Field label="Strategic fit"><SelectInput value={t.val("fit", "")} onChange={(v) => t.set("fit", v)} options={["Strong fit", "Acceptable", "Weak fit"]} /></Field>
@@ -180,6 +184,7 @@ export function UpdateForecastScreen({ c }: P) {
     <ScreenFrame c={c} stepId="B4" title="Update the forecast" intro="The Co-owner applies the update: change the global assumptions that moved and say why. The Owner is informed when you are done.">
       <div className="rounded-lg border bg-muted/30 p-3 text-sm"><b>Request:</b> {String(req.trigger ?? "—")} — <span className="text-muted-foreground">{String(req.detail ?? "")}</span></div>
       <GlobalEditTable c={c} stepId="B4" />
+      <BridgeChart c={c} title="Effect of your changes on 2031 net sales (USD m)" />
     </ScreenFrame>
   );
 }

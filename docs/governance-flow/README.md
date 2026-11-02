@@ -14,7 +14,8 @@ Branch: `athena-governance-flow`. Source materials: `Sandoz_Athena_Governance_Fl
 | Client store (React context + localStorage) | `src/components/governance/governance-store.tsx` |
 | Guided walkthrough (cross-persona story, 16 beats) | `src/lib/governance/walkthrough.ts`, `src/components/governance/walkthrough-panel.tsx`, `/governance/walkthrough` |
 | Task screens (one per flow step) | `src/components/governance/screens/` (`after.tsx`, `initial-before.tsx`, `shared.tsx`, `kit.tsx`, `index.tsx` registry); data and rules in `assumptions.ts`, `step-rules.ts` |
-| Pages | `/governance` (forecast cases, work list), `/governance/[id]` (the task screen), `/governance/walkthrough`, `/governance/flow` (flowchart as a map), `/governance/case-log`, `/governance/open-queries` |
+| Full-screen workspace (rail, persona bar, task guide, handoff, story mode) | `src/components/governance/workspace/` (`workspace.tsx`, `shell.tsx`, `rail.tsx`, `guide.tsx`, `views.tsx`, `story.tsx`) |
+| Pages | `/governance` (forecast cases, work list), `/governance/[id]` (workspace, no app sidebar), `/governance/walkthrough` (full-screen story), `/governance/flow` (flowchart as a map), `/governance/case-log`, `/governance/open-queries` |
 
 To change the flow, edit `flow.ts`. The diagram, the engine and the task queues all read from it.
 

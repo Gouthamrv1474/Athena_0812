@@ -13,7 +13,7 @@ import {
   type StepAction,
 } from "./flow";
 import type { ArchetypeId } from "./archetypes";
-import { ASSUMPTIONS, ASSUMPTION_MAP, COUNTRY_MAP, OWN_COUNTRY, round1, type Proposal, type Review } from "./assumptions";
+import { ASSUMPTIONS, ASSUMPTION_MAP, COUNTRY_MAP, round1, type Proposal, type Review } from "./assumptions";
 import { autofill, blockers, evaluateChecks, inp } from "./step-rules";
 
 export type GovSettings = {
@@ -493,7 +493,7 @@ export function setDraft(state: GovState, forecastId: string, input: { actor: Ac
 export function setProposal(state: GovState, forecastId: string, input: { actor: ActorId; country: string; assumptionId: string; value: number | null; evidence?: string }): GovState {
   const s = cloneState(state);
   const c = mutable(s, forecastId, input.actor, "A6");
-  if (!c || input.country !== OWN_COUNTRY || !c.countries.includes(input.country)) return state;
+  if (!c || !c.countries.includes(input.country)) return state;
   const map = (c.proposals[input.country] = { ...(c.proposals[input.country] ?? {}) });
   if (input.value === null) delete map[input.assumptionId];
   else map[input.assumptionId] = { value: input.value, evidence: input.evidence ?? map[input.assumptionId]?.evidence ?? "", by: ACTOR_NAMES[input.actor] };
@@ -523,11 +523,11 @@ export function runChecks(state: GovState, forecastId: string, input: { actor: A
 }
 
 /** "Fill with demo data" for the current step. */
-export function fillStep(state: GovState, forecastId: string, input: { actor: ActorId }): GovState {
+export function fillStep(state: GovState, forecastId: string, input: { actor: ActorId; actionId?: string }): GovState {
   const s = cloneState(state);
   const c = s.cases[forecastId];
   if (!c || !c.stepId || !canAct(s, c, input.actor)) return state;
-  autofill(c, c.stepId);
+  autofill(c, c.stepId, input.actionId);
   return s;
 }
 

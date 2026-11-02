@@ -3,12 +3,12 @@
 import * as React from "react";
 import { AlertCircle, CheckCircle2, FileSpreadsheet, Handshake, Mail, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ASSUMPTIONS, COUNTRIES, COUNTRY_MAP, PEOPLE, fmtImpact, impactOf } from "@/lib/governance/assumptions";
+import { ASSUMPTIONS, COUNTRIES, COUNTRY_MAP, PEOPLE, SCENARIOS, fmtImpact, impactOf } from "@/lib/governance/assumptions";
 import { ACTOR_LABELS, FIXED_WINDOW_DAYS, formatDay, type GovCase } from "@/lib/governance/engine";
 import { changedRows, projectedNetSales } from "@/lib/governance/step-rules";
 import { rolesFor } from "@/lib/governance/flow";
 import { cn } from "@/lib/utils";
-import { BaselineTable, ChangesTable, ChecksPanel, CountryEditor, ReviewTable } from "./shared";
+import { BaselineTable, BridgeChart, ChangesTable, ChecksPanel, CountryEditor, ReviewTable } from "./shared";
 import { ChipSelect, Facts, Field, Pill, ScreenFrame, SectionLabel, SelectInput, TextArea, TextInput, useTask } from "./kit";
 import { inputClass } from "@/components/forecast/section";
 import { TRIGGERS } from "@/lib/governance/assumptions";
@@ -143,11 +143,11 @@ export function ShareScreen({ c }: P) {
 
 export function CoLeadEditScreen({ c }: P) {
   const t = useTask(c, "A6");
-  const own = changedRows(c, "DE");
+  const own = changedRows(c);
   const missing = own.filter((r) => !r.prop.evidence.trim()).length;
   const d = c.deadline;
   return (
-    <ScreenFrame c={c} stepId="A6" title="Update assumptions in the shared file" intro="Change the assumptions that differ in your market and attach the evidence. Region reviews these next, so each change should stand on its own. Other countries' submissions are read-only.">
+    <ScreenFrame c={c} stepId="A6" title="Update assumptions in the shared file" intro="Change the assumptions that differ in your market and attach the evidence. Region reviews these next, so each change should stand on its own. In this demo you cover every notified market; in production each country team edits its own file.">
       <Facts items={[
         { label: "Your changes", value: own.length },
         { label: "Missing evidence", value: missing ? <Pill tone="bad">{missing}</Pill> : <Pill tone="ok">None</Pill> },
@@ -155,6 +155,7 @@ export function CoLeadEditScreen({ c }: P) {
         { label: "Reminders sent", value: d && d.remindersSent.length ? d.remindersSent.map((x) => `D-${x}`).join(", ") : "None yet" },
       ]} />
       <CountryEditor c={c} />
+      <BridgeChart c={c} title="What your changes do to 2031 net sales (USD m)" />
       {t.canEdit && <p className="text-xs text-muted-foreground">Only the Editor Lead pushes to the Assumption Owner &amp; Reviewer (open query Q8). When you are done, the Lead takes the next step.</p>}
     </ScreenFrame>
   );
@@ -171,6 +172,7 @@ export function PushScreen({ c }: P) {
     <ScreenFrame c={c} stepId="A7" title="Push assumptions to the Assumption Owner & Reviewer" intro="Review what the Co-leads prepared and send it to Region for review. Held by the Editor Lead; whether any Co-lead may push is open query Q8.">
       <Facts items={[{ label: "Countries", value: c.countries.map((k) => k).join(", ") }, { label: "Changes", value: rows.length }, { label: "Evidence", value: noEvidence ? <Pill tone="bad">{noEvidence} missing</Pill> : <Pill tone="ok">Complete</Pill> }, { label: "Estimated effect", value: fmtImpact(total) }]} />
       <ChangesTable c={c} />
+      <BridgeChart c={c} />
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><AlertCircle className="size-3.5" /> Goes to: {c.holders.aor.join(", ")} (Assumption Owner &amp; Reviewer, Region){t.state.settings.q8 === "any" ? " · Q8 reading: any Co-lead can push" : ""}</p>
     </ScreenFrame>
   );
@@ -186,6 +188,7 @@ export function ReviewScreen({ c }: P) {
     <ScreenFrame c={c} stepId="A8" title="Review country assumptions" intro="As Assumption Owner & Reviewer, mark each assumption accepted or rejected with a reason. The decision is accept or reject: if anything is rejected, the whole push goes back to the Co-leads." noteLabel="Rationale for sending back (defaults to your comments on rejected assumptions)">
       <Facts items={[{ label: "To review", value: rows.length }, { label: "Accepted", value: <Pill tone="ok">{accepted}</Pill> }, { label: "Rejected", value: rejected ? <Pill tone="bad">{rejected}</Pill> : 0 }, { label: "Pending", value: rows.length - accepted - rejected }]} />
       <ReviewTable c={c} />
+      <BridgeChart c={c} title="If everything not rejected is accepted: effect on 2031 net sales (USD m)" />
     </ScreenFrame>
   );
 }
@@ -202,6 +205,7 @@ export function ConsolidationScreen({ c }: P) {
         <ChecksPanel c={c} stepId="A9" />
         <CountryRollup c={c} />
       </div>
+      <BridgeChart c={c} title="Consolidated bridge (USD m)" />
       <ChangesTable c={c} showStatus />
     </ScreenFrame>
   );
@@ -248,6 +252,8 @@ export function HandshakeScreen({ c }: P) {
   return (
     <ScreenFrame c={c} stepId="A10" title="Global ⇄ Region handshake" intro="Both sides confirm the consolidated outcome, each with a rationale. Athena records both; the alignment conversation itself happens offline for now." noFooter>
       <Facts items={[{ label: `Current (V${c.version})`, value: `$${c.netSales.toFixed(1)}M` }, { label: `Proposed (V${c.version + 1})`, value: `$${projected.toFixed(1)}M` }, { label: "Net change", value: fmtImpact(Math.round((projected - c.netSales) * 10) / 10) }, { label: "Changes in this cycle", value: changedRows(c).length }]} />
+      <BridgeChart c={c} title="From the current version to the proposed one (USD m)" />
+      <ScenarioBeforeAfter c={c} projected={projected} />
       <div className="grid gap-5 lg:grid-cols-[1fr_1.7fr]">
         <CountryRollup c={c} />
         <div className="space-y-2">
@@ -278,6 +284,29 @@ export function HandshakeScreen({ c }: P) {
       )}
       {!(c.stepId === "A10") && <p className="text-xs text-muted-foreground">Handshake complete.</p>}
     </ScreenFrame>
+  );
+}
+
+function ScenarioBeforeAfter({ c, projected }: P & { projected: number }) {
+  const picked = ((c.inputs.B6?.scenarios ?? c.inputs.I5?.scenarios ?? ["base", "upside", "downside"]) as string[]);
+  return (
+    <div className="space-y-2">
+      <SectionLabel>Selected scenarios, before and after (2031 net sales, USD m)</SectionLabel>
+      <div className="overflow-x-auto rounded-lg border">
+        <table className="w-full text-sm">
+          <thead className="border-b bg-muted/40"><tr><th className="px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Scenario</th><th className="px-3 py-2 text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">V{c.version}</th><th className="px-3 py-2 text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">V{c.version + 1} proposed</th><th className="px-3 py-2 text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Change</th></tr></thead>
+          <tbody className="divide-y">
+            {picked.map((id) => {
+              const m = SCENARIOS.find((s) => s.id === id);
+              if (!m) return null;
+              const before = c.netSales * m.multiplier;
+              const after = projected * m.multiplier;
+              return <tr key={id}><td className="px-3 py-1.5">{m.label}</td><td className="px-3 py-1.5 text-right tabular-nums">{before.toFixed(1)}</td><td className="px-3 py-1.5 text-right tabular-nums">{after.toFixed(1)}</td><td className={cn("px-3 py-1.5 text-right tabular-nums", after - before < 0 ? "text-red-700" : "text-emerald-700")}>{fmtImpact(Math.round((after - before) * 10) / 10)}</td></tr>;
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }
 

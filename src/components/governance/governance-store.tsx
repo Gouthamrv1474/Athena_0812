@@ -30,7 +30,12 @@ import type { ActorId } from "@/lib/governance/flow";
 const STORAGE_KEY = "athena-governance-v1";
 const ACTOR_KEY = "athena-governance-actor";
 
+/** Set when a submission moved a case to a different step, so the UI can show a handoff before the next screen. */
+export type Handoff = { forecastId: string; fromStep: string; toStep: string | null; byActor: ActorId; cycle: number };
+
 type Store = {
+  handoff: Handoff | null;
+  clearHandoff: () => void;
   state: GovState;
   actor: ActorId;
   setActor: (a: ActorId) => void;
@@ -44,7 +49,8 @@ type Store = {
   setProposal: (forecastId: string, country: string, assumptionId: string, value: number | null, evidence?: string) => void;
   setReview: (forecastId: string, country: string, assumptionId: string, status: "accepted" | "rejected" | null, comment?: string) => void;
   runChecks: (forecastId: string, step: "B5" | "A9") => void;
-  fill: (forecastId: string) => void;
+  fill: (forecastId: string, actionId?: string) => void;
+  fillAs: (actor: ActorId, forecastId: string, actionId?: string) => void;
   confirmAs: (actor: ActorId, forecastId: string, side: "global" | "region", note: string) => void;
   startWalkthrough: (forecastId: string) => void;
   resolve: (forecastId: string, note: string) => void;
@@ -67,6 +73,8 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
   const [state, setState] = React.useState<GovState>(() => seedState());
   const [picked, setActorState] = React.useState<ActorId>("accountable");
   const [hydrated, setHydrated] = React.useState(false);
+  const [handoff, setHandoff] = React.useState<Handoff | null>(null);
+  const stateRef = React.useRef(state);
   const pathname = usePathname();
 
   // Restore saved demo state after mount (the server render always uses the seed).
@@ -83,6 +91,10 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
     setHydrated(true);
   }, []);
   /* eslint-enable react-hooks/set-state-in-effect */
+
+  React.useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
 
   React.useEffect(() => {
     if (!hydrated) return;
@@ -107,23 +119,43 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
   const actor: ActorId =
     pathSlug && VALID_ACTORS.includes(pathSlug) ? (pathSlug === "country" && picked === "country-colead" ? picked : pathSlug) : picked;
 
+  // Submissions that move a case on go through here so a handoff can be shown.
+  const commit = React.useCallback((id: string, by: ActorId, produce: (s: GovState) => GovState) => {
+    const cur = stateRef.current;
+    const next = produce(cur);
+    if (next === cur) return;
+    stateRef.current = next;
+    setState(next);
+    const before = cur.cases[id];
+    const after = next.cases[id];
+    if (before?.stepId && after && after.stepId !== before.stepId) {
+      setHandoff({ forecastId: id, fromStep: before.stepId, toStep: after.stepId, byActor: by, cycle: before.cycle });
+    }
+  }, []);
+
   const store = React.useMemo<Store>(
     () => ({
       state,
       actor,
       setActor,
-      act: (id, actionId, note, days) => setState((s) => engineAct(s, id, { actor, actionId, note, days })),
-      actAs: (who, id, actionId, note, days, autofill) => setState((s) => engineAct(s, id, { actor: who, actionId, note, days, autofill })),
+      handoff,
+      clearHandoff: () => setHandoff(null),
+      act: (id, actionId, note, days) => commit(id, actor, (s) => engineAct(s, id, { actor, actionId, note, days })),
+      actAs: (who, id, actionId, note, days, autofill) => commit(id, who, (s) => engineAct(s, id, { actor: who, actionId, note, days, autofill })),
       setInput: (id, step, key, value) => setState((s) => engineSetInput(s, id, { actor, step, key, value })),
       setDraft: (id, assumptionId, value, note) => setState((s) => engineSetDraft(s, id, { actor, assumptionId, value, note })),
       setProposal: (id, country, assumptionId, value, evidence) => setState((s) => engineSetProposal(s, id, { actor, country, assumptionId, value, evidence })),
       setReview: (id, country, assumptionId, status, comment) => setState((s) => engineSetReview(s, id, { actor, country, assumptionId, status, comment })),
       runChecks: (id, step) => setState((s) => engineRunChecks(s, id, { actor, step })),
-      fill: (id) => setState((s) => fillStep(s, id, { actor })),
-      confirmAs: (who, id, side, note) => setState((s) => confirmHandshake(s, id, { actor: who, side, note })),
-      startWalkthrough: (id) => setState((s) => walkthroughStart(s, id)),
-      confirm: (id, side, note) => setState((s) => confirmHandshake(s, id, { actor, side, note })),
-      resolve: (id, note) => setState((s) => resolveDeadlock(s, id, { actor, note })),
+      fill: (id, actionId) => setState((s) => fillStep(s, id, { actor, actionId })),
+      fillAs: (who, id, actionId) => setState((s) => fillStep(s, id, { actor: who, actionId })),
+      confirmAs: (who, id, side, note) => commit(id, who, (s) => confirmHandshake(s, id, { actor: who, side, note })),
+      startWalkthrough: (id) => {
+        setHandoff(null);
+        setState((s) => walkthroughStart(s, id));
+      },
+      confirm: (id, side, note) => commit(id, actor, (s) => confirmHandshake(s, id, { actor, side, note })),
+      resolve: (id, note) => commit(id, actor, (s) => resolveDeadlock(s, id, { actor, note })),
       challenge: (id, note) => setState((s) => engineChallenge(s, id, { actor, note })),
       startCycle: (id) => setState((s) => engineStartCycle(s, id, { actor })),
       markL3: (id) => setState((s) => engineMarkL3(s, id, { actor })),
@@ -134,6 +166,7 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
       closeCaseLog: (caseId, feedback, impact) => setState((s) => engineCloseCaseLog(s, caseId, { actor, feedback, impact })),
       advance: (days) => setState((s) => advanceClock(s, days)),
       reset: () => {
+        setHandoff(null);
         setState(seedState());
         try {
           window.localStorage.removeItem(STORAGE_KEY);
@@ -142,7 +175,7 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
         }
       },
     }),
-    [state, actor, setActor],
+    [state, actor, setActor, handoff, commit],
   );
 
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;

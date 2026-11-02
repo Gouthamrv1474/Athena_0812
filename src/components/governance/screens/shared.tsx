@@ -9,7 +9,6 @@ import {
   ASSUMPTION_MAP,
   COUNTRIES,
   COUNTRY_MAP,
-  OWN_COUNTRY,
   QA_CHECKS,
   SCENARIOS,
   fmtImpact,
@@ -18,7 +17,9 @@ import {
   type AssumptionGroup,
 } from "@/lib/governance/assumptions";
 import type { GovCase } from "@/lib/governance/engine";
-import { changedRows, scenarioNetSales, type CheckResult } from "@/lib/governance/step-rules";
+import { changedRows, projectedNetSales, scenarioNetSales, type CheckResult } from "@/lib/governance/step-rules";
+import { Waterfall, type WaterfallItem } from "./charts";
+import { Paperclip } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Pill, SectionLabel, TextInput, useTask } from "./kit";
 import { inputClass } from "@/components/forecast/section";
@@ -27,6 +28,32 @@ const th = "px-2.5 py-2 text-left text-[11px] font-semibold uppercase tracking-w
 const td = "px-2.5 py-2 align-top text-sm";
 
 const GROUP_ORDER: AssumptionGroup[] = ["Market", "Pricing & GTN", "Share & uptake", "Launch & supply"];
+
+/** Current version, each pending change, and the proposed version, for a bridge chart. */
+export function bridgeItems(c: GovCase): WaterfallItem[] {
+  const items: WaterfallItem[] = [{ label: `V${c.version || 1} (current)`, value: c.netSales, kind: "total" }];
+  for (const [id, d] of Object.entries(c.draft)) {
+    const a = ASSUMPTION_MAP[id];
+    items.push({ label: `Global · ${a.label}`, value: impactOf(a, c.assumptions[id], d.value), kind: "delta" });
+  }
+  for (const r of changedRows(c)) {
+    if (c.review[r.country]?.[r.id]?.status === "rejected") continue;
+    const a = ASSUMPTION_MAP[r.id];
+    items.push({ label: `${r.country} · ${a.label}`, value: impactOf(a, c.assumptions[r.id], r.prop.value, COUNTRY_MAP[r.country].weight), kind: "delta" });
+  }
+  items.push({ label: `V${(c.version || 1) + 1} (proposed)`, value: projectedNetSales(c), kind: "total" });
+  return items;
+}
+
+export function BridgeChart({ c, title = "Effect on 2031 net sales (USD m)" }: { c: GovCase; title?: string }) {
+  const items = bridgeItems(c);
+  return (
+    <div className="space-y-2">
+      <SectionLabel>{title}</SectionLabel>
+      {items.length > 2 ? <div className="rounded-lg border p-3"><Waterfall items={items} /></div> : <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">No changes yet, so no effect on net sales.</p>}
+    </div>
+  );
+}
 
 // ---------- Baseline (read-only current Source of Truth) ----------
 
@@ -103,12 +130,12 @@ export function GlobalEditTable({ c, stepId }: { c: GovCase; stepId: "I4" | "B4"
 
 export function CountryEditor({ c }: { c: GovCase }) {
   const t = useTask(c, "A6");
-  const [country, setCountry] = React.useState<string>(OWN_COUNTRY);
-  const notified = c.countries.length ? c.countries : [OWN_COUNTRY];
+  const notified = c.countries;
+  const [picked, setCountry] = React.useState<string>(notified[0] ?? "");
+  const country = notified.includes(picked) ? picked : notified[0] ?? "";
   const def = COUNTRY_MAP[country];
-  const own = country === OWN_COUNTRY;
   const props = c.proposals[country] ?? {};
-  const editable = t.canEdit && own;
+  const editable = t.canEdit;
   const total = Object.entries(props).reduce((s, [id, p]) => s + impactOf(ASSUMPTION_MAP[id], c.assumptions[id], p.value, def.weight), 0);
 
   return (
@@ -124,8 +151,7 @@ export function CountryEditor({ c }: { c: GovCase }) {
         })}
       </div>
       <p className="text-xs text-muted-foreground">
-        {own ? "Shared file for your country. Changes save automatically; every change needs evidence." : `Submitted by the ${def.name} team (${def.lead}'s group). Read-only for you.`}
-        {" "}Weight in the global forecast: {Math.round(def.weight * 100)}%.
+        Shared file for {def.name} (Editor Lead {def.lead}). Changes save automatically; every change needs evidence. Weight in the global forecast: {Math.round(def.weight * 100)}%.
       </p>
       <div className="overflow-x-auto rounded-lg border">
         <table className="w-full">
@@ -150,8 +176,11 @@ export function CountryEditor({ c }: { c: GovCase }) {
                     />
                   </td>
                   <td className={td}>
-                    {changed || (own && p) ? (
-                      <input className={cn(inputClass, !p?.evidence && "border-amber-400")} disabled={!editable} placeholder="Source, document or data (required)" value={p?.evidence ?? ""} onChange={(e) => t.setProposal(c.forecastId, country, a.id, p?.value ?? c.assumptions[a.id], e.target.value)} />
+                    {changed || p ? (
+                      <div className="flex gap-1.5">
+                        <input className={cn(inputClass, !p?.evidence && "border-amber-400")} disabled={!editable} placeholder="Source, document or data (required)" value={p?.evidence ?? ""} onChange={(e) => t.setProposal(c.forecastId, country, a.id, p?.value ?? c.assumptions[a.id], e.target.value)} />
+                        <button type="button" disabled={!editable} title="Attach a document" onClick={() => t.setProposal(c.forecastId, country, a.id, p?.value ?? c.assumptions[a.id], `${p?.evidence ? p.evidence + " · " : ""}attached: ${a.id}_${country}.pdf`)} className="flex size-9 shrink-0 items-center justify-center rounded-lg border text-muted-foreground hover:bg-muted disabled:opacity-50"><Paperclip className="size-4" /></button>
+                      </div>
                     ) : <span className="text-xs text-muted-foreground">No change</span>}
                   </td>
                   <td className={cn(td, "text-right tabular-nums", changed && (impactOf(a, c.assumptions[a.id], p.value, def.weight) < 0 ? "text-red-700" : "text-emerald-700"))}>{changed ? fmtImpact(impactOf(a, c.assumptions[a.id], p.value, def.weight)) : "—"}</td>
@@ -276,9 +305,9 @@ export function ChecksPanel({ c, stepId }: { c: GovCase; stepId: "B5" | "A9" }) 
 
 export function RangeChart({ base, className }: { base: number; className?: string }) {
   const ramp = [0.12, 0.3, 0.52, 0.74, 0.9, 1];
-  const w = 520, h = 150, pad = 24;
+  const w = 420, h = 160, pad = 22, padR = 84;
   const max = base * 1.25;
-  const x = (i: number) => pad + (i * (w - pad * 2)) / (YEARS.length - 1);
+  const x = (i: number) => pad + (i * (w - pad - padR)) / (YEARS.length - 1);
   const y = (v: number) => h - pad - (v / max) * (h - pad * 2);
   const series = (m: number) => ramp.map((r, i) => `${x(i)},${y(base * m * r)}`);
   const low = series(0.82), mid = series(1), high = series(1.18);
@@ -288,10 +317,10 @@ export function RangeChart({ base, className }: { base: number; className?: stri
       <polyline points={high.join(" ")} fill="none" stroke="#c9922a" strokeWidth="1.5" strokeDasharray="4 3" />
       <polyline points={low.join(" ")} fill="none" stroke="#c9922a" strokeWidth="1.5" strokeDasharray="4 3" />
       <polyline points={mid.join(" ")} fill="none" stroke="#1a4f72" strokeWidth="2.5" />
-      {YEARS.map((yr, i) => <text key={yr} x={x(i)} y={h - 6} textAnchor="middle" fontSize="10" fill="#64748b">{yr}</text>)}
-      <text x={x(5) - 4} y={y(base * 1.18) - 6} textAnchor="end" fontSize="10" fill="#96671d">High ${Math.round(base * 1.18)}M</text>
-      <text x={x(5) - 4} y={y(base) - 6} textAnchor="end" fontSize="10" fill="#1a4f72">Base ${Math.round(base)}M</text>
-      <text x={x(5) - 4} y={y(base * 0.82) + 14} textAnchor="end" fontSize="10" fill="#96671d">Low ${Math.round(base * 0.82)}M</text>
+      {YEARS.map((yr, i) => <text key={yr} x={x(i)} y={h - 6} textAnchor="middle" fontSize="12" fill="#64748b">{yr}</text>)}
+      <text x={x(5) + 6} y={y(base * 1.18)} fontSize="12" dominantBaseline="middle" fill="#96671d">High ${Math.round(base * 1.18)}M</text>
+      <text x={x(5) + 6} y={y(base)} fontSize="12" fontWeight="600" dominantBaseline="middle" fill="#1a4f72">Base ${Math.round(base)}M</text>
+      <text x={x(5) + 6} y={y(base * 0.82)} fontSize="12" dominantBaseline="middle" fill="#96671d">Low ${Math.round(base * 0.82)}M</text>
     </svg>
   );
 }

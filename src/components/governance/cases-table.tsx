@@ -7,12 +7,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { FORECASTS } from "@/lib/forecast-data";
 import { PHASES, ROLES, STEP_MAP } from "@/lib/governance/flow";
 import { archetypeLabel } from "@/lib/governance/archetypes";
-import { ACTOR_LABELS, canAct, formatDay, stepOf, waitingOn } from "@/lib/governance/engine";
+import { ACTIVE_ACTORS, ACTOR_LABELS, canAct, formatDay, stepOf, waitingOn } from "@/lib/governance/engine";
 import { useGovernance } from "./governance-store";
 import { DemoClock } from "./journey-panels";
 
 export function CasesTable() {
-  const { state, actor } = useGovernance();
+  const { state, actor, setActor } = useGovernance();
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -64,7 +64,7 @@ export function CasesTable() {
                     ) : "—"}
                   </TableCell>
                   <TableCell>
-                    <Link href={`/governance/${f.id}`} className="flex items-center gap-1 text-sm font-medium text-navy-600 hover:text-navy-800">
+                    <Link href={`/governance/${f.id}`} onClick={() => { if (!(step && canAct(state, c, actor))) { const who = step ? ACTIVE_ACTORS.find((a) => canAct(state, c, a)) : undefined; if (who) setActor(who); } }} className="flex items-center gap-1 text-sm font-medium text-navy-600 hover:text-navy-800">
                       Open task <ArrowRight className="size-3.5" />
                     </Link>
                   </TableCell>

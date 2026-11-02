@@ -52,8 +52,8 @@ export function ScreenFrame({ c, stepId, title, intro, children, noFooter, noteL
   const note = t.val<string>("note", "");
 
   return (
-    <Card className="overflow-hidden">
-      <CardHeader className="border-b bg-muted/30 pb-3">
+    <Card>
+      <CardHeader className="rounded-t-xl border-b bg-muted/30 pb-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -94,24 +94,25 @@ export function ScreenFrame({ c, stepId, title, intro, children, noFooter, noteL
           <div className="min-w-0 space-y-5">{children}</div>
         </EditCtx.Provider>
 
-        {active && !noFooter && (
-          <div className="space-y-3 border-t pt-4">
-            {noteAction?.note && (
-              <label className="block space-y-1 text-xs font-medium text-navy-800">
-                {noteLabel ?? noteAction.note.label}
-                {noteAction.note.required ? <span className="text-red-600"> *</span> : <span className="font-normal text-muted-foreground"> (optional)</span>}
-                <textarea
-                  disabled={!t.canEdit}
-                  className="min-h-16 w-full rounded-lg border border-input bg-card px-3 py-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30 disabled:opacity-60"
-                  value={note}
-                  onChange={(e) => t.set("note", e.target.value)}
-                />
-              </label>
-            )}
-            <ActionBar c={c} stepId={stepId} />
-          </div>
-        )}
       </CardContent>
+      {active && !noFooter && (
+        <div className="sticky bottom-0 z-10 space-y-3 rounded-b-xl border-t bg-card/95 px-6 py-3 backdrop-blur">
+          {noteAction?.note && (
+            <label className="block space-y-1 text-xs font-medium text-navy-800">
+              {noteLabel ?? noteAction.note.label}
+              {noteAction.note.required ? <span className="text-red-600"> *</span> : <span className="font-normal text-muted-foreground"> (optional)</span>}
+              <textarea
+                disabled={!t.canEdit}
+                rows={2}
+                className="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30 disabled:opacity-60"
+                value={note}
+                onChange={(e) => t.set("note", e.target.value)}
+              />
+            </label>
+          )}
+          <ActionBar c={c} stepId={stepId} />
+        </div>
+      )}
     </Card>
   );
 }

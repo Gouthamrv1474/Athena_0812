@@ -8,7 +8,6 @@ import {
   COUNTRIES,
   DEMO_PROPOSALS,
   GAP_ITEMS,
-  OWN_COUNTRY,
   PEOPLE,
   QA_CHECKS,
   SCENARIOS,
@@ -60,82 +59,79 @@ export function evaluateChecks(c: GovCase, kind: "model" | "consolidation"): Rec
 
 const allPass = (r: Record<string, CheckResult> | undefined, ids: string[]) => !!r && ids.every((id) => r[id]?.pass);
 
-/** First reason a step action cannot be taken yet, or null. */
-export function blockers(c: GovCase, stepId: string, actionId: string): string | null {
+export type Req = { label: string; ok: boolean; hint: string };
+
+/** The conditions an action needs, each with a plain-language hint. Drives both the checklist and the disabled state. */
+export function requirements(c: GovCase, stepId: string, actionId: string): Req[] {
   const g = <T,>(key: string, fallback: T) => inp<T>(c, stepId, key, fallback);
+  const r = (label: string, ok: boolean, hint = label): Req => ({ label, ok, hint });
+  const noteOk = !!String(g("note", "")).trim();
   switch (stepId) {
     case "I1":
-      if (!String(g("rationale", "")).trim()) return "Add the business rationale for the request.";
-      if (g<string[]>("scope", []).length === 0) return "Select at least one geography in scope.";
-      return null;
+      return [r("Business rationale entered", !!String(g("rationale", "")).trim(), "Add the business rationale for the request."), r("At least one geography in scope", g<string[]>("scope", []).length > 0, "Select at least one geography in scope.")];
     case "I2":
-      if (!g("owner", "") || !g("coowner", "")) return "Choose an Owner and a Co-owner.";
-      return null;
+      return [r("Forecast Owner chosen", !!g("owner", ""), "Choose a Forecast Owner."), r("Co-owner chosen", !!g("coowner", ""), "Choose a Co-owner.")];
     case "I3":
-      if (!g("method", "")) return "Select the forecasting method.";
-      if (GAP_ITEMS.some((x) => !g(`gap_${x.id}`, ""))) return "Set a status for every data item.";
-      return null;
+      return [r("Method selected", !!g("method", ""), "Select the forecasting method."), r("Every data item has a status", GAP_ITEMS.every((x) => !!g(`gap_${x.id}`, "")), "Set a status for every data item.")];
     case "I4":
-      if (!g("generated", false)) return "Generate the forecast first.";
-      if (QA_CHECKS.model.some((x) => !g(`qa_${x.id}`, false))) return "Tick every technical QA check.";
-      return null;
+      return [r("Forecast generated", !!g("generated", false), "Generate the forecast first."), r("All technical QA ticked", QA_CHECKS.model.every((x) => !!g(`qa_${x.id}`, false)), "Tick every technical QA check.")];
     case "I5":
     case "B6":
-      if (g<string[]>("scenarios", []).length !== 3) return "Pick exactly three scenarios.";
-      return null;
+      return [r("Exactly three scenarios selected", g<string[]>("scenarios", []).length === 3, "Pick exactly three scenarios.")];
+    case "I6":
+    case "B7":
+      return actionId === "reject" ? [r("Rationale for rejecting entered", noteOk, "Add a rationale for rejecting.")] : [];
     case "B1":
     case "A1":
-      if (!g("trigger", "")) return "Choose the trigger for the update.";
-      if (!String(g("detail", "")).trim()) return "Describe what changed.";
-      return null;
+      return [r("Trigger chosen", !!g("trigger", ""), "Choose the trigger for the update."), r("What changed described", !!String(g("detail", "")).trim(), "Describe what changed.")];
     case "B2":
     case "A1b":
-      if (!String(g("justification", "")).trim()) return "Record the justification for the decision.";
-      return null;
+      return [r("Justification recorded", !!String(g("justification", "")).trim(), "Record the justification for the decision.")];
+    case "B3":
+    case "A2":
+      return [r("Reason for no update entered", noteOk, "Enter the reason for no update.")];
     case "B4":
-      if (Object.keys(c.draft).length === 0) return "Make at least one assumption change.";
-      return null;
+      return [r("At least one assumption changed", Object.keys(c.draft).length > 0, "Make at least one assumption change."), r("Every change has a reason", Object.values(c.draft).every((d) => d.note.trim()), "Give a reason for every change.")];
     case "B5":
-      return allPass(g<Record<string, CheckResult> | undefined>("results", undefined), QA_CHECKS.model.map((x) => x.id)) ? null : "Run the QA checks; all must pass.";
+      return [r("QA checks run and all passed", allPass(g<Record<string, CheckResult> | undefined>("results", undefined), QA_CHECKS.model.map((x) => x.id)), "Run the QA checks; all must pass.")];
     case "A4":
-      if (g<string[]>("countries", []).length === 0) return "Select at least one country to notify.";
-      return null;
+      return [r("At least one country selected", g<string[]>("countries", []).length > 0, "Select at least one country to notify."), r("Time window comment entered", noteOk, "Add the comment recording the time window.")];
     case "A5": {
       const assign = g<Record<string, string[]>>("assign", {});
-      if (c.countries.some((k) => (assign[k] ?? []).length === 0)) return "Assign at least one Co-lead for every country.";
-      return null;
+      return [r("A Co-lead assigned for every country", c.countries.length > 0 && c.countries.every((k) => (assign[k] ?? []).length > 0), "Assign at least one Co-lead for every country.")];
     }
     case "A6": {
-      const own = changedRows(c, OWN_COUNTRY);
-      if (own.length === 0) return "Change at least one assumption for your country.";
-      if (own.some((r) => !r.prop.evidence.trim())) return "Every change needs evidence.";
-      if (Object.values(c.review[OWN_COUNTRY] ?? {}).some((r) => r.status === "rejected")) return "Address the rejected assumptions (edit them) before resubmitting.";
-      return null;
+      const rows = changedRows(c);
+      const rejected = Object.values(c.review).some((m) => Object.values(m).some((x) => x.status === "rejected"));
+      return [
+        r("At least one assumption changed", rows.length > 0, "Change at least one assumption."),
+        r("Every change has evidence", rows.every((x) => x.prop.evidence.trim()), "Every change needs evidence."),
+        r("Rejected assumptions revised", !rejected, "Edit the rejected assumptions before resubmitting."),
+      ];
     }
     case "A7": {
       const rows = changedRows(c);
-      if (rows.length === 0) return "There are no changes to push.";
-      if (rows.some((r) => !r.prop.evidence.trim())) return "Every change needs evidence before it can be pushed.";
-      return null;
+      return [r("There are changes to push", rows.length > 0, "There are no changes to push."), r("Every change has evidence", rows.every((x) => x.prop.evidence.trim()), "Every change needs evidence before it can be pushed.")];
     }
     case "A8": {
       const rows = changedRows(c);
-      const decided = rows.filter((r) => c.review[r.country]?.[r.id]);
-      const rejected = rows.filter((r) => c.review[r.country]?.[r.id]?.status === "rejected");
-      if (actionId === "accept") {
-        if (decided.length < rows.length) return "Mark every assumption accepted or rejected first.";
-        if (rejected.length > 0) return "Some assumptions are rejected: send back for revision instead.";
-      } else if (rejected.length === 0) return "Mark at least one assumption as rejected, with a comment.";
-      return null;
+      const decided = rows.filter((x) => c.review[x.country]?.[x.id]);
+      const rejected = rows.filter((x) => c.review[x.country]?.[x.id]?.status === "rejected");
+      if (actionId === "accept") return [r("Every assumption reviewed", rows.length > 0 && decided.length === rows.length, "Mark every assumption accepted or rejected first."), r("None rejected", rejected.length === 0, "Some assumptions are rejected: send back for revision instead.")];
+      return [r("At least one assumption rejected", rejected.length > 0, "Mark at least one assumption as rejected, with a comment."), r("Rationale available", noteOk || rejected.some((x) => c.review[x.country]?.[x.id]?.comment), "Add a rationale or a comment on a rejected assumption.")];
     }
     case "A9":
-      return allPass(g<Record<string, CheckResult> | undefined>("results", undefined), QA_CHECKS.consolidation.map((x) => x.id)) ? null : "Run the QA checks; all must pass.";
+      return [r("QA checks run and all passed", allPass(g<Record<string, CheckResult> | undefined>("results", undefined), QA_CHECKS.consolidation.map((x) => x.id)), "Run the QA checks; all must pass.")];
     case "A13":
-      if (g<string[]>("notify", []).length === 0) return "Select who to notify.";
-      return null;
+      return [r("At least one recipient selected", g<string[]>("notify", []).length > 0, "Select who to notify.")];
     default:
-      return null;
+      return [];
   }
+}
+
+/** First reason a step action cannot be taken yet, or null. */
+export function blockers(c: GovCase, stepId: string, actionId: string): string | null {
+  return requirements(c, stepId, actionId).find((x) => !x.ok)?.hint ?? null;
 }
 
 /** Fills the current step with realistic sample data (also used by the walkthrough's "Do it for me"). */
@@ -150,7 +146,7 @@ export function autofill(c: GovCase, stepId: string, actionId?: string) {
       setAll({ launch: "Mar 2027", scope: ["Germany", "France", "Italy", "Spain", "UK"], rationale: "Strategic biosimilar launch; the originator loses exclusivity in 2027 and the EU5 opportunity justifies a global forecast.", requester: "CCO Platform team" });
       break;
     case "I2":
-      setAll({ owner: PEOPLE.owners[0], coowner: PEOPLE.coe[0], backup: PEOPLE.coe[1] });
+      setAll({ owner: PEOPLE.owners[0], coowner: PEOPLE.coe[0], backup: PEOPLE.coe[1], note: "Owner and Co-owner confirmed by the CCO" });
       break;
     case "I3":
       setAll({ method: "Analogue curve", notes: "Use the three closest biosimilar analogs; epidemiology gap closed from registry data.", gap_epi: "Available", gap_analogs: "Available", gap_price: "Available", gap_competitor: "Gap — SME needed", gap_launch: "Available" });
@@ -168,7 +164,7 @@ export function autofill(c: GovCase, stepId: string, actionId?: string) {
       break;
     case "B2":
     case "A1b":
-      setAll({ justification: actionId === "no" ? "Launch change is within the existing forecast tolerance." : "Launch slip and timing materially change uptake; an update is needed." });
+      setAll({ justification: actionId === "no" ? "Launch change is within the existing forecast tolerance." : "Launch slip and timing materially change uptake; an update is needed.", ...(actionId === "no" ? { note: "No material change to the forecast" } : {}) });
       break;
     case "B4":
       c.draft = { "launch-delay": { value: 2, note: "Regulatory milestone moved by two months" }, "market-growth": { value: 3.8, note: "Updated IQVIA volume trend" } };
@@ -177,7 +173,7 @@ export function autofill(c: GovCase, stepId: string, actionId?: string) {
       setAll({ results: evaluateChecks(c, "model") });
       break;
     case "A4":
-      setAll({ days: 7, countries: ["DE", "FR", "IT"], assumptionsOpen: Object.keys(ASSUMPTION_MAP), message: "Please review the baseline and submit your market assumptions with evidence." });
+      setAll({ days: 7, countries: ["DE", "FR", "IT"], assumptionsOpen: Object.keys(ASSUMPTION_MAP), message: "Please review the baseline and submit your market assumptions with evidence.", note: "Countries and Global have 7 days to give new assumptions" });
       break;
     case "A5":
       setAll({ assign: Object.fromEntries(c.countries.map((k) => [k, COUNTRIES.find((x) => x.code === k)!.coleads.slice(0, 1)])), smes: [PEOPLE.smes[0]] });

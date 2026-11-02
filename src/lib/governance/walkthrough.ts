@@ -88,7 +88,7 @@ export const BEATS: Beat[] = [
   {
     id: "b7", step: "A6", actor: "country-colead",
     title: "Co-leads update the assumptions in the shared file",
-    story: "Matteo Rossi, a Co-lead, updates the assumptions (hospital tender discount, channel mix) in the shared file, with SMEs consulted. Edit the German proposal values and evidence; other countries are read-only. A Co-lead can update, but the push in the next beat is not his.",
+    story: "Matteo Rossi, a Co-lead, updates the assumptions (hospital tender discount, channel mix) in the shared file, with SMEs consulted. Edit the proposed values and attach evidence for each market (in production each country team edits its own file). A Co-lead can update, but the push in the next beat is not his.",
     lookAt: "The shared-file editor: proposed values, evidence per change, and the effect on 2031 net sales.",
     handoff: "Hands to the Editor Lead to push.",
     perform: { kind: "act", actionId: "next" },
