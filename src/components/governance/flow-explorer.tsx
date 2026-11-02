@@ -26,7 +26,7 @@ export function FlowExplorer() {
         <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-navy-800 text-gold-300"><Sparkles className="size-4" /></span>
         <span className="min-w-0 flex-1 text-sm">
           <span className="block font-semibold text-navy-900">See how the roles work together: guided walkthrough</span>
-          <span className="block text-xs text-muted-foreground">This page is the SME chart. The walkthrough plays one update across the Forecast Owner, CoE, Country Lead and Co-lead, and Region, switching persona at every step.</span>
+          <span className="block text-xs text-muted-foreground">This page is the SME chart, as a map. The walkthrough plays one update across the Forecast Owner, CoE, Country Lead and Co-lead, and Region, switching persona at every step.</span>
         </span>
         <ArrowRight className="size-4 text-navy-700 transition-transform group-hover:translate-x-0.5" />
       </Link>

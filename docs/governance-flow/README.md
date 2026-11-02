@@ -13,7 +13,8 @@ Branch: `athena-governance-flow`. Source materials: `Sandoz_Athena_Governance_Fl
 | Archetype overlay (empty, wired end to end) | `src/lib/governance/archetypes.ts` |
 | Client store (React context + localStorage) | `src/components/governance/governance-store.tsx` |
 | Guided walkthrough (cross-persona story, 16 beats) | `src/lib/governance/walkthrough.ts`, `src/components/governance/walkthrough-panel.tsx`, `/governance/walkthrough` |
-| Pages | `/governance` (flow explorer), `/governance/cases`, `/governance/[id]` (journey), `/governance/case-log`, `/governance/open-queries` |
+| Task screens (one per flow step) | `src/components/governance/screens/` (`after.tsx`, `initial-before.tsx`, `shared.tsx`, `kit.tsx`, `index.tsx` registry); data and rules in `assumptions.ts`, `step-rules.ts` |
+| Pages | `/governance` (forecast cases, work list), `/governance/[id]` (the task screen), `/governance/walkthrough`, `/governance/flow` (flowchart as a map), `/governance/case-log`, `/governance/open-queries` |
 
 To change the flow, edit `flow.ts`. The diagram, the engine and the task queues all read from it.
 
@@ -25,6 +26,8 @@ To change the flow, edit `flow.ts`. The diagram, the engine and the task queues 
 - **Versions.** SANITY steps (I7, B8, A12) run automatically and bump the version. Confirm-as-is (B3, A2) ends the cycle without a new version. Only the version goes to SANITY (Q7).
 - **Deadlines.** A4 sets the due date. A demo clock (+1 / +3 days) fires D-3/D-2/D-1 reminders and the D+1 escalation, with the audit-log fields from the SME detail flow.
 - **Handshake.** A10/A11 are two buttons, each needs a rationale. Both confirmations move the case to A12. Alignment itself stays offline.
+- **Screens, not a chart.** Each step has a working screen (forms, tables, checks, review, handshake). A step can only move on when its screen is valid (`blockers()` in `step-rules.ts`, enforced in the engine as well as the UI). "Fill with demo data" fills a screen with sample data.
+- **Shared file.** Country submissions (A6) are per-country proposals with evidence. Region reviews each (A8); on push (A12) accepted ones become country overrides in the new version and change 2031 net sales (illustrative sensitivities in `assumptions.ts`).
 - **Global challenge** is available at any active step and is logged without moving the case (decision 2).
 
 ## Decision log (so we can go back)

@@ -43,7 +43,7 @@ export function WalkthroughPanel({ onClose }: { onClose: () => void }) {
   const perform = () => {
     if (!beat?.perform) return;
     const p = beat.perform;
-    if (p.kind === "act") actAs(beat.actor, WALKTHROUGH_FORECAST, p.actionId, p.note, p.days);
+    if (p.kind === "act") actAs(beat.actor, WALKTHROUGH_FORECAST, p.actionId, p.note, p.days, true);
     else if (p.kind === "confirm") confirmAs(beat.actor, WALKTHROUGH_FORECAST, p.side, p.note);
     else advance(p.days);
   };
@@ -90,7 +90,7 @@ export function WalkthroughPanel({ onClose }: { onClose: () => void }) {
                 Follow a single update to <b>SDZ-Liraglutide</b> from a stakeholder&apos;s request to a new Source-of-Truth version, as it passes between the Forecast Owner, CoE, Country Lead and Co-lead, and Region. The app switches to the right person at each step.
               </p>
               <ul className="list-disc space-y-1 pl-5 text-xs text-muted-foreground">
-                <li>Use <b>Do it for me</b> to move fast, or do each action yourself in the action panel.</li>
+                <li>Use <b>Do it for me</b> to fill the screen and submit in one click, or fill in each screen yourself.</li>
                 <li>It includes a rejection loop, automated reminders and the two-button handshake.</li>
                 <li>Open queries show up where they matter.</li>
               </ul>
@@ -141,7 +141,7 @@ export function WalkthroughPanel({ onClose }: { onClose: () => void }) {
                   {index === BEATS.length - 1 ? "Finish" : "Next"} <ArrowRight />
                 </Button>
               </div>
-              <p className="text-[11px] text-muted-foreground">{done ? "Done. Look at the page, then go to the next step." : "Or do it yourself with the action panel on the page."}</p>
+              <p className="text-[11px] text-muted-foreground">{done ? "Done. Look at the page, then go to the next step." : "Or do it yourself on the task screen at the left."}</p>
             </>
           )}
 
@@ -154,7 +154,7 @@ export function WalkthroughPanel({ onClose }: { onClose: () => void }) {
               <ul className="space-y-1.5 text-xs">
                 <li><Link href="/persona/audience" className="font-medium text-navy-600 underline">See what the read-only Audience persona sees</Link>: only the new Source-of-Truth version.</li>
                 <li><Link href="/governance/open-queries" className="font-medium text-navy-600 underline">Open queries</Link>: flip Q5, Q8 or Q1 and replay to see the other reading.</li>
-                <li><Link href="/governance/cases" className="font-medium text-navy-600 underline">All forecast cases</Link>: the other five forecasts sit at different steps.</li>
+                <li><Link href="/governance" className="font-medium text-navy-600 underline">All forecast cases</Link>: the other five forecasts sit at different steps.</li>
               </ul>
               <div className="flex gap-2">
                 <Button variant="outline" onClick={() => { startWalkthrough(WALKTHROUGH_FORECAST); goTo(0); }}><RotateCcw /> Replay</Button>

@@ -1,0 +1,337 @@
+"use client";
+
+import * as React from "react";
+import { CheckCircle2, CircleDashed, Play, XCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { YEARS } from "@/lib/forecast-data";
+import {
+  ASSUMPTIONS,
+  ASSUMPTION_MAP,
+  COUNTRIES,
+  COUNTRY_MAP,
+  OWN_COUNTRY,
+  QA_CHECKS,
+  SCENARIOS,
+  fmtImpact,
+  fmtValue,
+  impactOf,
+  type AssumptionGroup,
+} from "@/lib/governance/assumptions";
+import type { GovCase } from "@/lib/governance/engine";
+import { changedRows, scenarioNetSales, type CheckResult } from "@/lib/governance/step-rules";
+import { cn } from "@/lib/utils";
+import { Pill, SectionLabel, TextInput, useTask } from "./kit";
+import { inputClass } from "@/components/forecast/section";
+
+const th = "px-2.5 py-2 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground";
+const td = "px-2.5 py-2 align-top text-sm";
+
+const GROUP_ORDER: AssumptionGroup[] = ["Market", "Pricing & GTN", "Share & uptake", "Launch & supply"];
+
+// ---------- Baseline (read-only current Source of Truth) ----------
+
+export function BaselineTable({ c, title = "Current Source of Truth assumptions" }: { c: GovCase; title?: string }) {
+  return (
+    <div className="space-y-2">
+      <SectionLabel>{title}</SectionLabel>
+      <div className="overflow-x-auto rounded-lg border">
+        <table className="w-full">
+          <thead className="border-b bg-muted/40"><tr><th className={th}>Assumption</th><th className={th}>Group</th><th className={cn(th, "text-right")}>V{c.version || 1} value</th><th className={th}>Country-specific overrides</th></tr></thead>
+          <tbody className="divide-y">
+            {ASSUMPTIONS.map((a) => {
+              const over = Object.entries(c.overrides).filter(([, m]) => m[a.id] !== undefined);
+              return (
+                <tr key={a.id}>
+                  <td className={td}>{a.label}</td>
+                  <td className={cn(td, "text-xs text-muted-foreground")}>{a.group}</td>
+                  <td className={cn(td, "text-right font-medium tabular-nums")}>{fmtValue(a, c.assumptions[a.id])}</td>
+                  <td className={cn(td, "text-xs text-muted-foreground")}>{over.length ? over.map(([k, m]) => `${k}: ${fmtValue(a, m[a.id])}`).join(" · ") : "—"}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+// ---------- CoE global editor (I4, B4) ----------
+
+export function GlobalEditTable({ c, stepId }: { c: GovCase; stepId: "I4" | "B4" }) {
+  const t = useTask(c, stepId);
+  const total = Object.entries(c.draft).reduce((s, [id, d]) => s + impactOf(ASSUMPTION_MAP[id], c.assumptions[id], d.value), 0);
+  return (
+    <div className="space-y-2">
+      <SectionLabel>Global assumptions: change what has moved</SectionLabel>
+      <div className="overflow-x-auto rounded-lg border">
+        <table className="w-full">
+          <thead className="border-b bg-muted/40"><tr><th className={th}>Assumption</th><th className={cn(th, "text-right")}>Current</th><th className={th}>Revised</th><th className={th}>Reason for change</th><th className={cn(th, "text-right")}>2031 net sales</th></tr></thead>
+          <tbody className="divide-y">
+            {GROUP_ORDER.flatMap((g) => ASSUMPTIONS.filter((a) => a.group === g)).map((a) => {
+              const d = c.draft[a.id];
+              return (
+                <tr key={a.id} className={d ? "bg-gold-50/50" : undefined}>
+                  <td className={td}>{a.label}<span className="block text-[11px] text-muted-foreground">{a.hint}</span></td>
+                  <td className={cn(td, "text-right tabular-nums")}>{fmtValue(a, c.assumptions[a.id])}</td>
+                  <td className={td}>
+                    <input
+                      className={cn(inputClass, "w-24")}
+                      type="number"
+                      step={a.step}
+                      disabled={!t.canEdit}
+                      value={d?.value ?? c.assumptions[a.id]}
+                      onChange={(e) => e.target.value !== "" && t.setDraft(c.forecastId, a.id, Number(e.target.value))}
+                    />
+                  </td>
+                  <td className={td}>
+                    {d ? <input className={inputClass} disabled={!t.canEdit} placeholder="Why did this change?" value={d.note} onChange={(e) => t.setDraft(c.forecastId, a.id, d.value, e.target.value)} /> : <span className="text-xs text-muted-foreground">—</span>}
+                  </td>
+                  <td className={cn(td, "text-right tabular-nums", d && (impactOf(a, c.assumptions[a.id], d.value) < 0 ? "text-red-700" : "text-emerald-700"))}>{d ? fmtImpact(impactOf(a, c.assumptions[a.id], d.value)) : "—"}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+          <tfoot className="border-t bg-muted/30"><tr><td className={cn(td, "font-semibold")} colSpan={4}>Estimated effect on 2031 net sales</td><td className={cn(td, "text-right font-semibold tabular-nums")}>{fmtImpact(Math.round(total * 10) / 10)}</td></tr></tfoot>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+// ---------- Country shared file (A6) ----------
+
+export function CountryEditor({ c }: { c: GovCase }) {
+  const t = useTask(c, "A6");
+  const [country, setCountry] = React.useState<string>(OWN_COUNTRY);
+  const notified = c.countries.length ? c.countries : [OWN_COUNTRY];
+  const def = COUNTRY_MAP[country];
+  const own = country === OWN_COUNTRY;
+  const props = c.proposals[country] ?? {};
+  const editable = t.canEdit && own;
+  const total = Object.entries(props).reduce((s, [id, p]) => s + impactOf(ASSUMPTION_MAP[id], c.assumptions[id], p.value, def.weight), 0);
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Country">
+        {notified.map((k) => {
+          const n = changedRows(c, k).length;
+          return (
+            <button key={k} role="tab" aria-selected={country === k} type="button" onClick={() => setCountry(k)} className={cn("rounded-lg border px-3 py-1.5 text-xs font-medium", country === k ? "border-navy-500 bg-navy-50 text-navy-900" : "bg-card text-muted-foreground hover:border-navy-300")}>
+              {COUNTRY_MAP[k].name} {n > 0 && <span className="ml-1 rounded-full bg-gold-200 px-1.5 text-[10px] font-semibold text-gold-900">{n}</span>}
+            </button>
+          );
+        })}
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {own ? "Shared file for your country. Changes save automatically; every change needs evidence." : `Submitted by the ${def.name} team (${def.lead}'s group). Read-only for you.`}
+        {" "}Weight in the global forecast: {Math.round(def.weight * 100)}%.
+      </p>
+      <div className="overflow-x-auto rounded-lg border">
+        <table className="w-full">
+          <thead className="border-b bg-muted/40"><tr><th className={th}>Assumption</th><th className={cn(th, "text-right")}>Global baseline</th><th className={th}>{def.name} proposal</th><th className={th}>Evidence</th><th className={cn(th, "text-right")}>Net sales effect</th></tr></thead>
+          <tbody className="divide-y">
+            {ASSUMPTIONS.map((a) => {
+              const p = props[a.id];
+              const changed = p && p.value !== c.assumptions[a.id];
+              const review = c.review[country]?.[a.id];
+              return (
+                <tr key={a.id} className={changed ? "bg-gold-50/50" : undefined}>
+                  <td className={td}>{a.label}{review?.status === "rejected" && <span className="mt-1 block text-[11px] font-medium text-red-700">Rejected by Region: {review.comment}</span>}</td>
+                  <td className={cn(td, "text-right tabular-nums text-muted-foreground")}>{fmtValue(a, c.assumptions[a.id])}</td>
+                  <td className={td}>
+                    <input
+                      className={cn(inputClass, "w-24")}
+                      type="number"
+                      step={a.step}
+                      disabled={!editable}
+                      value={p?.value ?? c.assumptions[a.id]}
+                      onChange={(e) => e.target.value !== "" && t.setProposal(c.forecastId, country, a.id, Number(e.target.value))}
+                    />
+                  </td>
+                  <td className={td}>
+                    {changed || (own && p) ? (
+                      <input className={cn(inputClass, !p?.evidence && "border-amber-400")} disabled={!editable} placeholder="Source, document or data (required)" value={p?.evidence ?? ""} onChange={(e) => t.setProposal(c.forecastId, country, a.id, p?.value ?? c.assumptions[a.id], e.target.value)} />
+                    ) : <span className="text-xs text-muted-foreground">No change</span>}
+                  </td>
+                  <td className={cn(td, "text-right tabular-nums", changed && (impactOf(a, c.assumptions[a.id], p.value, def.weight) < 0 ? "text-red-700" : "text-emerald-700"))}>{changed ? fmtImpact(impactOf(a, c.assumptions[a.id], p.value, def.weight)) : "—"}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+          <tfoot className="border-t bg-muted/30"><tr><td className={cn(td, "font-semibold")} colSpan={4}>{def.name}: estimated effect on global 2031 net sales</td><td className={cn(td, "text-right font-semibold tabular-nums")}>{fmtImpact(Math.round(total * 10) / 10)}</td></tr></tfoot>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+// ---------- Read-only list of changes (A7, A9, A10) ----------
+
+export function ChangesTable({ c, showStatus }: { c: GovCase; showStatus?: boolean }) {
+  const rows = changedRows(c);
+  if (rows.length === 0) return <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">No country changes in this cycle.</p>;
+  return (
+    <div className="overflow-x-auto rounded-lg border">
+      <table className="w-full">
+        <thead className="border-b bg-muted/40"><tr><th className={th}>Country</th><th className={th}>Assumption</th><th className={th}>Baseline → proposed</th><th className={th}>Evidence</th>{showStatus && <th className={th}>Region review</th>}<th className={cn(th, "text-right")}>Net sales effect</th></tr></thead>
+        <tbody className="divide-y">
+          {rows.map((r) => {
+            const a = ASSUMPTION_MAP[r.id];
+            const rv = c.review[r.country]?.[r.id];
+            const imp = impactOf(a, c.assumptions[r.id], r.prop.value, COUNTRY_MAP[r.country].weight);
+            return (
+              <tr key={`${r.country}-${r.id}`}>
+                <td className={td}>{COUNTRY_MAP[r.country].name}</td>
+                <td className={td}>{a.label}</td>
+                <td className={cn(td, "tabular-nums")}>{fmtValue(a, c.assumptions[r.id])} → <b>{fmtValue(a, r.prop.value)}</b></td>
+                <td className={cn(td, "max-w-[280px] text-xs text-muted-foreground")}>{r.prop.evidence || <Pill tone="bad">Missing</Pill>}</td>
+                {showStatus && <td className={td}>{rv ? <Pill tone={rv.status === "accepted" ? "ok" : "bad"}>{rv.status === "accepted" ? "Accepted" : "Rejected"}</Pill> : <Pill tone="neutral">Pending</Pill>}</td>}
+                <td className={cn(td, "text-right tabular-nums", imp < 0 ? "text-red-700" : "text-emerald-700")}>{fmtImpact(imp)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+// ---------- Region review (A8) ----------
+
+export function ReviewTable({ c }: { c: GovCase }) {
+  const t = useTask(c, "A8");
+  const rows = changedRows(c);
+  if (rows.length === 0) return <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">Nothing has been pushed for review.</p>;
+  return (
+    <div className="space-y-3">
+      {c.countries.map((k) => {
+        const mine = rows.filter((r) => r.country === k);
+        if (mine.length === 0) return null;
+        return (
+          <div key={k} className="rounded-lg border">
+            <div className="flex items-center justify-between border-b bg-muted/40 px-3 py-2 text-xs font-semibold text-navy-900">
+              {COUNTRY_MAP[k].name} <span className="font-normal text-muted-foreground">submitted by {COUNTRY_MAP[k].lead}&apos;s team · {mine.length} change{mine.length > 1 ? "s" : ""}</span>
+            </div>
+            <ul className="divide-y">
+              {mine.map((r) => {
+                const a = ASSUMPTION_MAP[r.id];
+                const rv = c.review[k]?.[r.id];
+                const imp = impactOf(a, c.assumptions[r.id], r.prop.value, COUNTRY_MAP[k].weight);
+                return (
+                  <li key={r.id} className="grid gap-3 px-3 py-3 md:grid-cols-[1.2fr_1fr_auto]">
+                    <div>
+                      <p className="text-sm font-medium text-navy-900">{a.label}</p>
+                      <p className="mt-0.5 text-sm tabular-nums">{fmtValue(a, c.assumptions[r.id])} → <b>{fmtValue(a, r.prop.value)}</b> <span className={cn("ml-1 text-xs", imp < 0 ? "text-red-700" : "text-emerald-700")}>{fmtImpact(imp)} on 2031 net sales</span></p>
+                      <p className="mt-1 text-xs text-muted-foreground"><b className="text-navy-800">Evidence:</b> {r.prop.evidence}</p>
+                    </div>
+                    <input className={inputClass} placeholder={rv?.status === "rejected" ? "Reason (required)" : "Comment (optional)"} value={rv?.comment ?? ""} disabled={!rv || !t.canEdit} onChange={(e) => rv && t.setReview(c.forecastId, k, r.id, rv.status, e.target.value)} />
+                    <div className="flex gap-1.5">
+                      <Button size="sm" variant={rv?.status === "accepted" ? "default" : "outline"} onClick={() => t.setReview(c.forecastId, k, r.id, "accepted", rv?.comment ?? "")}><CheckCircle2 /> Accept</Button>
+                      <Button size="sm" variant={rv?.status === "rejected" ? "destructive" : "outline"} onClick={() => t.setReview(c.forecastId, k, r.id, "rejected", rv?.comment ?? "")}><XCircle /> Reject</Button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// ---------- QA checks (B5, A9) ----------
+
+export function ChecksPanel({ c, stepId }: { c: GovCase; stepId: "B5" | "A9" }) {
+  const t = useTask(c, stepId);
+  const list = QA_CHECKS[stepId === "B5" ? "model" : "consolidation"];
+  const results = t.val<Record<string, CheckResult> | undefined>("results", undefined);
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <SectionLabel>Technical QA checks</SectionLabel>
+        <Button size="sm" variant="outline" disabled={!t.canEdit} onClick={() => t.runChecks(c.forecastId, stepId)}><Play /> {results ? "Re-run checks" : "Run checks"}</Button>
+      </div>
+      <ul className="divide-y rounded-lg border">
+        {list.map((chk) => {
+          const r = results?.[chk.id];
+          return (
+            <li key={chk.id} className="flex items-start gap-3 px-3 py-2.5 text-sm">
+              {!r ? <CircleDashed className="mt-0.5 size-4 text-muted-foreground" /> : r.pass ? <CheckCircle2 className="mt-0.5 size-4 text-emerald-600" /> : <XCircle className="mt-0.5 size-4 text-red-600" />}
+              <div className="flex-1">
+                <p className="text-navy-900">{chk.label}</p>
+                {r && <p className={cn("text-xs", r.pass ? "text-muted-foreground" : "text-red-700")}>{r.detail}</p>}
+              </div>
+              {r ? <Pill tone={r.pass ? "ok" : "bad"}>{r.pass ? "Pass" : "Fail"}</Pill> : <Pill tone="neutral">Not run</Pill>}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+// ---------- Scenarios (I4 preview, I5 / B6 pick) ----------
+
+export function RangeChart({ base, className }: { base: number; className?: string }) {
+  const ramp = [0.12, 0.3, 0.52, 0.74, 0.9, 1];
+  const w = 520, h = 150, pad = 24;
+  const max = base * 1.25;
+  const x = (i: number) => pad + (i * (w - pad * 2)) / (YEARS.length - 1);
+  const y = (v: number) => h - pad - (v / max) * (h - pad * 2);
+  const series = (m: number) => ramp.map((r, i) => `${x(i)},${y(base * m * r)}`);
+  const low = series(0.82), mid = series(1), high = series(1.18);
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} className={cn("w-full", className)} role="img" aria-label="Net sales range by year, low, base and high">
+      <polygon points={[...high, ...[...low].reverse()].join(" ")} fill="#c9922a22" />
+      <polyline points={high.join(" ")} fill="none" stroke="#c9922a" strokeWidth="1.5" strokeDasharray="4 3" />
+      <polyline points={low.join(" ")} fill="none" stroke="#c9922a" strokeWidth="1.5" strokeDasharray="4 3" />
+      <polyline points={mid.join(" ")} fill="none" stroke="#1a4f72" strokeWidth="2.5" />
+      {YEARS.map((yr, i) => <text key={yr} x={x(i)} y={h - 6} textAnchor="middle" fontSize="10" fill="#64748b">{yr}</text>)}
+      <text x={x(5) - 4} y={y(base * 1.18) - 6} textAnchor="end" fontSize="10" fill="#96671d">High ${Math.round(base * 1.18)}M</text>
+      <text x={x(5) - 4} y={y(base) - 6} textAnchor="end" fontSize="10" fill="#1a4f72">Base ${Math.round(base)}M</text>
+      <text x={x(5) - 4} y={y(base * 0.82) + 14} textAnchor="end" fontSize="10" fill="#96671d">Low ${Math.round(base * 0.82)}M</text>
+    </svg>
+  );
+}
+
+export function ScenarioPicker({ c, stepId, base }: { c: GovCase; stepId: "I5" | "B6"; base: number }) {
+  const t = useTask(c, stepId);
+  const picked = t.val<string[]>("scenarios", []);
+  const toggle = (id: string) => {
+    if (picked.includes(id)) t.set("scenarios", picked.filter((x) => x !== id));
+    else if (picked.length < 3) t.set("scenarios", [...picked, id]);
+  };
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <SectionLabel>Select three scenarios to carry forward</SectionLabel>
+        <span className="text-xs text-muted-foreground">{picked.length} / 3 selected</span>
+      </div>
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {SCENARIOS.map((s) => {
+          const on = picked.includes(s.id);
+          return (
+            <button key={s.id} type="button" aria-pressed={on} disabled={!t.canEdit} onClick={() => toggle(s.id)} className={cn("rounded-lg border p-3 text-left transition-colors disabled:cursor-not-allowed", on ? "border-navy-500 bg-navy-50" : "bg-card hover:border-navy-300")}>
+              <p className="text-sm font-semibold text-navy-900">{s.label}</p>
+              <p className="text-xs text-muted-foreground">{s.note}</p>
+              <p className="mt-1.5 text-lg font-bold tabular-nums text-navy-800">${scenarioNetSales(base, s.id).toFixed(0)}M <span className="text-[11px] font-normal text-muted-foreground">2031 net sales</span></p>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function IdField({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string }) {
+  return (
+    <label className="block space-y-1.5">
+      <span className="text-xs font-medium text-navy-800">{label}</span>
+      <TextInput value={value} onChange={onChange} placeholder={placeholder} />
+    </label>
+  );
+}
+
+export { COUNTRIES };

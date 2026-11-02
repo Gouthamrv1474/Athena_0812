@@ -11,8 +11,8 @@ import { OPEN_QUERIES } from "@/lib/governance/open-queries";
 
 const TABS: { href: string; label: string; icon: typeof Sparkles; exact?: boolean; badge?: string; highlight?: boolean }[] = [
   { href: "/governance/walkthrough", label: "Guided walkthrough", icon: Sparkles, highlight: true },
-  { href: "/governance", label: "Flow explorer", icon: Workflow, exact: true },
-  { href: "/governance/cases", label: "Forecast cases", icon: LayoutList },
+  { href: "/governance", label: "Forecast cases", icon: LayoutList, exact: true },
+  { href: "/governance/flow", label: "Flow chart", icon: Workflow },
   { href: "/governance/case-log", label: "Case log", icon: ClipboardList },
   { href: "/governance/open-queries", label: "Open queries", icon: HelpCircle, badge: String(OPEN_QUERIES.length) },
 ];

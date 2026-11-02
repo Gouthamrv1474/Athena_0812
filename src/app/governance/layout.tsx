@@ -16,11 +16,8 @@ export default function GovernanceLayout({ children }: { children: React.ReactNo
             <ChevronRight className="size-3" />
             <span className="font-medium text-foreground">Forecast governance</span>
           </nav>
-          <p className="mt-2 text-xs font-semibold uppercase tracking-wider text-gold-700">ATHENA Forecast Governance</p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-navy-900 sm:text-3xl">Governance flow</h1>
-          <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-            The SME skeletal flow as a working journey. Lanes are platform roles, not organisational levels. Pick who you are acting as and move a forecast through Initial, Before L-3 and After L-3.
-          </p>
+          <h1 className="mt-2 text-2xl font-bold tracking-tight text-navy-900">Forecast governance</h1>
+          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">Each step of the SME flow is a working screen for the role that owns it. Choose who you are acting as, or follow the guided walkthrough.</p>
         </div>
         <GovernanceNav />
         {children}

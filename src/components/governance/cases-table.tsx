@@ -7,17 +7,17 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { FORECASTS } from "@/lib/forecast-data";
 import { PHASES, ROLES, STEP_MAP } from "@/lib/governance/flow";
 import { archetypeLabel } from "@/lib/governance/archetypes";
-import { formatDay, stepOf, waitingOn } from "@/lib/governance/engine";
+import { ACTOR_LABELS, canAct, formatDay, stepOf, waitingOn } from "@/lib/governance/engine";
 import { useGovernance } from "./governance-store";
 import { DemoClock } from "./journey-panels";
 
 export function CasesTable() {
-  const { state } = useGovernance();
+  const { state, actor } = useGovernance();
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-3xl text-sm text-muted-foreground">
-          Every forecast moves through the same skeleton, one cycle at a time. Open a forecast to work its journey as the role you are acting as.
+          Every forecast moves through the same flow, one cycle at a time. Pick who you are acting as, then open a forecast where it is your turn to work its screen.
         </p>
         <DemoClock />
       </div>
@@ -30,6 +30,7 @@ export function CasesTable() {
               <TableHead>Lifecycle</TableHead>
               <TableHead>Current step</TableHead>
               <TableHead>Waiting on</TableHead>
+              <TableHead>Your turn?</TableHead>
               <TableHead>Source of Truth</TableHead>
               <TableHead>Country deadline</TableHead>
               <TableHead />
@@ -55,6 +56,7 @@ export function CasesTable() {
                     )}
                   </TableCell>
                   <TableCell className="text-xs text-muted-foreground">{waiting.length ? waiting.map((r) => ROLES[r].short).join(" + ") : "—"}</TableCell>
+                  <TableCell>{step && canAct(state, c, actor) ? <Badge>Yes, as {ACTOR_LABELS[actor]}</Badge> : <span className="text-xs text-muted-foreground">—</span>}</TableCell>
                   <TableCell>{c.version > 0 ? `V${c.version}` : "—"}</TableCell>
                   <TableCell className="text-xs">
                     {d ? (
@@ -63,7 +65,7 @@ export function CasesTable() {
                   </TableCell>
                   <TableCell>
                     <Link href={`/governance/${f.id}`} className="flex items-center gap-1 text-sm font-medium text-navy-600 hover:text-navy-800">
-                      Open journey <ArrowRight className="size-3.5" />
+                      Open task <ArrowRight className="size-3.5" />
                     </Link>
                   </TableCell>
                 </TableRow>

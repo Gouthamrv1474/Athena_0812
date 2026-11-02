@@ -1,25 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { BellRing, CalendarClock, CheckCircle2, Clock, Flag, Handshake as HandshakeIcon, Hourglass, Megaphone, ShieldAlert } from "lucide-react";
+import { BellRing, CalendarClock, CheckCircle2, Clock, Megaphone, ShieldAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { inputClass } from "@/components/forecast/section";
 import { useGovernance } from "./governance-store";
-import {
-  ACTIVE_ACTORS,
-  ACTOR_LABELS,
-  FIXED_WINDOW_DAYS,
-  canAct,
-  deadlineDelayDays,
-  formatDay,
-  stepOf,
-  waitingOn,
-  type AuditKind,
-  type GovCase,
-} from "@/lib/governance/engine";
-import { LANE_ORDER, PHASES, ROLES, rolesFor } from "@/lib/governance/flow";
+import { deadlineDelayDays, formatDay, stepOf, type AuditKind, type GovCase } from "@/lib/governance/engine";
+import { LANE_ORDER, PHASES, ROLES } from "@/lib/governance/flow";
 import { cn } from "@/lib/utils";
 
 // ---------- Demo clock ----------
@@ -37,246 +25,28 @@ export function DemoClock() {
   );
 }
 
-// ---------- Action panel ----------
-
-export function ActionPanel({ c }: { c: GovCase }) {
-  const { state, actor, setActor, act, startCycle, markL3, challenge } = useGovernance();
-  const step = stepOf(c);
-  const [note, setNote] = React.useState("");
-  const [days, setDays] = React.useState(String(FIXED_WINDOW_DAYS));
-  const [challengeNote, setChallengeNote] = React.useState("");
-
-  const permitted = step ? canAct(state, c, actor) : false;
-  const canChallenge = actor === "accountable" && !!step;
-
-  const helper = (() => {
-    if (!step) return null;
-    const waiting = waitingOn(state, c).map((r) => ROLES[r].label).join(" + ");
-    const who = ACTIVE_ACTORS.find((a) => a !== actor && canAct(state, c, a));
-    return { waiting, who };
-  })();
-
-  return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="flex items-center gap-2">
-          <Flag className="size-4 text-gold-600" />
-          {step ? `${step.id} · ${step.label}` : "No cycle in progress"}
-        </CardTitle>
-        <CardDescription>
-          {step ? step.detail : `Cycle complete. ${c.version > 0 ? `V${c.version} is the Source of Truth for the next update cycle.` : ""}`}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4 text-sm">
-        {/* Idle: start the next cycle / L-3 */}
-        {!step && (
-          <div className="space-y-2">
-            {actor === "accountable" && c.lifecycle === "beforeL3" && (
-              <Button variant="outline" onClick={() => markL3(c.forecastId)}>
-                A0 · Mark L-3 reached (Assumption Owner &amp; Reviewer passes to Region)
-              </Button>
-            )}
-            {(["accountable", "stakeholders", "region"] as const).includes(actor as never) ? (
-              <Button onClick={() => startCycle(c.forecastId)}>Request forecast update ({c.lifecycle === "afterL3" ? "A1" : "B1"})</Button>
-            ) : (
-              <p className="text-xs text-muted-foreground">Updates are requested yearly or on events by the Forecast Owner, or by authorised stakeholders and Region.</p>
-            )}
-          </div>
-        )}
-
-        {/* Handshake */}
-        {step?.id === "A10" && <HandshakePanel c={c} />}
-
-        {/* Generic step actions */}
-        {step && step.id !== "A10" && (
-          <div className="space-y-3">
-            {permitted ? (
-              <>
-                {step.id === "A4" && state.settings.q1 === "owner" && (
-                  <label className="block space-y-1 text-xs font-medium text-navy-800">
-                    Time window for Countries and Global (days)
-                    <input className={cn(inputClass, "max-w-[140px]")} type="number" min={1} value={days} onChange={(e) => setDays(e.target.value)} />
-                  </label>
-                )}
-                {step.id === "A4" && state.settings.q1 === "fixed" && (
-                  <p className="text-xs text-muted-foreground">Q1 reading: window fixed per archetype ({FIXED_WINDOW_DAYS} days).</p>
-                )}
-                {step.actions.some((a) => a.note) && (
-                  <label className="block space-y-1 text-xs font-medium text-navy-800">
-                    {step.actions.find((a) => a.note)?.note?.label}
-                    <textarea
-                      className="min-h-16 w-full rounded-lg border border-input bg-card px-3 py-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
-                      value={note}
-                      onChange={(e) => setNote(e.target.value)}
-                    />
-                  </label>
-                )}
-                <div className="flex flex-wrap gap-2">
-                  {step.actions.map((a) => (
-                    <Button
-                      key={a.id}
-                      variant={a.tone === "reject" ? "destructive" : a.tone === "neutral" ? "outline" : "default"}
-                      disabled={!!a.note?.required && !note.trim()}
-                      onClick={() => act(c.forecastId, a.id, note, Number(days) || FIXED_WINDOW_DAYS)}
-                    >
-                      {a.label}
-                    </Button>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <div className="rounded-lg border border-dashed bg-muted/40 p-3 text-xs">
-                <p className="flex items-center gap-1.5 font-semibold text-navy-800"><Hourglass className="size-3.5" /> Waiting on {helper?.waiting}</p>
-                <p className="mt-1 text-muted-foreground">You are acting as {ACTOR_LABELS[actor]}, who does not hold this step.</p>
-                {helper?.who && (
-                  <Button size="xs" variant="outline" className="mt-2" onClick={() => setActor(helper.who!)}>
-                    Act as {ACTOR_LABELS[helper.who]}
-                  </Button>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Challenge (decision 2) */}
-        {canChallenge && (
-          <details className="rounded-lg border bg-muted/30 p-3">
-            <summary className="cursor-pointer text-xs font-semibold text-navy-800">Global can challenge assumptions at any stage</summary>
-            <div className="mt-2 flex gap-2">
-              <input className={inputClass} placeholder="Challenge or comment (recorded in the audit trail)" value={challengeNote} onChange={(e) => setChallengeNote(e.target.value)} />
-              <Button
-                variant="outline"
-                disabled={!challengeNote.trim()}
-                onClick={() => {
-                  challenge(c.forecastId, challengeNote);
-                  setChallengeNote("");
-                }}
-              >
-                Raise
-              </Button>
-            </div>
-          </details>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
-function HandshakePanel({ c }: { c: GovCase }) {
-  const { state, actor, confirm, resolve } = useGovernance();
-  const [gNote, setGNote] = React.useState("");
-  const [rNote, setRNote] = React.useState("");
-  const [dNote, setDNote] = React.useState("");
-  const roles = rolesFor(actor, c.lifecycle);
-  const q5 = state.settings.q5;
-  const hs = c.handshake;
-
-  return (
-    <div className="space-y-3">
-      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <HandshakeIcon className="size-3.5" /> Two buttons. Athena records both confirmations plus a rationale; alignment itself stays offline for now.
-      </p>
-      <div className="grid gap-3 md:grid-cols-2">
-        <HsSide
-          title="A10 · Global confirms"
-          role="Forecast Owner"
-          done={hs.global}
-          enabled={roles.includes("forecast-owner")}
-          note={gNote}
-          setNote={setGNote}
-          onConfirm={() => {
-            confirm(c.forecastId, "global", gNote);
-            setGNote("");
-          }}
-        />
-        <HsSide
-          title="A11 · Region confirms"
-          role="Assumption Owner & Reviewer (Region)"
-          done={hs.region}
-          enabled={roles.includes("aor")}
-          note={rNote}
-          setNote={setRNote}
-          onConfirm={() => {
-            confirm(c.forecastId, "region", rNote);
-            setRNote("");
-          }}
-        />
-      </div>
-      {hs.notes.length > 0 && (
-        <ul className="space-y-1 rounded-lg bg-muted/40 p-2.5 text-xs text-muted-foreground">
-          {hs.notes.map((n, i) => <li key={i}>{n}</li>)}
-        </ul>
-      )}
-      {actor === "accountable" && (
-        <div className="rounded-lg border border-yellow-300 bg-yellow-50 p-3 text-xs text-yellow-950">
-          <p className="flex items-center gap-1.5 font-semibold"><ShieldAlert className="size-3.5" /> Q5 · Cannot align?</p>
-          <p className="mt-1">{q5 === "global" ? "Assumed: Global has the last say." : "Assumed: the handshake is escalated."}{hs.escalated && " Escalation already logged."}</p>
-          <div className="mt-2 flex gap-2">
-            <input className={inputClass} placeholder="Rationale" value={dNote} onChange={(e) => setDNote(e.target.value)} />
-            <Button
-              variant="outline"
-              disabled={!dNote.trim()}
-              onClick={() => {
-                resolve(c.forecastId, dNote);
-                setDNote("");
-              }}
-            >
-              {q5 === "global" ? "Global decides" : "Escalate"}
-            </Button>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function HsSide({ title, role, done, enabled, note, setNote, onConfirm }: { title: string; role: string; done: boolean; enabled: boolean; note: string; setNote: (v: string) => void; onConfirm: () => void }) {
-  return (
-    <div className={cn("space-y-2 rounded-lg border p-3", done && "border-emerald-300 bg-emerald-50/60")}>
-      <p className="flex items-center justify-between text-xs font-semibold text-navy-900">
-        {title}
-        {done && <span className="flex items-center gap-1 text-emerald-700"><CheckCircle2 className="size-3.5" /> Confirmed</span>}
-      </p>
-      <p className="text-[11px] text-muted-foreground">{role}</p>
-      {!done && (
-        <>
-          <input className={inputClass} placeholder="Rationale (required)" value={note} disabled={!enabled} onChange={(e) => setNote(e.target.value)} />
-          <Button size="sm" disabled={!enabled || !note.trim()} onClick={onConfirm}>{enabled ? "Confirm" : "Not your role"}</Button>
-        </>
-      )}
-    </div>
-  );
-}
-
 // ---------- Versions ----------
 
 export function VersionChain({ c }: { c: GovCase }) {
-  const versions = c.audit.filter((a) => a.kind === "version");
   return (
     <Card>
-      <CardHeader className="pb-2"><CardTitle>Versions &amp; SANITY</CardTitle><CardDescription>Only final versions are pushed to SANITY. Vn+1 becomes the Source of Truth for the next cycle.</CardDescription></CardHeader>
-      <CardContent>
-        <div className="flex flex-wrap items-center gap-2">
-          {versions.length === 0 && <span className="text-xs text-muted-foreground">Nothing pushed to SANITY yet.</span>}
-          {versions.map((v, i) => {
-            const n = i + 1;
-            const latest = n === versions.length;
+      <CardHeader className="pb-2"><CardTitle>Versions &amp; SANITY</CardTitle><CardDescription>Only final versions are pushed to SANITY. The latest is the Source of Truth.</CardDescription></CardHeader>
+      <CardContent className="space-y-2">
+        {c.versions.length === 0 && <p className="text-xs text-muted-foreground">Nothing pushed to SANITY yet.</p>}
+        <ol className="space-y-1.5">
+          {[...c.versions].reverse().map((v) => {
+            const latest = v.n === c.version;
             return (
-              <React.Fragment key={v.id}>
-                {i > 0 && <span className="text-muted-foreground">→</span>}
-                <span className={cn("rounded-lg border px-2.5 py-1 text-xs", latest ? "border-emerald-400 bg-emerald-50 font-semibold text-emerald-900" : "bg-muted/50 text-muted-foreground")} title={formatDay(v.day)}>
-                  V{n}{latest && " · Source of Truth"}
-                </span>
-              </React.Fragment>
+              <li key={v.n} className={cn("flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs", latest ? "border-emerald-400 bg-emerald-50 text-emerald-900" : "bg-muted/40 text-muted-foreground")}>
+                <span className="font-semibold">V{v.n}</span>
+                <span className="tabular-nums">${v.netSales.toFixed(1)}M</span>
+                {v.n > 1 && <span className={cn("tabular-nums", v.delta < 0 ? "text-red-700" : "text-emerald-700")}>{v.delta > 0 ? "+" : ""}{v.delta.toFixed(1)}</span>}
+                <span className="ml-auto">{formatDay(v.day)}{latest && " · Source of Truth"}</span>
+              </li>
             );
           })}
-          {c.stepId && (
-            <>
-              <span className="text-muted-foreground">⇢</span>
-              <span className="rounded-lg border border-dashed px-2.5 py-1 text-xs text-muted-foreground">V{c.version + 1} draft · stays in Athena</span>
-            </>
-          )}
-        </div>
+        </ol>
+        {c.stepId && <p className="rounded-lg border border-dashed px-2.5 py-1.5 text-xs text-muted-foreground">V{c.version + 1} draft · stays in Athena until approved</p>}
       </CardContent>
     </Card>
   );

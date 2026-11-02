@@ -53,7 +53,7 @@ export const DEMO_PROPOSALS: Record<string, Record<string, Proposal>> = {
     "retail-share": { value: 33, evidence: "Pharmacy audit Q3 2026: retail share up 3 pts after rebate changes", by: "Anna Weber" },
   },
   FR: {
-    "launch-delay": { value: 2, evidence: "HAS Transparency Committee: listing moved to Q2 2027", by: "Camille Roux" },
+    "launch-delay": { value: 3, evidence: "HAS Transparency Committee: listing moved to Q2 2027", by: "Camille Roux" },
     "peak-share": { value: 20, evidence: "Competitor biosimilar entry brought forward by two months", by: "Camille Roux" },
   },
   IT: {

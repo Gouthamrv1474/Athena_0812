@@ -56,7 +56,7 @@
   <h3>What is in this document</h3>
   <table style="max-width: 210mm">
     <tr><td>1</td><td>The flow in one page per phase</td></tr>
-    <tr><td>2</td><td>How the flow became screens (who does what, where)</td></tr>
+    <tr><td>2</td><td>How the flow became screens, with a catalogue of every step's screen</td></tr>
     <tr><td>3</td><td>The 13 decisions already taken, and where each shows up in the demo</td></tr>
     <tr><td>4</td><td>The 9 open queries: where they sit, what the demo assumes, what changes with each answer</td></tr>
     <tr><td>5</td><td>Extra gaps found while building</td></tr>
@@ -108,11 +108,12 @@
   <table>
     <tr><th style="width:21%">Flow element</th><th style="width:30%">Screen</th><th>What you can do there</th></tr>
     <tr><td>The roles working together</td><td><b>Guided walkthrough</b> · /governance/walkthrough</td><td>One After L-3 update played across the Forecast Owner, CoE, Country Lead, Co-lead and Region (plus a stakeholder who raises the request). The app switches persona at each step; "Do it for me" performs the action or you do it yourself. Includes a rejection loop, reminders and the handshake.</td></tr>
-    <tr><td>Skeletal flow (all phases)</td><td><b>Flow explorer</b> · /governance</td><td>Read the swimlane per phase; click any step for its role, who holds the role, what happens next, any open query and any archetype note. "Highlight my lanes" dims the roles you do not hold.</td></tr>
-    <tr><td>A forecast moving through the flow</td><td><b>Forecast journey</b> · /governance/[forecast]</td><td>See the current step, act on it as the right role, and watch the audit trail, version chain and role holders update.</td></tr>
+    <tr><td>Work list</td><td><b>Forecast cases</b> · /governance</td><td>All forecasts, where each is in the flow, who it is waiting on, and whether it is your turn as the role you are acting as.</td></tr>
+    <tr><td>Skeletal flow (all phases)</td><td><b>Flow chart</b> · /governance/flow</td><td>The SME swimlane as a map: click any step for its role, who holds it, what happens next, any open query and any archetype note.</td></tr>
+    <tr><td>A forecast moving through the flow</td><td><b>Task screen</b> · /governance/[forecast]</td><td>The working screen for the forecast's current step (see the catalogue on the next page), plus the audit trail, version chain with net sales, role holders and deadlines.</td></tr>
     <tr><td>Roles held by one or more people</td><td>"Platform role holders" card</td><td>Shows who holds each role now. Holders change by phase (for example the Assumption Owner &amp; Reviewer moves from Global to Region at L-3).</td></tr>
     <tr><td>V1 … Vn+1, SANITY, Source of Truth</td><td>"Versions &amp; SANITY" card</td><td>Only final versions appear. The in-progress draft is shown as "draft · stays in Athena".</td></tr>
-    <tr><td>Handshake [A10 ⇄ A11]</td><td>Two-button panel on the journey</td><td>Global and Region each confirm with a rationale. Both are recorded; alignment itself stays offline.</td></tr>
+    <tr><td>Handshake [A10 ⇄ A11]</td><td>Handshake screen (A10 / A11)</td><td>Current vs proposed net sales, each country's contribution and the changes going into the new version; Global and Region each confirm with a rationale. Alignment itself stays offline.</td></tr>
     <tr><td>Region input before L-3 [I8, B10]</td><td><b>Case log</b> · /governance/case-log</td><td>Owner raises a request; Regional Lead responds with feedback and impact. Status goes WIP → Closed.</td></tr>
     <tr><td>Deadlines and escalation</td><td>"Global–Country interaction" card</td><td>Due date, D-3 / D-2 / D-1 reminders, D+1 escalation and the audit-log fields.</td></tr>
     <tr><td>Four archetypes</td><td>Archetype picker (explorer and journey)</td><td>Switch a forecast's archetype. No differences are defined yet, so each archetype follows the skeleton and says so.</td></tr>
@@ -129,6 +130,39 @@
     <tr><td>Cross-Functional Stakeholder</td><td>May raise an authorised update request (B1 / A1)</td></tr>
     <tr><td>Audience</td><td>Read-only view of the Source of Truth</td></tr>
     <tr><td>Governance Board</td><td>Not in the SME flow. Shown as a disabled persona in the demo until the flow defines a board step.</td></tr>
+  </table>
+</section>
+
+
+<!-- ================= 2b. SCREEN CATALOGUE ================= -->
+<section class="page">
+  <p class="kicker">2 · From flow to screens</p>
+  <h2>Screen catalogue: what each step asks for, and what must be true to move on</h2>
+  <p class="small muted">Every screen shows who it belongs to. If you are acting as someone else it is read-only, with a one-click switch. "Fill with demo data" is available on every screen for demonstrations.</p>
+  <table>
+    <tr><th style="width:7%">Step</th><th style="width:13%">Role</th><th style="width:19%">Screen</th><th style="width:36%">What is captured</th><th>To move on</th></tr>
+    <tr><td>I1</td><td>Forecast Owner</td><td>Create-forecast request</td><td>Product, archetype, target launch, geographies, business rationale</td><td>Rationale and at least one geography</td></tr>
+    <tr><td>I2</td><td>Forecast Owner</td><td>Assign Owner and Co-owner</td><td>Owner, Co-owner (primary), back-up; they become the role holders</td><td>Owner and Co-owner chosen</td></tr>
+    <tr><td>I3</td><td>CoE</td><td>Assess gaps, choose method</td><td>Status of five data items (epidemiology, analogs, price, competitor, launch), method, notes</td><td>Every item has a status; method chosen</td></tr>
+    <tr><td>I4</td><td>CoE</td><td>Generate the forecast</td><td>Generated low / base / high range chart, technical QA ticks, SMEs consulted</td><td>Forecast generated; all QA ticked</td></tr>
+    <tr><td>I5</td><td>Forecast Owner</td><td>Owner review</td><td>Pick three scenarios (each with 2031 net sales), strategic fit, comment; optional request to Region (goes to the case log)</td><td>Exactly three scenarios</td></tr>
+    <tr><td>I6 / B7</td><td>Forecast Owner</td><td>Owner decision</td><td>Selected scenarios, range, change summary; approve and mark final, or reject</td><td>Rationale if rejecting</td></tr>
+    <tr><td>I7 / B8 / A12</td><td>SANITY (system)</td><td>Push receipt</td><td>Version, 2031 net sales, change vs previous, date. Only the version is pushed</td><td>Runs automatically</td></tr>
+    <tr><td>B1 / A1</td><td>Owner, authorised stakeholder or Region</td><td>Update request</td><td>Trigger, urgency, what changed, assumptions affected, evidence</td><td>Trigger and description</td></tr>
+    <tr><td>B2 / A1b</td><td>Forecast Owner</td><td>Is an update needed?</td><td>Shows the request; justification; yes or no</td><td>Justification recorded</td></tr>
+    <tr><td>B3 / A2</td><td>Forecast Owner</td><td>Confirm as is</td><td>Reason; no new version is created</td><td>Reason required</td></tr>
+    <tr><td>B4</td><td>CoE</td><td>Update the forecast</td><td>Revised global assumptions with a reason for each and the effect on 2031 net sales</td><td>At least one change</td></tr>
+    <tr><td>B5</td><td>CoE</td><td>Technical QA</td><td>Four model checks, run and shown pass / fail</td><td>All checks pass</td></tr>
+    <tr><td>B6</td><td>Forecast Owner</td><td>Owner review (update)</td><td>CoE's changes with impact, re-run range, three scenarios, optional Region input</td><td>Exactly three scenarios</td></tr>
+    <tr><td>A3</td><td>CoE</td><td>Central baseline</td><td>Current Source of Truth: every assumption and any country overrides</td><td>Confirm baseline</td></tr>
+    <tr><td>A4</td><td>Forecast Owner</td><td>Notify Countries</td><td>Countries, assumptions Countries may change, time window (Q1), message and the required time-window comment; preview of what Countries receive; creates the Editor Lead role</td><td>Country selected; comment</td></tr>
+    <tr><td>A5</td><td>Country Editor Lead</td><td>Share with Co-leads</td><td>Co-leads per country, SMEs to consult, shared file reference</td><td>A Co-lead per country</td></tr>
+    <tr><td>A6</td><td>Country Co-leads</td><td>Update assumptions (shared file)</td><td>Per-country tabs; proposed value and evidence per changed assumption; effect on net sales. Other countries' submissions are read-only</td><td>At least one change, all with evidence; rejected rows edited</td></tr>
+    <tr><td>A7</td><td>Country Editor Lead</td><td>Push for review</td><td>All changes, evidence completeness, estimated effect, destination reviewer (Q8)</td><td>Every change has evidence</td></tr>
+    <tr><td>A8</td><td>Assumption Owner &amp; Reviewer (Region)</td><td>Review country assumptions</td><td>Per assumption: baseline vs proposal, evidence, impact, accept / reject and comment</td><td>Accept only if all accepted; otherwise send back with a rationale</td></tr>
+    <tr><td>A9</td><td>CoE</td><td>Technical QA and consolidation</td><td>Five checks (evidence, plausibility, roll-up, units, baseline), country contribution, consolidated net sales</td><td>All checks pass</td></tr>
+    <tr><td>A10 / A11</td><td>Forecast Owner and Region</td><td>Global ⇄ Region handshake</td><td>Current vs proposed net sales, country contributions, changes; a rationale from each side; Q5 if they cannot align</td><td>Both confirm</td></tr>
+    <tr><td>A13</td><td>Forecast Owner</td><td>Notify the outcome</td><td>Recipients, message, what changed in the new version</td><td>At least one recipient</td></tr>
   </table>
 </section>
 

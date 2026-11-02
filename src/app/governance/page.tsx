@@ -1,5 +1,5 @@
-import { FlowExplorer } from "@/components/governance/flow-explorer";
+import { CasesTable } from "@/components/governance/cases-table";
 
-export default function GovernanceExplorerPage() {
-  return <FlowExplorer />;
+export default function CasesPage() {
+  return <CasesTable />;
 }

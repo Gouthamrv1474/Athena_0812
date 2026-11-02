@@ -177,7 +177,7 @@ export function autofill(c: GovCase, stepId: string, actionId?: string) {
       setAll({ results: evaluateChecks(c, "model") });
       break;
     case "A4":
-      setAll({ countries: ["DE", "FR", "IT"], assumptionsOpen: Object.keys(ASSUMPTION_MAP), message: "Please review the baseline and submit your market assumptions with evidence." });
+      setAll({ days: 7, countries: ["DE", "FR", "IT"], assumptionsOpen: Object.keys(ASSUMPTION_MAP), message: "Please review the baseline and submit your market assumptions with evidence." });
       break;
     case "A5":
       setAll({ assign: Object.fromEntries(c.countries.map((k) => [k, COUNTRIES.find((x) => x.code === k)!.coleads.slice(0, 1)])), smes: [PEOPLE.smes[0]] });
@@ -202,8 +202,9 @@ export function autofill(c: GovCase, stepId: string, actionId?: string) {
         c.review[r.country] = { ...(c.review[r.country] ?? {}) };
       }
       if (actionId === "reject") {
-        const first = changedRows(c).find((r) => r.id === "tender-discount") ?? changedRows(c)[0];
-        for (const r of changedRows(c)) c.review[r.country][r.id] = r === first ? { status: "rejected", comment: "Tender discount change lacks evidence; please attach the tender dossier" } : { status: "accepted", comment: "" };
+        const rows = changedRows(c);
+        const first = rows.find((r) => r.id === "tender-discount") ?? rows[0];
+        for (const r of rows) c.review[r.country][r.id] = r.country === first.country && r.id === first.id ? { status: "rejected", comment: "Tender discount change lacks evidence; please attach the tender dossier" } : { status: "accepted", comment: "" };
       } else {
         for (const r of changedRows(c)) c.review[r.country][r.id] = { status: "accepted", comment: c.review[r.country][r.id]?.comment ?? "" };
       }
