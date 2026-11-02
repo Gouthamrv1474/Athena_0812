@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,9 +15,10 @@ import { ActionPanel, AuditTrail, DeadlinePanel, RoleHolders, VersionChain } fro
 import { getForecast } from "@/lib/forecast-data";
 import { PHASES, PHASE_ORDER, rolesFor, type PhaseId } from "@/lib/governance/flow";
 import { ARCHETYPES, archetypeLabel, type ArchetypeId } from "@/lib/governance/archetypes";
+import { WalkthroughPanel } from "./walkthrough-panel";
 import { cn } from "@/lib/utils";
 
-export function Journey({ forecastId }: { forecastId: string }) {
+export function Journey({ forecastId, walkthrough = false }: { forecastId: string; walkthrough?: boolean }) {
   const { state, actor, setArchetype, requestRegionInput } = useGovernance();
   const forecast = getForecast(forecastId);
   const c = state.cases[forecastId];
@@ -25,6 +26,7 @@ export function Journey({ forecastId }: { forecastId: string }) {
   const [selected, setSelected] = React.useState<string | null>(null);
   const [region, setRegion] = React.useState("Western & Central Europe");
   const [request, setRequest] = React.useState("");
+  const [guideOpen, setGuideOpen] = React.useState(true);
 
   if (!forecast || !c) {
     return <p className="text-sm text-muted-foreground">Forecast not found. <Link href="/governance/cases" className="underline">Back to cases</Link></p>;
@@ -87,7 +89,14 @@ export function Journey({ forecastId }: { forecastId: string }) {
           <FlowDiagram phase={phase} selectedId={selected} onSelect={setSelected} highlightRoles={rolesFor(actor, c.lifecycle)} statusOf={statusOf} />
           <FlowLegend />
         </div>
-        <div className="space-y-4">
+        <div className="space-y-4 xl:sticky xl:top-20 xl:max-h-[calc(100vh-6rem)] xl:self-start xl:overflow-y-auto">
+          {walkthrough && (guideOpen ? (
+            <WalkthroughPanel onClose={() => setGuideOpen(false)} />
+          ) : (
+            <button type="button" onClick={() => setGuideOpen(true)} className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-navy-800 px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-navy-700">
+              <Sparkles className="size-3.5 text-gold-300" /> Resume walkthrough
+            </button>
+          ))}
           <ActionPanel key={`${c.stepId}-${c.cycle}`} c={c} />
         </div>
       </div>

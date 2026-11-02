@@ -56,27 +56,30 @@ function actorForRole(role: RoleId): ActorId {
   }
 }
 
+/** Replays a script of actions onto one case. Days are stamped backwards from `endDay` so history looks lived-in. */
+function runScript(input: GovState, id: string, script: Op[], endDay: number): GovState {
+  let state = input;
+  script.forEach((o, i) => {
+    const day = endDay - 3 * (script.length - 1 - i);
+    const c = state.cases[id];
+    if (o === "L3") state = markL3(state, id, { actor: "accountable", day });
+    else if (o === "START") state = startCycle(state, id, { actor: "accountable", day });
+    else if (o === "HS:global") state = confirmHandshake(state, id, { actor: "accountable", side: "global", note: "Consolidated view reviewed; assumptions look reasonable", day });
+    else {
+      const step = stepOf(c);
+      if (!step) return;
+      state = act(state, id, { actor: actorForRole(step.role), actionId: o.a, note: o.note, days: o.days, day });
+    }
+  });
+  return state;
+}
+
 export function seedState(): GovState {
   let state = initialState();
   FORECASTS.forEach((f) => {
     state.cases[f.id] = newCase(f.id, ARCHETYPE_BY_ID[f.id] ?? "bio");
   });
-
-  for (const f of FORECASTS) {
-    const script = SCRIPTS[f.id] ?? [];
-    script.forEach((o, i) => {
-      const day = -3 * (script.length - 1 - i);
-      const c = state.cases[f.id];
-      if (o === "L3") state = markL3(state, f.id, { actor: "accountable", day });
-      else if (o === "START") state = startCycle(state, f.id, { actor: "accountable", day });
-      else if (o === "HS:global") state = confirmHandshake(state, f.id, { actor: "accountable", side: "global", note: "Consolidated view reviewed; assumptions look reasonable", day });
-      else {
-        const step = stepOf(c);
-        if (!step) return;
-        state = act(state, f.id, { actor: actorForRole(step.role), actionId: o.a, note: o.note, days: o.days, day });
-      }
-    });
-  }
+  for (const f of FORECASTS) state = runScript(state, f.id, SCRIPTS[f.id] ?? [], 0);
 
   // Region input requests (the SME "Before L-3 case log"): one in flight, one closed.
   state.caseLog = [
@@ -86,4 +89,12 @@ export function seedState(): GovState {
 
   state.day = 0;
   return advanceClock(state, 0);
+}
+
+/** Puts one forecast at the start of an After L-3 update cycle (A1) so the guided walkthrough always starts clean. */
+export function walkthroughStart(input: GovState, id: string): GovState {
+  const today = input.day;
+  let state = { ...input, cases: { ...input.cases, [id]: newCase(id, ARCHETYPE_BY_ID[id] ?? "bio") } };
+  state = runScript(state, id, [...INITIAL, ...BEFORE_L3, "L3", "START"], today - 3);
+  return { ...state, day: today };
 }

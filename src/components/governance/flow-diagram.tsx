@@ -67,10 +67,20 @@ export function FlowDiagram({ phase, selectedId, onSelect, highlightRoles, statu
   const maxCol = Math.max(...steps.map((s) => s.col));
   const width = LABEL_W + PAD_X * 2 + (maxCol + 1) * COL_W;
   const height = LANE_ORDER.length * LANE_H;
+  const scroller = React.useRef<HTMLDivElement>(null);
+  const currentId = steps.find((x) => statusOf?.(x.id) === "current")?.id;
+
+  // Keep the live step in view as a case moves along a diagram wider than the screen.
+  React.useEffect(() => {
+    const box = scroller.current;
+    const el = currentId ? box?.querySelector<HTMLElement>(`[data-step="${currentId}"]`) : null;
+    if (box && el) box.scrollTo({ left: Math.max(0, el.offsetLeft - box.clientWidth / 2 + BOX_W / 2), behavior: "smooth" });
+  }, [currentId, phase]);
+
   const dim = (role: RoleId) => highlightRoles && highlightRoles.length > 0 && !highlightRoles.includes(role);
 
   return (
-    <div className="overflow-x-auto rounded-xl border bg-card">
+    <div ref={scroller} className="overflow-x-auto rounded-xl border bg-card">
       <div className="relative" style={{ width, height }}>
         {/* Lanes */}
         {LANE_ORDER.map((role, i) => (
@@ -128,6 +138,7 @@ export function FlowDiagram({ phase, selectedId, onSelect, highlightRoles, statu
               type="button"
               onClick={() => onSelect?.(s.id)}
               aria-pressed={selected}
+              data-step={s.id}
               title={`${s.id} · ${s.label}`}
               className={cn(
                 "absolute flex flex-col justify-center rounded-lg border px-2 py-1 text-left shadow-xs transition-all hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500",

@@ -17,7 +17,7 @@ import {
   type GovSettings,
   type GovState,
 } from "@/lib/governance/engine";
-import { seedState } from "@/lib/governance/seed";
+import { seedState, walkthroughStart } from "@/lib/governance/seed";
 import type { ArchetypeId } from "@/lib/governance/archetypes";
 import type { ActorId } from "@/lib/governance/flow";
 
@@ -30,6 +30,10 @@ type Store = {
   setActor: (a: ActorId) => void;
   act: (forecastId: string, actionId: string, note?: string, days?: number) => void;
   confirm: (forecastId: string, side: "global" | "region", note: string) => void;
+  /** Same as act / confirm but as an explicit actor (used by the guided walkthrough). */
+  actAs: (actor: ActorId, forecastId: string, actionId: string, note?: string, days?: number) => void;
+  confirmAs: (actor: ActorId, forecastId: string, side: "global" | "region", note: string) => void;
+  startWalkthrough: (forecastId: string) => void;
   resolve: (forecastId: string, note: string) => void;
   challenge: (forecastId: string, note: string) => void;
   startCycle: (forecastId: string) => void;
@@ -96,6 +100,9 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
       actor,
       setActor,
       act: (id, actionId, note, days) => setState((s) => engineAct(s, id, { actor, actionId, note, days })),
+      actAs: (who, id, actionId, note, days) => setState((s) => engineAct(s, id, { actor: who, actionId, note, days })),
+      confirmAs: (who, id, side, note) => setState((s) => confirmHandshake(s, id, { actor: who, side, note })),
+      startWalkthrough: (id) => setState((s) => walkthroughStart(s, id)),
       confirm: (id, side, note) => setState((s) => confirmHandshake(s, id, { actor, side, note })),
       resolve: (id, note) => setState((s) => resolveDeadlock(s, id, { actor, note })),
       challenge: (id, note) => setState((s) => engineChallenge(s, id, { actor, note })),

@@ -12,6 +12,7 @@ Branch: `athena-governance-flow`. Source materials: `Sandoz_Athena_Governance_Fl
 | Open queries (kept separate for the SMEs) | `src/lib/governance/open-queries.ts`, `docs/governance-flow/open-queries.md` |
 | Archetype overlay (empty, wired end to end) | `src/lib/governance/archetypes.ts` |
 | Client store (React context + localStorage) | `src/components/governance/governance-store.tsx` |
+| Guided walkthrough (cross-persona story, 16 beats) | `src/lib/governance/walkthrough.ts`, `src/components/governance/walkthrough-panel.tsx`, `/governance/walkthrough` |
 | Pages | `/governance` (flow explorer), `/governance/cases`, `/governance/[id]` (journey), `/governance/case-log`, `/governance/open-queries` |
 
 To change the flow, edit `flow.ts`. The diagram, the engine and the task queues all read from it.

@@ -28,7 +28,7 @@ export const TOUR_STEPS: TourStep[] = [
     kicker: "Step 2 of 9",
     talkingPoints: [
       "The SME swimlane chart, live: Initial, Before L-3 and After L-3. Lanes are platform roles, not org levels.",
-      "Switch 'Acting as' (top right) to highlight your lanes, then open a forecast case and move it step by step.",
+      "Start with the Guided walkthrough tab: one update played across Owner, CoE, Country and Region, switching persona at each step.",
       "Yellow Qn badges are open queries for the SMEs. The demo runs on a stated default; Q1, Q5 and Q8 can be flipped live.",
     ],
   },

@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClipboardList, HelpCircle, LayoutList, Workflow } from "lucide-react";
+import { ClipboardList, HelpCircle, LayoutList, Sparkles, Workflow } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useGovernance } from "./governance-store";
 import { ACTIVE_ACTORS, ACTOR_LABELS, ACTOR_NAMES } from "@/lib/governance/engine";
 import type { ActorId } from "@/lib/governance/flow";
 import { OPEN_QUERIES } from "@/lib/governance/open-queries";
 
-const TABS = [
+const TABS: { href: string; label: string; icon: typeof Sparkles; exact?: boolean; badge?: string; highlight?: boolean }[] = [
+  { href: "/governance/walkthrough", label: "Guided walkthrough", icon: Sparkles, highlight: true },
   { href: "/governance", label: "Flow explorer", icon: Workflow, exact: true },
   { href: "/governance/cases", label: "Forecast cases", icon: LayoutList },
   { href: "/governance/case-log", label: "Case log", icon: ClipboardList },
@@ -32,9 +33,10 @@ export function GovernanceNav() {
               className={cn(
                 "-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm font-medium transition-colors",
                 active ? "border-gold-500 text-navy-900" : "border-transparent text-muted-foreground hover:text-navy-700",
+                t.highlight && !active && "text-gold-800",
               )}
             >
-              <Icon className="size-4" />
+              <Icon className={cn("size-4", t.highlight && "text-gold-600")} />
               {t.label}
               {t.badge && <span className="rounded-full bg-yellow-200 px-1.5 text-[10px] font-semibold text-yellow-900">{t.badge}</span>}
             </Link>
