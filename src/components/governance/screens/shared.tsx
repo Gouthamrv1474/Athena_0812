@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils";
 import { Pill, SectionLabel, TextInput, useTask } from "./kit";
 import { inputClass } from "@/components/forecast/section";
 
-const th = "px-2.5 py-2 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground";
+const th = "px-2.5 py-2 text-left text-[11px] font-semibold text-muted-foreground";
 const td = "px-2.5 py-2 align-top text-sm";
 
 const GROUP_ORDER: AssumptionGroup[] = ["Market", "Pricing & GTN", "Share & uptake", "Launch & supply"];
@@ -313,14 +313,14 @@ export function RangeChart({ base, className }: { base: number; className?: stri
   const low = series(0.82), mid = series(1), high = series(1.18);
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className={cn("w-full", className)} role="img" aria-label="Net sales range by year, low, base and high">
-      <polygon points={[...high, ...[...low].reverse()].join(" ")} fill="#c9922a22" />
-      <polyline points={high.join(" ")} fill="none" stroke="#c9922a" strokeWidth="1.5" strokeDasharray="4 3" />
-      <polyline points={low.join(" ")} fill="none" stroke="#c9922a" strokeWidth="1.5" strokeDasharray="4 3" />
-      <polyline points={mid.join(" ")} fill="none" stroke="#1a4f72" strokeWidth="2.5" />
+      <polygon points={[...high, ...[...low].reverse()].join(" ")} fill="#dba13826" />
+      <polyline points={high.join(" ")} fill="none" stroke="#dba138" strokeWidth="1.5" strokeDasharray="4 3" />
+      <polyline points={low.join(" ")} fill="none" stroke="#dba138" strokeWidth="1.5" strokeDasharray="4 3" />
+      <polyline points={mid.join(" ")} fill="none" stroke="#084ab5" strokeWidth="2.5" />
       {YEARS.map((yr, i) => <text key={yr} x={x(i)} y={h - 6} textAnchor="middle" fontSize="12" fill="#64748b">{yr}</text>)}
-      <text x={x(5) + 6} y={y(base * 1.18)} fontSize="12" dominantBaseline="middle" fill="#96671d">High ${Math.round(base * 1.18)}M</text>
-      <text x={x(5) + 6} y={y(base)} fontSize="12" fontWeight="600" dominantBaseline="middle" fill="#1a4f72">Base ${Math.round(base)}M</text>
-      <text x={x(5) + 6} y={y(base * 0.82)} fontSize="12" dominantBaseline="middle" fill="#96671d">Low ${Math.round(base * 0.82)}M</text>
+      <text x={x(5) + 6} y={y(base * 1.18)} fontSize="12" dominantBaseline="middle" fill="#8f6212">High ${Math.round(base * 1.18)}M</text>
+      <text x={x(5) + 6} y={y(base)} fontSize="12" fontWeight="600" dominantBaseline="middle" fill="#084ab5">Base ${Math.round(base)}M</text>
+      <text x={x(5) + 6} y={y(base * 0.82)} fontSize="12" dominantBaseline="middle" fill="#8f6212">Low ${Math.round(base * 0.82)}M</text>
     </svg>
   );
 }

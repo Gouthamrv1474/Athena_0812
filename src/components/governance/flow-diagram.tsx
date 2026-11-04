@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import {
   LANE_ORDER,
   ROLES,
+  inkFor,
   edgesOf,
   stepsOf,
   type FlowStep,
@@ -86,12 +87,12 @@ export function FlowDiagram({ phase, selectedId, onSelect, highlightRoles, statu
         {LANE_ORDER.map((role, i) => (
           <div
             key={role}
-            className={cn("absolute left-0 right-0 flex border-b last:border-b-0 transition-opacity", dim(role) && "opacity-55")}
+            className={cn("absolute left-0 right-0 flex border-b last:border-b-0 transition-opacity", dim(role) && "opacity-70")}
             style={{ top: i * LANE_H, height: LANE_H }}
           >
             <div
-              className="flex shrink-0 flex-col justify-center px-3 text-white"
-              style={{ width: LABEL_W, backgroundColor: ROLES[role].color, color: role === "sanity" || role === "country-coleads" || role === "region-input" ? "#1f2937" : "#fff" }}
+              className="flex shrink-0 flex-col justify-center px-3"
+              style={{ width: LABEL_W, backgroundColor: ROLES[role].color, color: inkFor(role) }}
             >
               <p className="text-[11px] font-semibold leading-tight">{ROLES[role].short}</p>
               <p className="mt-0.5 text-[9px] leading-tight opacity-85">{ROLES[role].heldBy[phase]}</p>
@@ -145,7 +146,7 @@ export function FlowDiagram({ phase, selectedId, onSelect, highlightRoles, statu
                 isOptional ? "border-dashed border-slate-400 bg-white text-slate-700" : "border-transparent text-white",
                 s.kind === "event" && "border-teal-600 bg-teal-50 text-teal-900",
                 s.kind === "system" && "bg-slate-300 text-slate-800",
-                dim(s.role) && "opacity-55",
+                dim(s.role) && "opacity-70",
                 status === "done" && "opacity-70",
                 status === "current" && "ring-2 ring-gold-500 ring-offset-2",
                 selected && "outline-2 outline-offset-2 outline-navy-500",
@@ -155,7 +156,7 @@ export function FlowDiagram({ phase, selectedId, onSelect, highlightRoles, statu
                 top: p.y,
                 width: BOX_W,
                 height: BOX_H,
-                ...(isOptional || s.kind === "event" || s.kind === "system" ? {} : { backgroundColor: ROLES[s.role].color, color: s.role === "country-coleads" || s.role === "region-input" ? "#1f2937" : "#fff" }),
+                ...(isOptional || s.kind === "event" || s.kind === "system" ? {} : { backgroundColor: ROLES[s.role].color, color: inkFor(s.role) }),
               }}
             >
               <span className="flex items-center gap-1 text-[10px] font-bold opacity-90">

@@ -70,7 +70,7 @@ export function ForecastStrip({ c, audience = false }: { c: GovCase; audience?: 
 function Stat({ label, value, sub }: { label: string; value: string; sub: string }) {
   return (
     <div className="leading-tight">
-      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
+      <p className="text-[10px] font-semibold text-muted-foreground">{label}</p>
       <p className="text-sm font-semibold text-navy-900">{value}</p>
       <p className="text-[11px] text-muted-foreground">{sub}</p>
     </div>
@@ -151,7 +151,7 @@ export function HandoffCard({ c, handoff, onContinue, label }: { c: GovCase; han
 
         {rows.length > 0 && (
           <div className="space-y-1.5">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">What was submitted</p>
+            <p className="text-[11px] font-semibold text-muted-foreground">What was submitted</p>
             <dl className="divide-y rounded-lg border text-sm">
               {rows.map(([k, v]) => (
                 <div key={k} className="grid gap-1 px-3 py-2 sm:grid-cols-[180px_1fr]"><dt className="text-xs font-medium text-muted-foreground">{humanize(k)}</dt><dd className="break-words">{show(v)}</dd></div>
@@ -164,7 +164,7 @@ export function HandoffCard({ c, handoff, onContinue, label }: { c: GovCase; han
         )}
 
         <div className="rounded-lg bg-muted/40 p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Now with</p>
+          <p className="text-[11px] font-semibold text-muted-foreground">Now with</p>
           {next ? (
             <div className="mt-2 flex items-start gap-3">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-navy-800 text-sm font-bold text-gold-300">{who ? initials(ACTOR_NAMES[who]) : "?"}</span>
@@ -260,7 +260,7 @@ export function AudienceView({ c }: { c: GovCase }) {
         <>
           <div className="grid gap-3 sm:grid-cols-4">
             {[{ l: "Published version", v: `V${c.version}` }, { l: "2031 net sales", v: `$${c.netSales.toFixed(1)}M` }, { l: "Last published", v: formatDay(c.versions[c.versions.length - 1].day) }, { l: "Status", v: "Current" }].map((k) => (
-              <div key={k.l} className="rounded-lg border bg-card p-3"><p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{k.l}</p><p className="mt-1 text-lg font-bold text-navy-900">{k.v}</p></div>
+              <div key={k.l} className="rounded-lg border bg-card p-3"><p className="text-[10px] font-semibold text-muted-foreground">{k.l}</p><p className="mt-1 text-lg font-bold text-navy-900">{k.v}</p></div>
             ))}
           </div>
           <Card>
@@ -278,7 +278,7 @@ export function AudienceView({ c }: { c: GovCase }) {
             </CardHeader>
             <CardContent>
               <table className="w-full text-sm">
-                <thead className="border-b text-left text-[11px] uppercase tracking-wider text-muted-foreground"><tr><th className="py-1.5">{level === "global" ? "Scope" : "Country"}</th><th className="py-1.5 text-right">2031 net sales</th><th className="py-1.5 text-right">Share</th></tr></thead>
+                <thead className="border-b text-left text-[11px] text-muted-foreground"><tr><th className="py-1.5">{level === "global" ? "Scope" : "Country"}</th><th className="py-1.5 text-right">2031 net sales</th><th className="py-1.5 text-right">Share</th></tr></thead>
                 <tbody className="divide-y">
                   {level === "global" ? (
                     <tr><td className="py-1.5">Global</td><td className="py-1.5 text-right tabular-nums">${c.netSales.toFixed(1)}M</td><td className="py-1.5 text-right">100%</td></tr>

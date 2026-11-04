@@ -44,7 +44,7 @@ export default function Dashboard() {
           {KPIS.map((k) => (
             <Card key={k.label} className="gap-1 py-5">
               <CardContent className="px-5">
-                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{k.label}</p>
+                <p className="text-xs font-medium tracking-wide text-muted-foreground">{k.label}</p>
                 <p className="tabular mt-2 text-3xl font-semibold tracking-tight text-navy-800">{k.value}</p>
                 <p className={cn("mt-1 text-xs", k.good ? "text-navy-400" : k.good === false ? "text-gold-700" : "text-muted-foreground")}>
                   {k.delta}

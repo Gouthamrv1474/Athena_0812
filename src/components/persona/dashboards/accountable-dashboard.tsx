@@ -229,7 +229,7 @@ export function AccountableDashboard() {
 
                     {/* Scenario Radio Group */}
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mr-1">
+                      <span className="text-xs font-semibold text-muted-foreground mr-1">
                         Select Scenario:
                       </span>
                       {(["downside", "base", "upside"] as const).map((sKey) => {
@@ -249,7 +249,7 @@ export function AccountableDashboard() {
                               isSigned && "opacity-75 cursor-default"
                             )}
                           >
-                            <span className={cn("text-[10px] uppercase font-semibold", active ? "text-gold-300" : "text-muted-foreground")}>
+                            <span className={cn("text-[10px] font-semibold", active ? "text-gold-300" : "text-muted-foreground")}>
                               {sKey}
                             </span>
                             <span className="font-bold">${sc.val}M ({sc.peak}%)</span>

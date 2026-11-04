@@ -44,7 +44,7 @@ export default function PersonaHub() {
           </nav>
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-gold-700">
+              <p className="text-xs font-semibold text-gold-700">
                 ATHENA Forecasting Platform
               </p>
               <h1 className="mt-1 text-2xl font-bold tracking-tight text-navy-900 sm:text-3xl">
@@ -84,7 +84,7 @@ export default function PersonaHub() {
                         <Icon className="size-5" />
                       </span>
                       <span className={cn(
-                        "rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider",
+                        "rounded-full border px-2 py-0.5 text-[10px] font-semibold",
                         p.colorScheme.badgeBg
                       )}>
                         {p.shortLabel}
@@ -107,7 +107,7 @@ export default function PersonaHub() {
                     </p>
 
                     <div className="rounded-lg bg-muted/60 p-2.5 text-xs">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      <p className="text-[10px] font-semibold text-muted-foreground">
                         Demo Representative
                       </p>
                       <p className="mt-0.5 font-semibold text-navy-900">

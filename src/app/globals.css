@@ -5,39 +5,48 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Sandoz Athena brand scales.
- *   gold-*  = brand "primary"   (#C9922A)
- *   navy-*  = brand "secondary" (#1A4F72)
- * Named gold/navy (not primary/secondary) so they don't collide with
- * shadcn's semantic --primary / --secondary tokens below.
+ * Sandoz brand (from the Sandoz colour and typography guidelines).
+ *   navy-*  = the Sandoz blue family: 500 Sandoz Blue, 900 Dark Blue, 400 Medium Blue
+ *   gold-*  = supporting accents, used selectively: sand (300), mustard (400/500), cream (100)
+ * Names are kept (navy/gold) so existing class names keep working, and so they
+ * don't collide with shadcn's semantic --primary / --secondary tokens below.
  */
 @theme inline {
-  --color-gold-50: #fdf8ef;
-  --color-gold-100: #faefd5;
-  --color-gold-200: #f4dcaa;
-  --color-gold-300: #e8b84b;
-  --color-gold-400: #d9a130;
-  --color-gold-500: #c9922a;
-  --color-gold-600: #b8811e;
-  --color-gold-700: #96671d;
-  --color-gold-800: #7a5418;
-  --color-gold-900: #5e4212;
+  --color-gold-50: #faf5ec;
+  --color-gold-100: #f2e5d0;
+  --color-gold-200: #ecd8b3;
+  --color-gold-300: #ddcdbe;
+  --color-gold-400: #dba138;
+  --color-gold-500: #dba138;
+  --color-gold-600: #b9821f;
+  --color-gold-700: #8f6212;
+  --color-gold-800: #6e4a0e;
+  --color-gold-900: #4f3509;
 
-  --color-navy-50: #eef4f8;
-  --color-navy-100: #d5e4ef;
-  --color-navy-200: #a8c4d4;
-  --color-navy-300: #6b8ea8;
-  --color-navy-400: #2e6a96;
-  --color-navy-500: #1a4f72;
-  --color-navy-600: #0f3351;
-  --color-navy-700: #112d47;
-  --color-navy-800: #0d2b42;
-  --color-navy-900: #0d2b45;
+  --color-navy-50: #eef4fd;
+  --color-navy-100: #dce8fa;
+  --color-navy-200: #b6cff4;
+  --color-navy-300: #8fb4ea;
+  --color-navy-400: #2a7fed;
+  --color-navy-500: #084ab5;
+  --color-navy-600: #063d96;
+  --color-navy-700: #00307a;
+  --color-navy-800: #002a68;
+  --color-navy-900: #00245e;
+
+  --text-xs--line-height: 1.3;
+  --text-sm--line-height: 1.3;
+  --text-base--line-height: 1.3;
+  --text-lg--line-height: 1.3;
+  --text-xl--line-height: 1.3;
+  --text-2xl--line-height: 1.3;
+  --text-3xl--line-height: 1.25;
+  --text-4xl--line-height: 1.2;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-jost), "Futura Now", Futura, ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -78,39 +87,39 @@
 }
 
 :root {
-  --background: #f6f8fa;
-  --foreground: #0d2b42;
+  --background: #f5f6f9;
+  --foreground: #00245e;
   --card: #ffffff;
-  --card-foreground: #0d2b42;
+  --card-foreground: #00245e;
   --popover: #ffffff;
-  --popover-foreground: #0d2b42;
-  /* Navy drives actions (white text on gold fails WCAG contrast); gold is the accent. */
-  --primary: #1a4f72;
+  --popover-foreground: #00245e;
+  /* Sandoz Blue drives actions; mustard and sand are selective accents. */
+  --primary: #084ab5;
   --primary-foreground: #ffffff;
-  --secondary: #eef4f8;
-  --secondary-foreground: #0f3351;
-  --muted: #eef2f5;
-  --muted-foreground: #5b7285;
-  --accent: #faefd5;
-  --accent-foreground: #5e4212;
+  --secondary: #eef4fd;
+  --secondary-foreground: #00307a;
+  --muted: #eceef3;
+  --muted-foreground: #5f6169;
+  --accent: #f2e5d0;
+  --accent-foreground: #4f3509;
   --destructive: #b42318;
-  --border: #dde5ec;
-  --input: #cdd8e1;
-  --ring: #c9922a;
-  --chart-1: #1a4f72;
-  --chart-2: #c9922a;
-  --chart-3: #6b8ea8;
-  --chart-4: #e8b84b;
-  --chart-5: #a8c4d4;
+  --border: #d6d9e0;
+  --input: #c4c8d2;
+  --ring: #2a7fed;
+  --chart-1: #084ab5;
+  --chart-2: #dba138;
+  --chart-3: #016c7d;
+  --chart-4: #98d2fe;
+  --chart-5: #85442c;
   --radius: 0.625rem;
-  --sidebar: #0d2b42;
-  --sidebar-foreground: #d5e4ef;
-  --sidebar-primary: #c9922a;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #112d47;
+  --sidebar: #00245e;
+  --sidebar-foreground: #dce8fa;
+  --sidebar-primary: #dba138;
+  --sidebar-primary-foreground: #00245e;
+  --sidebar-accent: #00307a;
   --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: rgba(168, 196, 212, 0.16);
-  --sidebar-ring: #c9922a;
+  --sidebar-border: rgba(255, 255, 255, 0.16);
+  --sidebar-ring: #2a7fed;
 }
 
 @layer base {
@@ -119,6 +128,9 @@
   }
   body {
     @apply bg-background text-foreground;
+    /* Sandoz typography: 130% leading, -10 tracking, no all-caps. */
+    line-height: 1.3;
+    letter-spacing: -0.01em;
   }
   html {
     @apply font-sans;

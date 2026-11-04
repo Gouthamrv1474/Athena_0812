@@ -26,7 +26,7 @@ export function StepRail({ c, selected, onSelect }: { c: GovCase; selected: stri
         const current = c.phase === p;
         return (
           <div key={p}>
-            <button type="button" onClick={() => setOpen({ ...open, [p]: !isOpen(p) })} className="flex w-full items-center gap-1.5 px-1 py-1 text-left text-[11px] font-semibold uppercase tracking-wider text-navy-200 hover:text-white">
+            <button type="button" onClick={() => setOpen({ ...open, [p]: !isOpen(p) })} className="flex w-full items-center gap-1.5 px-1 py-1 text-left text-[11px] font-semibold text-navy-200 hover:text-white">
               {isOpen(p) ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
               {PHASES[p].short}
               {current && c.stepId && <span className="ml-auto size-1.5 rounded-full bg-gold-400" />}
@@ -74,7 +74,7 @@ export function QueueList({ currentId }: { currentId: string }) {
   const tasks = tasksFor(state, actor).filter((t) => t.tone === "action");
   return (
     <div className="space-y-1.5">
-      <p className="flex items-center gap-1.5 px-1 text-[11px] font-semibold uppercase tracking-wider text-navy-200"><Inbox className="size-3.5" /> Your queue · {ACTOR_LABELS[actor]}</p>
+      <p className="flex items-center gap-1.5 px-1 text-[11px] font-semibold text-navy-200"><Inbox className="size-3.5" /> Your queue · {ACTOR_LABELS[actor]}</p>
       {tasks.length === 0 ? (
         <p className="px-1 text-xs text-navy-300">Nothing waiting on you.</p>
       ) : (

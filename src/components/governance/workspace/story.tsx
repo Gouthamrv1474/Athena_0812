@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { ArrowRight, Eye, FastForward, Play, RotateCcw, Sparkles, Wand2 } from "lucide-react";
-import { BrandMark } from "@/components/layout/brand-mark";
+import { SandozLockup } from "@/components/layout/brand-mark";
 import { Button } from "@/components/ui/button";
 import { useGovernance } from "../governance-store";
 import { Workspace } from "./workspace";
@@ -27,9 +27,9 @@ function Intro({ onStart }: { onStart: () => void }) {
   return (
     <div className="min-h-screen bg-navy-900 text-white">
       <div className="mx-auto flex min-h-screen max-w-5xl flex-col justify-center gap-8 px-6 py-10">
-        <div className="flex items-center gap-3"><BrandMark /><span className="text-sm font-semibold">Sandoz Athena · Forecast governance</span></div>
+        <SandozLockup subtitle="Forecast governance" />
         <div className="space-y-3">
-          <p className="text-xs font-semibold uppercase tracking-widest text-gold-300">Guided walkthrough</p>
+          <p className="text-xs font-semibold text-gold-300">Guided walkthrough</p>
           <h1 className="text-4xl font-bold tracking-tight">One forecast update, six people</h1>
           <p className="max-w-3xl text-lg text-navy-100">A launch slips. Follow the update to SDZ-Liraglutide from a stakeholder&apos;s request to a new Source-of-Truth version: each person gets their own screen, does their part, and hands off to the next.</p>
         </div>
@@ -67,10 +67,10 @@ function Finale({ onReplay }: { onReplay: () => void }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-navy-900 px-6 py-10 text-white">
       <div className="w-full max-w-3xl space-y-6 rounded-2xl bg-white p-8 text-navy-900 shadow-2xl">
-        <div className="flex items-center gap-3"><BrandMark /><p className="text-sm font-semibold">Walkthrough complete</p></div>
+        <SandozLockup tone="dark" subtitle="Walkthrough complete" />
         <h2 className="text-2xl font-bold tracking-tight">One request became a new version of record</h2>
         <div className="grid gap-3 sm:grid-cols-3">
-          {[{ l: "New Source of Truth", v: v ? `V${v.n}` : "—" }, { l: "2031 net sales", v: v ? `$${v.netSales.toFixed(1)}M` : "—" }, { l: "Change", v: v && prev ? `${v.delta > 0 ? "+" : ""}${v.delta.toFixed(1)}M` : "—" }].map((k) => <div key={k.l} className="rounded-lg border p-3"><p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{k.l}</p><p className="mt-1 text-xl font-bold">{k.v}</p></div>)}
+          {[{ l: "New Source of Truth", v: v ? `V${v.n}` : "—" }, { l: "2031 net sales", v: v ? `$${v.netSales.toFixed(1)}M` : "—" }, { l: "Change", v: v && prev ? `${v.delta > 0 ? "+" : ""}${v.delta.toFixed(1)}M` : "—" }].map((k) => <div key={k.l} className="rounded-lg border p-3"><p className="text-[10px] font-semibold text-muted-foreground">{k.l}</p><p className="mt-1 text-xl font-bold">{k.v}</p></div>)}
         </div>
         <p className="text-sm text-muted-foreground">It passed through six people, one rejection, automated reminders and a two-way handshake, and every step is in the audit trail ({c.audit.length} entries). Only the final version reached SANITY.</p>
         <div className="flex flex-wrap gap-2">
@@ -100,7 +100,7 @@ function StoryBar({ index, onNext }: { index: number; onNext: () => void }) {
     <div className="sticky top-0 z-20 rounded-xl border-2 border-gold-400 bg-navy-900 p-4 text-white shadow-lg">
       <div className="flex flex-wrap items-start gap-4">
         <div className="min-w-0 flex-1 space-y-1.5">
-          <p className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-gold-300">
+          <p className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-gold-300">
             <Sparkles className="size-3.5" /> Walkthrough · {index + 1} of {BEATS.length}
             {beat.step && <span className="rounded bg-white/15 px-1.5 py-0.5 text-white">{beat.step}</span>}
             {beat.query && <span className="rounded bg-yellow-300 px-1.5 py-0.5 text-yellow-950">{beat.query}</span>}

@@ -35,7 +35,7 @@ export function StatTile({
     <Card className={cn("border-l-4 border-border/80 bg-card py-4 shadow-xs transition-shadow hover:shadow-sm", a.border)}>
       <CardContent className="flex items-start justify-between gap-3 px-5">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
+          <p className="text-xs font-semibold text-muted-foreground">{label}</p>
           <p className={cn("tabular mt-1.5 text-3xl font-bold tracking-tight text-navy-900", valueClassName)}>{value}</p>
           <p className={cn("mt-1 text-xs font-medium leading-snug", a.note)}>{note}</p>
         </div>

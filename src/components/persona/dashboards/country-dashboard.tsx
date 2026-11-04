@@ -139,7 +139,7 @@ export function CountryDashboard() {
           <CardContent className="p-6 space-y-5">
             {/* Asset Selection */}
             <div>
-              <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <label className="text-xs font-semibold text-muted-foreground">
                 Select Pipeline Asset (Germany Market)
               </label>
               <div className="mt-2 grid grid-cols-3 gap-2">

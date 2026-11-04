@@ -39,7 +39,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
     short: "Forecast Owner",
     description:
       "A role, not a person; held by one or more people from Global (CCO). Holds consolidation and all views. Creates the Country Assumption Editor Lead role. Stays with Global through the lifecycle.",
-    color: "#1F3864",
+    color: "#084ab5",
     heldBy: { initial: "Global", beforeL3: "Global", afterL3: "Global" },
   },
   coe: {
@@ -47,7 +47,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
     label: "CoE / Co-owners",
     short: "CoE / Co-owners",
     description: "Generate and update the forecast; technical QA; central baseline.",
-    color: "#5B5EA6",
+    color: "#016c7d",
     heldBy: { initial: "Generate FC", beforeL3: "Update FC + QA", afterL3: "Baseline + validate / consolidate" },
   },
   aor: {
@@ -56,7 +56,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
     short: "Assumption Owner & Reviewer",
     description:
       "A role, not a person; one or more holders. Any assumption change from Region / Country goes to this role for review. Global can still challenge at every stage.",
-    color: "#2A7F7F",
+    color: "#85442c",
     heldBy: { initial: "Global holders", beforeL3: "Global holders", afterL3: "Someone from Region (Global keeps right to challenge and edit)" },
   },
   "region-input": {
@@ -64,7 +64,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
     label: "Region Assumption Input / Editor",
     short: "Region Input / Editor",
     description: "Used only when Global asks for region input before L-3. No approval role.",
-    color: "#E9A860",
+    color: "#dba138",
     heldBy: { initial: "Case by case", beforeL3: "Case by case", afterL3: "Not used (Region holds Assumption Owner & Reviewer instead)" },
   },
   "country-lead": {
@@ -72,7 +72,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
     label: "Country Assumption Editor Lead",
     short: "Country Editor Lead",
     description: "Role created by the Forecast Owner at Notify Countries. Receives the forecast and shares it with the Co-leads.",
-    color: "#7FB77E",
+    color: "#98d2fe",
     heldBy: { initial: "—", beforeL3: "Case by case (to confirm, Q9)", afterL3: "Receives forecast; shares with Co-leads" },
   },
   "country-coleads": {
@@ -80,7 +80,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
     label: "Country Assumption Editor Co-leads",
     short: "Country Co-leads",
     description: "Update assumptions in the shared file (SMEs consulted). Who may push to the Assumption Owner & Reviewer is open (Q8).",
-    color: "#B5D9B4",
+    color: "#ddcdbe",
     heldBy: { initial: "—", beforeL3: "Case by case (to confirm, Q9)", afterL3: "Update assumptions" },
   },
   sanity: {
@@ -88,10 +88,14 @@ export const ROLES: Record<RoleId, RoleDef> = {
     label: "SANITY (storage)",
     short: "SANITY (storage)",
     description: "Only final versions (Vn, Vn+1) are pushed here; intermediate files and drafts stay in Athena.",
-    color: "#BFBFBF",
+    color: "#b8bcc8",
     heldBy: { initial: "Final versions only", beforeL3: "Final versions only", afterL3: "Final versions only" },
   },
 };
+
+/** Text colour that meets the Sandoz accessible pairings on each lane colour. */
+const DARK_INK = new Set<RoleId>(["region-input", "country-lead", "country-coleads", "sanity"]);
+export const inkFor = (role: RoleId) => (DARK_INK.has(role) ? "#00245e" : "#ffffff");
 
 export const LANE_ORDER: RoleId[] = [
   "forecast-owner",

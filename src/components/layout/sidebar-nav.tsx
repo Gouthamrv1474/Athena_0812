@@ -31,7 +31,7 @@ const ADMIN: Item[] = [{ label: "Governance", href: "/governance", icon: ShieldC
 function NavGroup({ title, items, pathname }: { title: string; items: Item[]; pathname: string }) {
   return (
     <div>
-      <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-navy-300">{title}</p>
+      <p className="px-3 pb-2 text-[11px] font-semibold text-navy-300">{title}</p>
       <ul className="space-y-0.5">
         {items.map((item) => {
           const active = item.href

@@ -127,7 +127,7 @@ export function dayToDate(day: number) {
 }
 
 export function formatDay(day: number) {
-  return dayToDate(day).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
+  return dayToDate(day).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 }
 
 export const ACTOR_NAMES: Record<ActorId, string> = {

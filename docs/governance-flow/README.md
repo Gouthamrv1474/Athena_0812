@@ -57,3 +57,14 @@ To change the flow, edit `flow.ts`. The diagram, the engine and the task queues 
 - "Reset demo" (header) puts every forecast back to its starting step for that browser.
 - Shareable PDF of the open queries: `docs/governance-flow/Athena_Governance_Open_Queries.pdf` (source: `governance-open-queries.html`, rendered with headless Chrome).
 - The Sandoz source documents are excluded from deploys by `.vercelignore`.
+
+## Brand
+
+The app follows the Sandoz colour and typography guidelines (the two guideline images in the repo root).
+
+- Colours: `navy-*` is the Sandoz blue family (500 Sandoz Blue, 900 Dark Blue, 400 Medium Blue); `gold-*` holds the supporting accents (sand, mustard, cream). Tokens are in `src/app/globals.css`.
+- Typeface: Jost, the guideline's recommended free alternative to Futura Now (`src/app/layout.tsx`). Swap in Futura Now by changing the font variable once licensed.
+- Wordmark: `SandozLogo` / `SandozLockup` in `src/components/layout/brand-mark.tsx`: white on blue, dark blue on white or sand.
+- No all-caps text, 130% leading and -10 tracking; dates written in full in the governance flow.
+- Lane colours use the approved pairings (white on blue, teal and brown; dark blue on mustard, light blue, sand and grey).
+- Not yet done: the older persona dashboards still show short dates ("Nov 14") and bullet lists; the guideline prefers full dates and en-dash lists.

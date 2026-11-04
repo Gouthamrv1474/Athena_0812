@@ -298,7 +298,7 @@ export function FcCoeDashboard() {
               {ASSUMPTIONS_CATALOGUE.map((item, idx) => (
                 <div key={idx} className="flex items-center justify-between p-4 px-6 hover:bg-muted/20">
                   <div className="space-y-0.5">
-                    <span className="rounded bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold uppercase text-indigo-700">
+                    <span className="rounded bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">
                       {item.category}
                     </span>
                     <p className="text-sm font-semibold text-navy-900">{item.assumption}</p>

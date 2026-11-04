@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { LogOut, Map as MapIcon, RotateCcw, X } from "lucide-react";
-import { BrandMark } from "@/components/layout/brand-mark";
+import { SandozLockup } from "@/components/layout/brand-mark";
 import { Button } from "@/components/ui/button";
 import { useGovernance } from "../governance-store";
 import { ActorPicker } from "./actor-picker";
@@ -36,15 +36,11 @@ export function WorkspaceShell({ c, rail, queue, children, title }: { c: GovCase
   return (
     <div className="flex h-screen overflow-hidden bg-background">
       <aside className="hidden w-72 shrink-0 flex-col bg-sidebar text-sidebar-foreground lg:flex">
-        <div className="flex items-center gap-3 border-b border-sidebar-border px-4 py-4">
-          <BrandMark />
-          <div className="leading-tight">
-            <p className="text-sm font-semibold text-white">Sandoz Athena</p>
-            <p className="text-[11px] text-navy-300">Forecast governance workspace</p>
-          </div>
+        <div className="flex items-center border-b border-sidebar-border px-4 py-4">
+          <SandozLockup subtitle="Governance workspace" />
         </div>
         <div className="border-b border-sidebar-border px-4 py-3">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-navy-300">Forecast</p>
+          <p className="text-[10px] font-semibold text-navy-300">Forecast</p>
           <p className="mt-0.5 text-sm font-semibold text-white">{f?.product}</p>
           <p className="text-[11px] text-navy-300">{f?.indication} · {f?.category}</p>
         </div>

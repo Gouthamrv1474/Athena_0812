@@ -11,7 +11,7 @@ import { STEP_GUIDE } from "@/lib/governance/step-guide";
 import { cn } from "@/lib/utils";
 
 function Heading({ children }: { children: React.ReactNode }) {
-  return <h4 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{children}</h4>;
+  return <h4 className="text-[11px] font-semibold text-muted-foreground">{children}</h4>;
 }
 
 /** Where an action leads, following system steps (which run automatically). */

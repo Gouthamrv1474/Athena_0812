@@ -1,18 +1,28 @@
 import { cn } from "@/lib/utils";
 
-export function BrandMark({ className }: { className?: string }) {
+/** Sandoz wordmark. White on blue, or dark blue on white or sand (approved pairings). */
+export function SandozLogo({ tone = "light", className }: { tone?: "light" | "dark"; className?: string }) {
   return (
-    <div
-      className={cn(
-        "flex size-9 items-center justify-center rounded-lg bg-gold-500 text-navy-800 shadow-sm",
-        className,
-      )}
-      aria-hidden
+    <span
+      role="img"
+      aria-label="Sandoz"
+      className={cn("inline-block select-none font-semibold uppercase tracking-[0.34em]", tone === "light" ? "text-white" : "text-navy-900", className)}
     >
-      <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M4 19 12 4l8 15" />
-        <path d="M7.5 13.5h9" />
-      </svg>
-    </div>
+      Sandoz
+    </span>
+  );
+}
+
+/** Logo, divider and product name, as in the Sandoz guideline headers. */
+export function SandozLockup({ tone = "light", subtitle }: { tone?: "light" | "dark"; subtitle?: string }) {
+  return (
+    <span className="flex items-center gap-3">
+      <SandozLogo tone={tone} className="text-[15px]" />
+      <span className={cn("h-7 w-px", tone === "light" ? "bg-white/40" : "bg-navy-900/25")} />
+      <span className="leading-tight">
+        <span className={cn("block text-sm font-semibold", tone === "light" ? "text-white" : "text-navy-900")}>Athena</span>
+        {subtitle && <span className={cn("block text-[11px]", tone === "light" ? "text-navy-200" : "text-muted-foreground")}>{subtitle}</span>}
+      </span>
+    </span>
   );
 }

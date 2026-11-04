@@ -56,7 +56,7 @@ export function ScreenFrame({ c, stepId, title, intro, children, noFooter, noteL
       <CardHeader className="rounded-t-xl border-b bg-muted/30 pb-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className="flex items-center gap-2 text-[11px] font-semibold text-muted-foreground">
               <span className="size-2.5 rounded-full" style={{ backgroundColor: role.color }} />
               {stepId} · {step.kind === "decision" ? "Decision" : step.kind === "system" ? "System" : "Task"}
             </p>
@@ -237,7 +237,7 @@ export function ChipSelect({ options, value, onChange, max }: { options: { id: s
 }
 
 export function SectionLabel({ children }: { children: React.ReactNode }) {
-  return <h4 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{children}</h4>;
+  return <h4 className="text-[11px] font-semibold text-muted-foreground">{children}</h4>;
 }
 
 export function Facts({ items }: { items: { label: string; value: React.ReactNode }[] }) {
@@ -245,7 +245,7 @@ export function Facts({ items }: { items: { label: string; value: React.ReactNod
     <dl className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
       {items.map((i) => (
         <div key={i.label} className="rounded-lg bg-muted/40 p-2.5">
-          <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{i.label}</dt>
+          <dt className="text-[10px] font-semibold text-muted-foreground">{i.label}</dt>
           <dd className="mt-0.5 text-sm font-medium text-navy-900">{i.value}</dd>
         </div>
       ))}

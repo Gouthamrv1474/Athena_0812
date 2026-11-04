@@ -64,7 +64,7 @@ export function OpenQueriesView() {
                 <p className="rounded-lg bg-muted/50 p-2.5 text-xs"><span className="font-semibold text-navy-800">Demo assumes:</span> {q.demoDefault}</p>
                 {toggle && (
                   <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="font-semibold uppercase tracking-wider text-muted-foreground">Try the other reading</span>
+                    <span className="font-semibold text-muted-foreground">Try the other reading</span>
                     <div className="flex gap-1 rounded-lg bg-muted p-1">
                       {toggle.options.map((o) => (
                         <button

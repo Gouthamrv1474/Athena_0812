@@ -147,9 +147,9 @@ export const PERSONAS: Persona[] = [
     lifecycleEmphasis:
       "Remains responsible for forecast generation, assumption development, technical quality, documentation and global consolidation throughout the lifecycle.",
     colorScheme: {
-      badgeBg: "bg-indigo-50 text-indigo-700 border-indigo-200",
-      badgeText: "text-indigo-700",
-      borderAccent: "border-l-indigo-600",
+      badgeBg: "bg-sky-50 text-sky-800 border-sky-200",
+      badgeText: "text-sky-800",
+      borderAccent: "border-l-sky-600",
     },
   },
   {
@@ -189,9 +189,9 @@ export const PERSONAS: Persona[] = [
     mainInteractions: ["Countries", "FC CoE", "Forecast Owner", "Launch and other relevant functions"],
     lifecycleEmphasis: "Before L-3: consulted selectively. From L-3: systematic review and primary approval layer before global consolidation.",
     colorScheme: {
-      badgeBg: "bg-emerald-50 text-emerald-700 border-emerald-200",
-      badgeText: "text-emerald-700",
-      borderAccent: "border-l-emerald-600",
+      badgeBg: "bg-teal-50 text-teal-800 border-teal-200",
+      badgeText: "text-teal-800",
+      borderAccent: "border-l-teal-700",
     },
   },
   {
@@ -266,9 +266,9 @@ export const PERSONAS: Persona[] = [
     mainInteractions: ["Forecast Owner", "FC CoE", "Regions / Countries where relevant"],
     lifecycleEmphasis: "Can participate throughout the lifecycle, based on trigger type, authorization and subject-matter need.",
     colorScheme: {
-      badgeBg: "bg-cyan-50 text-cyan-800 border-cyan-200",
-      badgeText: "text-cyan-800",
-      borderAccent: "border-l-cyan-600",
+      badgeBg: "bg-orange-50 text-orange-800 border-orange-200",
+      badgeText: "text-orange-800",
+      borderAccent: "border-l-orange-600",
     },
   },
   {
@@ -295,9 +295,9 @@ export const PERSONAS: Persona[] = [
     mainInteractions: ["Forecast Owner", "Relevant Regions, Countries and functions"],
     lifecycleEmphasis: "Engaged only when predefined (escalation) criteria, thresholds or trigger conditions are met.",
     colorScheme: {
-      badgeBg: "bg-purple-50 text-purple-800 border-purple-200",
-      badgeText: "text-purple-800",
-      borderAccent: "border-l-purple-600",
+      badgeBg: "bg-stone-100 text-stone-800 border-stone-300",
+      badgeText: "text-stone-800",
+      borderAccent: "border-l-stone-600",
     },
   },
   {

@@ -23,7 +23,7 @@ export function StepDetail({ stepId, archetype }: { stepId: string; archetype: A
         <div className="flex items-start gap-3">
           <span className="mt-0.5 size-3 shrink-0 rounded-full" style={{ backgroundColor: role.color }} />
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className="text-[11px] font-semibold text-muted-foreground">
               {step.id} · {step.kind === "optional" ? "Case by case" : step.kind}
             </p>
             <CardTitle className="mt-0.5">{step.label}</CardTitle>

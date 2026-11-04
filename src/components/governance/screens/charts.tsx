@@ -50,7 +50,7 @@ export function ScenarioLines({ base, picked }: { base: number; picked: string[]
   const max = base * 1.2;
   const x = (i: number) => pad + (i * (w - pad * 2)) / (YEARS.length - 1);
   const y = (v: number) => h - pad - (v / max) * (h - pad * 2);
-  const colors = ["#1a4f72", "#c9922a", "#7fb77e"];
+  const colors = ["#084ab5", "#dba138", "#016c7d"];
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className="w-full" role="img" aria-label="Net sales by year for selected scenarios">
       {[0.25, 0.5, 0.75, 1].map((g) => <line key={g} x1={pad} x2={w - pad} y1={y(max * g)} y2={y(max * g)} stroke="#e2e8f0" />)}

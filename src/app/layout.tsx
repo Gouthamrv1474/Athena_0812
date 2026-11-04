@@ -1,28 +1,25 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Jost } from "next/font/google";
 import "./globals.css";
 import { GovernanceProvider } from "@/components/governance/governance-store";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Jost is the brand-recommended free alternative to Futura Now.
+const jost = Jost({
+  variable: "--font-jost",
   subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
   title: "Sandoz Athena",
-  description: "Sandoz forecasting platform by Chryselys",
+  description: "Sandoz Athena forecasting platform",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${jost.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <GovernanceProvider>{children}</GovernanceProvider>

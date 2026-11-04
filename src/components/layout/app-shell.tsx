@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Bell, CalendarClock, Search } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { BrandMark } from "./brand-mark";
+import { SandozLockup, SandozLogo } from "./brand-mark";
 import { PersonaSwitcher } from "./persona-switcher";
 import { SidebarNav } from "./sidebar-nav";
 import { DemoControls } from "./demo-controls";
@@ -12,12 +12,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[256px_1fr]">
       <aside className="sticky top-0 hidden h-screen flex-col bg-sidebar text-sidebar-foreground lg:flex">
-        <Link href="/" className="flex items-center gap-3 border-b border-sidebar-border px-5 py-5">
-          <BrandMark />
-          <div className="leading-tight">
-            <p className="text-[15px] font-semibold tracking-tight text-white">Sandoz Athena</p>
-            <p className="text-[11px] text-navy-300">Forecasting platform</p>
-          </div>
+        <Link href="/" className="flex items-center border-b border-sidebar-border px-5 py-5">
+          <SandozLockup subtitle="Forecasting platform" />
         </Link>
         <SidebarNav />
         <div className="border-t border-sidebar-border px-5 py-4 text-[11px] leading-relaxed text-navy-300">
@@ -30,8 +26,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex min-w-0 flex-col">
         <header className="sticky top-0 z-20 flex h-16 items-center gap-4 border-b bg-background/85 px-5 backdrop-blur lg:px-8">
           <Link href="/" className="flex items-center gap-2 lg:hidden">
-            <BrandMark className="size-8" />
-            <span className="text-sm font-semibold">Sandoz Athena</span>
+            <SandozLogo tone="dark" className="text-sm" />
+            <span className="text-sm font-semibold text-navy-900">Athena</span>
           </Link>
           <div className="relative hidden max-w-sm flex-1 md:block">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />

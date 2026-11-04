@@ -136,7 +136,7 @@ export function DeadlinePanel({ c }: { c: GovCase }) {
 function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg bg-muted/40 p-2">
-      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
+      <p className="text-[10px] font-semibold text-muted-foreground">{label}</p>
       <p className="mt-0.5 text-navy-900">{value}</p>
     </div>
   );

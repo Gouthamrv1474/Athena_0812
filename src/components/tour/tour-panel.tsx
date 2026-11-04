@@ -53,7 +53,7 @@ export function TourPanel() {
     <div className="fixed inset-x-0 bottom-0 z-50 flex justify-center px-4 pb-4 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:px-0">
       <div className="w-full max-w-sm rounded-2xl border border-gold-300/60 bg-navy-900 p-4 text-white shadow-2xl ring-1 ring-black/10">
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-gold-500/20 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-gold-300">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-gold-500/20 px-2.5 py-1 text-[10px] font-semibold text-gold-300">
             <Sparkles className="size-3" /> {step.kicker}
           </span>
           <button

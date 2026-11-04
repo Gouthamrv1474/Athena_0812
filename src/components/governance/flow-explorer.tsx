@@ -52,7 +52,7 @@ export function FlowExplorer() {
         </div>
         <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
           <label className="flex items-center gap-2">
-            <span className="font-semibold uppercase tracking-wider">Archetype</span>
+            <span className="font-semibold">Archetype</span>
             <select
               value={archetype}
               onChange={(e) => setArchetype(e.target.value as ArchetypeId)}

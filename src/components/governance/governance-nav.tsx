@@ -52,7 +52,7 @@ export function ActorSwitch({ className }: { className?: string }) {
   const { actor, setActor } = useGovernance();
   return (
     <label className={cn("mb-1.5 flex items-center gap-2 text-xs text-muted-foreground", className)}>
-      <span className="font-semibold uppercase tracking-wider">Acting as</span>
+      <span className="font-semibold">Acting as</span>
       <select
         value={actor}
         onChange={(e) => setActor(e.target.value as ActorId)}

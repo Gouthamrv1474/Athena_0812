@@ -100,7 +100,7 @@ export function NotifyCountriesScreen({ c }: P) {
         <Field label="Message to Countries"><TextArea value={message} onChange={(v) => t.set("message", v)} rows={2} /></Field>
       </div>
       <div className="rounded-lg border bg-muted/30 p-4 text-sm">
-        <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground"><Mail className="size-3.5" /> What Countries receive</p>
+        <p className="flex items-center gap-2 text-xs font-semibold text-muted-foreground"><Mail className="size-3.5" /> What Countries receive</p>
         <p className="mt-2 font-medium text-navy-900">SDZ forecast update: input needed by {formatDay(t.state.day + (Number(days) || 0))}</p>
         <p className="mt-1 text-muted-foreground">{message}</p>
         <p className="mt-2 text-xs text-muted-foreground">To: {countries.length ? countries.map((k) => `${COUNTRY_MAP[k].name} (${COUNTRY_MAP[k].lead})`).join(", ") : "select countries"} · Baseline: V{c.version} · Reminders at D-3, D-2, D-1; escalation on D+1</p>
@@ -294,7 +294,7 @@ function ScenarioBeforeAfter({ c, projected }: P & { projected: number }) {
       <SectionLabel>Selected scenarios, before and after (2031 net sales, USD m)</SectionLabel>
       <div className="overflow-x-auto rounded-lg border">
         <table className="w-full text-sm">
-          <thead className="border-b bg-muted/40"><tr><th className="px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Scenario</th><th className="px-3 py-2 text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">V{c.version}</th><th className="px-3 py-2 text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">V{c.version + 1} proposed</th><th className="px-3 py-2 text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Change</th></tr></thead>
+          <thead className="border-b bg-muted/40"><tr><th className="px-3 py-2 text-left text-[11px] font-semibold text-muted-foreground">Scenario</th><th className="px-3 py-2 text-right text-[11px] font-semibold text-muted-foreground">V{c.version}</th><th className="px-3 py-2 text-right text-[11px] font-semibold text-muted-foreground">V{c.version + 1} proposed</th><th className="px-3 py-2 text-right text-[11px] font-semibold text-muted-foreground">Change</th></tr></thead>
           <tbody className="divide-y">
             {picked.map((id) => {
               const m = SCENARIOS.find((s) => s.id === id);

@@ -4,33 +4,34 @@
 <meta charset="utf-8">
 <title>ATHENA Forecast Governance — Open Queries</title>
 <style>
+  @import url("https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap");
   @page { size: A4 landscape; margin: 14mm 14mm 16mm; }
   * { box-sizing: border-box; }
-  body { font-family: "Segoe UI", Arial, sans-serif; color: #1c2733; font-size: 9.5pt; line-height: 1.35; margin: 0; }
-  h1 { font-size: 22pt; color: #0d2b45; margin: 0 0 4pt; }
-  h2 { font-size: 14pt; color: #0d2b45; margin: 0 0 6pt; border-bottom: 2px solid #c9922a; padding-bottom: 3pt; }
-  h3 { font-size: 11.5pt; color: #0d2b45; margin: 10pt 0 3pt; }
+  body { font-family: "Jost", "Futura Now", Arial, sans-serif; color: #00245e; letter-spacing: -0.01em; font-size: 9.5pt; line-height: 1.35; margin: 0; }
+  h1 { font-size: 22pt; color: #00245e; margin: 0 0 4pt; }
+  h2 { font-size: 14pt; color: #00245e; margin: 0 0 6pt; border-bottom: 2px solid #dba138; padding-bottom: 3pt; }
+  h3 { font-size: 11.5pt; color: #00245e; margin: 10pt 0 3pt; }
   p { margin: 0 0 6pt; }
-  .kicker { color: #96671d; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: 9pt; }
+  .kicker { color: #8f6212; font-weight: 700; font-size: 9pt; }
   .page { page-break-after: always; }
   .page:last-child { page-break-after: auto; }
-  .muted { color: #5b6b7a; }
+  .muted { color: #5f6169; }
   .small { font-size: 9pt; }
   table { border-collapse: collapse; width: 100%; font-size: 8.6pt; }
-  th { text-align: left; background: #0d2b45; color: #fff; padding: 4pt 6pt; font-weight: 600; }
-  td { padding: 3.5pt 6pt; border-bottom: 1px solid #d7dee5; vertical-align: top; }
+  th { text-align: left; background: #00245e; color: #fff; padding: 4pt 6pt; font-weight: 600; }
+  td { padding: 3.5pt 6pt; border-bottom: 1px solid #d6d9e0; vertical-align: top; }
   tr { page-break-inside: avoid; }
   .q { display: inline-block; background: #fcd34d; color: #422006; font-weight: 700; border-radius: 3pt; padding: 0 5pt; font-size: 9pt; }
   .tag { display: inline-block; border: 1px solid #9aa8b5; border-radius: 9pt; padding: 0 7pt; font-size: 8.5pt; color: #34485a; }
   .tag.gap { background: #fee2e2; border-color: #fca5a5; color: #7f1d1d; }
   .tag.open { background: #fef3c7; border-color: #fcd34d; color: #78350f; }
-  .card { border: 1px solid #d7dee5; border-left: 5px solid #fcd34d; border-radius: 4pt; padding: 6pt 9pt; margin: 0 0 7pt; page-break-inside: avoid; }
+  .card { border: 1px solid #d6d9e0; border-left: 5px solid #fcd34d; border-radius: 4pt; padding: 6pt 9pt; margin: 0 0 7pt; page-break-inside: avoid; }
   .card h3 { margin-top: 0; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8pt; margin-top: 5pt; }
-  .box { background: #f4f7fa; border-radius: 3pt; padding: 5pt 7pt; font-size: 8.8pt; }
-  .box b { color: #0d2b45; }
-  .box.default { background: #fef9e7; border: 1px solid #f4dcaa; }
-  img.diagram { max-width: 100%; max-height: 98mm; width: auto; display: block; border: 1px solid #d7dee5; border-radius: 4pt; }
+  .box { background: #eef4fd; border-radius: 3pt; padding: 5pt 7pt; font-size: 8.8pt; }
+  .box b { color: #00245e; }
+  .box.default { background: #faf5ec; border: 1px solid #ecd8b3; }
+  img.diagram { max-width: 100%; max-height: 98mm; width: auto; display: block; border: 1px solid #d6d9e0; border-radius: 4pt; }
   ul { margin: 2pt 0 6pt 15pt; padding: 0; }
   .cover { display: flex; flex-direction: column; justify-content: center; min-height: 168mm; }
   .legend span { margin-right: 14pt; font-size: 9pt; }
@@ -40,7 +41,7 @@
 
 <!-- ================= COVER ================= -->
 <section class="page cover">
-  <p class="kicker">Sandoz ATHENA · Forecast governance</p>
+  <p class="kicker">Sandoz Athena · Forecast governance</p>
   <h1>Open queries, and how they shape the governance flow and the demo</h1>
   <p style="font-size:12.5pt; max-width: 210mm;">
     The functional SMEs' skeletal flow is now a working demo. This document lists the questions the SME workbook still leaves open,

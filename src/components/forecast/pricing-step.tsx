@@ -105,7 +105,7 @@ export function PricingStep() {
             ))}
           </ul>
           <div className="border-t pt-4">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">COGS and margin</p>
+            <p className="mb-3 text-xs font-semibold tracking-wide text-muted-foreground">COGS and margin</p>
             <div className="flex items-center justify-between gap-4">
               <div>
                 <p className="text-sm font-medium text-navy-800">COGS per unit</p>

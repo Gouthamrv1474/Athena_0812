@@ -40,7 +40,7 @@ export function RaciLegend() {
       </CardHeader>
       <CardContent className="grid gap-6 sm:grid-cols-2">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Decision-right terms</p>
+          <p className="text-[11px] font-semibold text-muted-foreground">Decision-right terms</p>
           <dl className="mt-2 space-y-2">
             {WORKING_DEFINITIONS.map((d) => (
               <div key={d.term} className="flex gap-2.5 text-xs">
@@ -51,7 +51,7 @@ export function RaciLegend() {
           </dl>
         </div>
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Abbreviations</p>
+          <p className="text-[11px] font-semibold text-muted-foreground">Abbreviations</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {GLOSSARY.map((g) => (
               <span

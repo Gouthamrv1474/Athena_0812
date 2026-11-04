@@ -84,7 +84,7 @@ export default async function PersonaDashboard({
                   </h1>
                   <span
                     className={cn(
-                      "rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider",
+                      "rounded-full border px-2.5 py-0.5 text-[10px] font-semibold",
                       persona.colorScheme.badgeBg
                     )}
                   >
@@ -105,7 +105,7 @@ export default async function PersonaDashboard({
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <span className="text-[10px] font-semibold text-muted-foreground">
                   Simulating Role
                 </span>
                 <span className="size-1.5 rounded-full bg-emerald-500" />
@@ -128,7 +128,7 @@ export default async function PersonaDashboard({
         {/* Earlier role dashboard (memo-era), kept separate from the SME governance flow above */}
         <section aria-labelledby="legacy-dashboard" className="space-y-4 border-t pt-6">
           <div>
-            <h2 id="legacy-dashboard" className="text-sm font-semibold uppercase tracking-wider text-navy-700">
+            <h2 id="legacy-dashboard" className="text-sm font-semibold text-navy-700">
               Role dashboard — earlier view
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">

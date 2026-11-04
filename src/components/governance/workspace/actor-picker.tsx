@@ -34,7 +34,7 @@ export function ActorPicker({ c }: { c?: GovCase }) {
       <button type="button" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} className="flex items-center gap-2.5 rounded-full border bg-card py-1 pl-1 pr-3 text-left shadow-xs hover:border-gold-400">
         <span className="flex size-8 items-center justify-center rounded-full bg-navy-800 text-xs font-bold text-gold-300">{initials(ACTOR_NAMES[actor])}</span>
         <span className="leading-tight">
-          <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Acting as</span>
+          <span className="block text-[10px] font-semibold text-muted-foreground">Acting as</span>
           <span className="block text-xs font-semibold text-navy-900">{ACTOR_NAMES[actor]} · {ACTOR_LABELS[actor]}</span>
         </span>
         <ChevronDown className={cn("size-3.5 text-muted-foreground transition-transform", open && "rotate-180")} />

@@ -26,7 +26,7 @@ const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 function Kpi({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div className="rounded-xl border bg-card px-5 py-4">
-      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
+      <p className="text-xs font-medium tracking-wide text-muted-foreground">{label}</p>
       <p className="tabular mt-1.5 text-2xl font-semibold tracking-tight text-navy-800">{value}</p>
       {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
     </div>
@@ -201,7 +201,7 @@ function SimulatorTab() {
           Reset to base case
         </button>
         <div className="rounded-xl bg-navy-800 px-5 py-4 text-white">
-          <p className="text-xs uppercase tracking-wide text-navy-200">Cumulative 2027–31 net sales</p>
+          <p className="text-xs tracking-wide text-navy-200">Cumulative 2027–31 net sales</p>
           <p className="tabular mt-1 text-3xl font-semibold">${simTotal.toLocaleString()}m</p>
           <p className={cn("tabular text-sm", diff >= 0 ? "text-gold-300" : "text-navy-200")}>
             {diff === 0 ? "Matches base case" : `${diff > 0 ? "+" : "−"}$${Math.abs(diff)}m vs. base`}
