@@ -330,7 +330,7 @@ export function AccountableDashboard() {
                     High-dose competitor launch accelerated by 4 months. Material supply volume constraint identified.
                   </p>
                 </div>
-                <Badge variant="destructive" className="text-[10px]">Breached Threshold</Badge>
+                <Badge variant="destructive" className="text-[10px]">Illustrative threshold breached</Badge>
               </div>
               <div className="mt-3 flex items-center justify-between border-t border-red-200/60 pt-2 text-xs">
                 <span className="text-red-700">Escalated to: <strong>Executive Portfolio Board (ER)</strong></span>
@@ -341,7 +341,7 @@ export function AccountableDashboard() {
             </div>
 
             <div className="rounded-lg border border-border bg-card p-3 text-xs text-muted-foreground">
-              <p className="font-semibold text-navy-900">Threshold Governance Rule:</p>
+              <p className="font-semibold text-navy-900">Threshold rule (memo draft, values TBD; removed from the SME flow for now):</p>
               <p className="mt-0.5">
                 Material changes (Launch date change &gt; 15 days or Value/volume change &gt; 5%) require Accountable escalation. Immaterial updates are logged and auto-approved within Athena.
               </p>

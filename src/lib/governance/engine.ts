@@ -14,7 +14,7 @@ import {
 } from "./flow";
 import type { ArchetypeId } from "./archetypes";
 import { ASSUMPTIONS, ASSUMPTION_MAP, COUNTRY_MAP, round1, type Proposal, type Review } from "./assumptions";
-import { autofill, blockers, evaluateChecks, inp } from "./step-rules";
+import { autofill, blockers, composeRejectNote, evaluateChecks, inp } from "./step-rules";
 
 export type GovSettings = {
   /** Q1: who sets the time window for Countries. */
@@ -319,7 +319,10 @@ export function act(state: GovState, forecastId: string, input: ActInput): GovSt
   const action = step.actions.find((a) => a.id === input.actionId);
   if (!action) return state;
   if (input.autofill) autofill(c, step.id, action.id);
-  const note = input.note?.trim() || inp<string>(c, step.id, "note", "").trim() || undefined;
+  let note = input.note?.trim() || inp<string>(c, step.id, "note", "").trim() || undefined;
+  if (!note && step.id === "A8" && action.id === "reject") note = composeRejectNote(c) || undefined;
+  // Keep the rationale with the step's inputs so the requirement checks see it however the action was submitted.
+  if (note) c.inputs[step.id] = { ...(c.inputs[step.id] ?? {}), note };
   if (action.note?.required && !note) return state;
   if (blockers(c, step.id, action.id)) return state;
 
@@ -356,7 +359,7 @@ export function act(state: GovState, forecastId: string, input: ActInput): GovSt
 }
 
 /** A10 / A11: the Global ⇄ Region handshake. Both confirmations plus a rationale are recorded. */
-export function confirmHandshake(state: GovState, forecastId: string, input: { actor: ActorId; side: "global" | "region"; note: string; day?: number }): GovState {
+export function confirmHandshake(state: GovState, forecastId: string, input: { actor: ActorId; side: "global" | "region"; note: string; day?: number; ack?: boolean }): GovState {
   const s = cloneState(state);
   const c = s.cases[forecastId];
   if (!c || c.stepId !== "A10") return state;
@@ -364,6 +367,8 @@ export function confirmHandshake(state: GovState, forecastId: string, input: { a
   const roles = rolesFor(input.actor, c.lifecycle);
   const role: RoleId = input.side === "global" ? "forecast-owner" : "aor";
   if (!roles.includes(role) || !input.note.trim() || c.handshake[input.side]) return state;
+  // A version prepared while AI services were degraded needs Global to acknowledge it.
+  if (c.ai === "degraded" && input.side === "global" && !input.ack && !inp<boolean>(c, "A10", "ackDegraded", false)) return state;
   c.handshake[input.side] = true;
   c.handshake.notes.push(`${input.side === "global" ? "Global" : "Region"}: ${input.note.trim()}`);
   log(s, c, {

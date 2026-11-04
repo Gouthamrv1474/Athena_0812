@@ -210,7 +210,7 @@ export function RegionDashboard() {
                 <TableHead>Proposed Local Change &amp; Driver</TableHead>
                 <TableHead>Net Impact</TableHead>
                 <TableHead>Documented Rationale</TableHead>
-                <TableHead>Threshold Status</TableHead>
+                <TableHead>Illustrative threshold check</TableHead>
                 <TableHead className="pr-6 text-right">Regional Decision</TableHead>
               </TableRow>
             </TableHeader>
@@ -255,11 +255,11 @@ export function RegionDashboard() {
                     <TableCell>
                       {sub.withinThreshold ? (
                         <span className="inline-flex items-center gap-1 rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 border border-emerald-200">
-                          <Check className="size-3" /> Within 5% Rule
+                          <Check className="size-3" /> Within illustrative 5% check
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 rounded bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800 border border-amber-200">
-                          <AlertTriangle className="size-3" /> Exceeds 5% (Escalation)
+                          <AlertTriangle className="size-3" /> Exceeds illustrative 5% check
                         </span>
                       )}
                     </TableCell>

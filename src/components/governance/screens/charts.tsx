@@ -71,14 +71,14 @@ export function ScenarioLines({ base, picked }: { base: number; picked: string[]
 
 /** Base / low / high net sales by year as a table. */
 export function YearTable({ base }: { base: number }) {
-  const rows = [{ label: "High", m: 1.18 }, { label: "Base", m: 1 }, { label: "Low", m: 0.82 }];
+  const rows = [{ label: "P90", m: 1.18 }, { label: "P50", m: 1 }, { label: "P10", m: 0.82 }];
   return (
     <div className="overflow-x-auto rounded-lg border">
       <table className="w-full text-xs">
         <thead className="border-b bg-muted/40"><tr><th className="px-2.5 py-2 text-left font-semibold text-muted-foreground">Net sales (USD m)</th>{YEARS.map((y) => <th key={y} className="px-2.5 py-2 text-right font-semibold text-muted-foreground">{y}</th>)}</tr></thead>
         <tbody className="divide-y">
           {rows.map((r) => (
-            <tr key={r.label} className={r.label === "Base" ? "bg-navy-50/50 font-semibold" : undefined}>
+            <tr key={r.label} className={r.label === "P50" ? "bg-navy-50/50 font-semibold" : undefined}>
               <td className="px-2.5 py-1.5">{r.label}</td>
               {RAMP.map((ramp, i) => <td key={i} className="px-2.5 py-1.5 text-right tabular-nums">{(base * r.m * ramp).toFixed(0)}</td>)}
             </tr>

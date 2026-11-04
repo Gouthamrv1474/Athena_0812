@@ -98,7 +98,7 @@ export function GovernanceDashboard() {
         <StatTile
           icon={Scale}
           accent="emerald"
-          label="Thresholds Enforced"
+          label="Thresholds (illustrative)"
           value="4 Active"
           note="15-day / 5% / Key Country rules"
         />
@@ -214,7 +214,7 @@ export function GovernanceDashboard() {
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
             <CardTitle className="text-base text-navy-900">
-              Athena Governance Threshold Framework
+              Threshold framework (memo draft, values TBD)
             </CardTitle>
             <Scale className="size-4 text-purple-800" />
           </div>

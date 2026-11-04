@@ -135,6 +135,10 @@
   html {
     @apply font-sans;
   }
+  /* Sandoz typography: en dash instead of bullet points. */
+  ul.list-disc {
+    list-style-type: "\2013\00a0";
+  }
   .tabular {
     font-variant-numeric: tabular-nums;
   }

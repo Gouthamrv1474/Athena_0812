@@ -210,8 +210,8 @@ export const INITIAL_BEATS: Beat[] = [
   {
     id: "i4", step: "I4", actor: "fc-coe",
     title: "The CoE generates the forecast",
-    story: "The CoE generates the low, base and high ranges from the assumptions and runs technical QA before the Owner sees anything.",
-    lookAt: "The range chart and year table appear once the forecast is generated.",
+    story: "The CoE generates the forecast (P50 with P10 to P90 ranges) from the assumptions and runs technical QA before the Owner sees anything.",
+    lookAt: "The fan chart and P10 / P50 / P90 year table appear once the forecast is generated.",
     handoff: "Hands off to the Forecast Owner.",
     perform: { kind: "act", actionId: "next" },
     done: (c) => c.stepId === "I5",

@@ -28,7 +28,17 @@ import { seedState, walkthroughStart } from "@/lib/governance/seed";
 import type { ArchetypeId } from "@/lib/governance/archetypes";
 import type { ActorId } from "@/lib/governance/flow";
 
-const STORAGE_KEY = "athena-governance-v1";
+// Bump the version whenever the saved state's shape changes; older saves are then ignored instead of breaking screens.
+const STORAGE_KEY = "athena-governance-v3";
+const OLD_KEYS = ["athena-governance-v1", "athena-governance-v2"];
+
+/** Cheap shape check so a corrupt or outdated save falls back to the seed. */
+function looksValid(x: unknown): x is GovState {
+  if (!x || typeof x !== "object") return false;
+  const s = x as GovState;
+  if (!s.settings || typeof s.day !== "number" || !s.cases || !Array.isArray(s.caseLog)) return false;
+  return Object.values(s.cases).every((c) => c && c.inputs && c.assumptions && Array.isArray(c.versions) && Array.isArray(c.audit) && c.holders && c.handshake);
+}
 const ACTOR_KEY = "athena-governance-actor";
 
 /** Set when a submission moved a case to a different step, so the UI can show a handoff before the next screen. */
@@ -54,7 +64,7 @@ type Store = {
   runChecks: (forecastId: string, step: "B5" | "A9") => void;
   fill: (forecastId: string, actionId?: string) => void;
   fillAs: (actor: ActorId, forecastId: string, actionId?: string) => void;
-  confirmAs: (actor: ActorId, forecastId: string, side: "global" | "region", note: string) => void;
+  confirmAs: (actor: ActorId, forecastId: string, side: "global" | "region", note: string, ack?: boolean) => void;
   startWalkthrough: (forecastId: string, mode?: "full" | "after") => void;
   resolve: (forecastId: string, note: string) => void;
   challenge: (forecastId: string, note: string) => void;
@@ -87,7 +97,12 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
   React.useEffect(() => {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) setState(JSON.parse(raw) as GovState);
+      OLD_KEYS.forEach((k) => window.localStorage.removeItem(k));
+      if (raw) {
+        const parsed: unknown = JSON.parse(raw);
+        if (looksValid(parsed)) setState(parsed);
+        else window.localStorage.removeItem(STORAGE_KEY);
+      }
       const a = window.localStorage.getItem(ACTOR_KEY) as ActorId | null;
       if (a && VALID_ACTORS.includes(a)) setActorState(a);
     } catch {
@@ -155,7 +170,7 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
       runChecks: (id, step) => setState((s) => engineRunChecks(s, id, { actor, step })),
       fill: (id, actionId) => setState((s) => fillStep(s, id, { actor, actionId })),
       fillAs: (who, id, actionId) => setState((s) => fillStep(s, id, { actor: who, actionId })),
-      confirmAs: (who, id, side, note) => commit(id, who, (s) => confirmHandshake(s, id, { actor: who, side, note })),
+      confirmAs: (who, id, side, note, ack) => commit(id, who, (s) => confirmHandshake(s, id, { actor: who, side, note, ack })),
       startWalkthrough: (id, mode) => {
         setHandoff(null);
         setState((s) => walkthroughStart(s, id, mode));

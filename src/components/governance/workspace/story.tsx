@@ -135,7 +135,7 @@ function StoryBar({ beats, index, onNext }: { beats: Beat[]; index: number; onNe
               {!ready && <p className="text-[11px] text-navy-300">Fill in the screen (or let me), then submit.</p>}
             </>
           )}
-          {!done && p?.kind === "confirm" && <Button onClick={() => confirmAs(beat.actor, F, p.side, p.note)}>Confirm as {ACTOR_NAMES[beat.actor].split(" ")[0]}</Button>}
+          {!done && p?.kind === "confirm" && <Button onClick={() => confirmAs(beat.actor, F, p.side, p.note, c.ai === "degraded")}>Confirm as {ACTOR_NAMES[beat.actor].split(" ")[0]}</Button>}
           {!done && p?.kind === "advance" && <Button onClick={() => advance(p.days)}><FastForward /> Fast-forward {p.days} days</Button>}
           {!done && p?.kind === "start" && <Button onClick={() => startCycle(F)}>Raise the request as {ACTOR_NAMES[beat.actor].split(" ")[0]}</Button>}
           {!done && p?.kind === "l3" && <Button onClick={() => markL3(F)}>Mark L-3 reached</Button>}

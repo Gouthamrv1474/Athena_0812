@@ -248,7 +248,9 @@ export function HandshakeScreen({ c }: P) {
   const projected = projectedNetSales(c);
   const hs = c.handshake;
   const q5 = t.state.settings.q5;
-  const canGlobal = roles.includes("forecast-owner") && !hs.global;
+  const degraded = c.ai === "degraded";
+  const acked = t.val("ackDegraded", false);
+  const canGlobal = roles.includes("forecast-owner") && !hs.global && (!degraded || acked);
   const canRegion = roles.includes("aor") && !hs.region;
 
   return (
@@ -264,6 +266,12 @@ export function HandshakeScreen({ c }: P) {
           <ChangesTable c={c} showStatus />
         </div>
       </div>
+      {degraded && !hs.global && (
+        <label className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          <input type="checkbox" className="mt-1" disabled={!t.canEdit || !roles.includes("forecast-owner")} checked={acked} onChange={(e) => t.set("ackDegraded", e.target.checked)} />
+          Global acknowledges this version was prepared while AI services were degraded.
+        </label>
+      )}
       <div className="grid gap-4 md:grid-cols-2">
         <HsCard title="Global confirms" holder={c.holders["forecast-owner"].join(", ")} role="Forecast Owner" done={hs.global} enabled={canGlobal} note={gNote} setNote={setGNote} onConfirm={() => { t.confirm(c.forecastId, "global", gNote); setGNote(""); }} />
         <HsCard title="Region confirms" holder={c.holders.aor.join(", ")} role="Assumption Owner & Reviewer" done={hs.region} enabled={canRegion} note={rNote} setNote={setRNote} onConfirm={() => { t.confirm(c.forecastId, "region", rNote); setRNote(""); }} />

@@ -59,6 +59,15 @@ export function evaluateChecks(c: GovCase, kind: "model" | "consolidation"): Rec
 
 const allPass = (r: Record<string, CheckResult> | undefined, ids: string[]) => !!r && ids.every((id) => r[id]?.pass);
 
+/** Rationale for sending a Region review back, built from the comments left on rejected assumptions. */
+export function composeRejectNote(c: GovCase): string {
+  return Object.values(c.review)
+    .flatMap((m) => Object.entries(m))
+    .filter(([, r]) => r.status === "rejected" && r.comment)
+    .map(([id, r]) => `${ASSUMPTION_MAP[id].label}: ${r.comment}`)
+    .join("; ");
+}
+
 export type Req = { label: string; ok: boolean; hint: string };
 
 /** The conditions an action needs, each with a plain-language hint. Drives both the checklist and the disabled state. */

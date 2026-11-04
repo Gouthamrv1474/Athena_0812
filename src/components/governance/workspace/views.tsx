@@ -264,7 +264,7 @@ export function AudienceView({ c }: { c: GovCase }) {
             ))}
           </div>
           <Card>
-            <CardHeader className="pb-2"><CardTitle>Net sales outlook</CardTitle><CardDescription>Low / base / high range of the published version, USD m.</CardDescription></CardHeader>
+            <CardHeader className="pb-2"><CardTitle>Net sales outlook</CardTitle><CardDescription>Fan chart of the published version: P50 with P25–P75 and P10–P90 bands, USD m.</CardDescription></CardHeader>
             <CardContent><RangeChart base={c.netSales} /></CardContent>
           </Card>
           <Card>

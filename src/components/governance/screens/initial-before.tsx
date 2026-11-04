@@ -96,7 +96,7 @@ export function GenerateScreen({ c }: P) {
         <div className="space-y-2">
           <div className="flex items-center justify-between"><SectionLabel>Forecast range, net sales (USD m)</SectionLabel>
             <Button size="sm" disabled={!t.canEdit} onClick={() => t.set("generated", true)}>{generated ? "Regenerate" : "Generate forecast"}</Button></div>
-          {generated ? <div className="space-y-3"><div className="rounded-lg border p-3"><RangeChart base={c.netSales} /></div><YearTable base={c.netSales} /></div> : <div className="flex h-40 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">Generate the forecast to see the low / base / high range.</div>}
+          {generated ? <div className="space-y-3"><div className="rounded-lg border p-3"><RangeChart base={c.netSales} /></div><YearTable base={c.netSales} /></div> : <div className="flex h-40 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">Generate the forecast to see the P10 / P50 / P90 fan chart.</div>}
         </div>
         <div className="space-y-2">
           <SectionLabel>Technical QA</SectionLabel>

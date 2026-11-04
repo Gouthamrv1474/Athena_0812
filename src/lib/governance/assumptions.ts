@@ -93,7 +93,7 @@ export const TRIGGERS = ["Yearly regular update", "Business development event", 
 export const QA_CHECKS: Record<"model" | "consolidation", { id: string; label: string }[]> = {
   model: [
     { id: "volume", label: "Volume build reconciles to the market model" },
-    { id: "ranges", label: "Scenario ranges are ordered (low < base < high)" },
+    { id: "ranges", label: "Probability ranges are ordered (P10 < P50 < P90)" },
     { id: "gtn", label: "Gross-to-net waterfall ties to the price inputs" },
     { id: "launch", label: "Launch timing is consistent with the plan" },
   ],

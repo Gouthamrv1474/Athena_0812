@@ -8,8 +8,7 @@ import { inputClass } from "@/components/forecast/section";
 import { useGovernance } from "../governance-store";
 import { ACTIVE_ACTORS, ACTOR_LABELS, ACTOR_NAMES, canAct, stepOf, waitingOn, type GovCase } from "@/lib/governance/engine";
 import { ROLES, STEP_MAP } from "@/lib/governance/flow";
-import { ASSUMPTION_MAP } from "@/lib/governance/assumptions";
-import { blockers, inp } from "@/lib/governance/step-rules";
+import { blockers, composeRejectNote, inp } from "@/lib/governance/step-rules";
 import { cn } from "@/lib/utils";
 
 const EditCtx = React.createContext(true);
@@ -122,9 +121,7 @@ export function ActionBar({ c, stepId }: { c: GovCase; stepId: string }) {
   const step = STEP_MAP[stepId];
   const typed = t.val<string>("note", "").trim();
   // Sending a review back: if no rationale was typed, use the comments left on the rejected assumptions.
-  const composed = stepId === "A8"
-    ? Object.values(c.review).flatMap((m) => Object.entries(m)).filter(([, r]) => r.status === "rejected" && r.comment).map(([id, r]) => `${ASSUMPTION_MAP[id].label}: ${r.comment}`).join("; ")
-    : "";
+  const composed = stepId === "A8" ? composeRejectNote(c) : "";
   const note = typed || composed;
   const blocked = (id: string) => {
     const a = step.actions.find((x) => x.id === id)!;

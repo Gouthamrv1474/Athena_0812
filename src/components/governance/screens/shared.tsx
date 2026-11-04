@@ -340,25 +340,28 @@ export function ChecksPanel({ c, stepId }: { c: GovCase; stepId: "B5" | "A9" }) 
 
 // ---------- Scenarios (I4 preview, I5 / B6 pick) ----------
 
+/** Fan chart: P50 line with P25–P75 and P10–P90 probability bands (illustrative multipliers, not a model). */
 export function RangeChart({ base, className }: { base: number; className?: string }) {
   const ramp = [0.12, 0.3, 0.52, 0.74, 0.9, 1];
-  const w = 420, h = 160, pad = 22, padR = 84;
+  const w = 420, h = 170, pad = 22, padR = 84;
   const max = base * 1.25;
   const x = (i: number) => pad + (i * (w - pad - padR)) / (YEARS.length - 1);
   const y = (v: number) => h - pad - (v / max) * (h - pad * 2);
   const series = (m: number) => ramp.map((r, i) => `${x(i)},${y(base * m * r)}`);
-  const low = series(0.82), mid = series(1), high = series(1.18);
+  const band = (lo: number, hi: number) => [...series(hi), ...series(lo).reverse()].join(" ");
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className={cn("w-full", className)} role="img" aria-label="Net sales range by year, low, base and high">
-      <polygon points={[...high, ...[...low].reverse()].join(" ")} fill="#dba13826" />
-      <polyline points={high.join(" ")} fill="none" stroke="#dba138" strokeWidth="1.5" strokeDasharray="4 3" />
-      <polyline points={low.join(" ")} fill="none" stroke="#dba138" strokeWidth="1.5" strokeDasharray="4 3" />
-      <polyline points={mid.join(" ")} fill="none" stroke="#084ab5" strokeWidth="2.5" />
-      {YEARS.map((yr, i) => <text key={yr} x={x(i)} y={h - 6} textAnchor="middle" fontSize="12" fill="#64748b">{yr}</text>)}
-      <text x={x(5) + 6} y={y(base * 1.18)} fontSize="12" dominantBaseline="middle" fill="#8f6212">High ${Math.round(base * 1.18)}M</text>
-      <text x={x(5) + 6} y={y(base)} fontSize="12" fontWeight="600" dominantBaseline="middle" fill="#084ab5">Base ${Math.round(base)}M</text>
-      <text x={x(5) + 6} y={y(base * 0.82)} fontSize="12" dominantBaseline="middle" fill="#8f6212">Low ${Math.round(base * 0.82)}M</text>
-    </svg>
+    <div className={className}>
+      <svg viewBox={`0 0 ${w} ${h}`} className="w-full" role="img" aria-label="Fan chart of net sales by year: P50 with P25 to P75 and P10 to P90 bands">
+        <polygon points={band(0.82, 1.18)} fill="#084ab51f" />
+        <polygon points={band(0.91, 1.09)} fill="#084ab52e" />
+        <polyline points={series(1).join(" ")} fill="none" stroke="#084ab5" strokeWidth="2.5" />
+        {YEARS.map((yr, i) => <text key={yr} x={x(i)} y={h - 6} textAnchor="middle" fontSize="12" fill="#5f6169">{yr}</text>)}
+        <text x={x(5) + 6} y={y(base * 1.18)} fontSize="12" dominantBaseline="middle" fill="#00307a">P90 ${Math.round(base * 1.18)}M</text>
+        <text x={x(5) + 6} y={y(base)} fontSize="12" fontWeight="600" dominantBaseline="middle" fill="#084ab5">P50 ${Math.round(base)}M</text>
+        <text x={x(5) + 6} y={y(base * 0.82)} fontSize="12" dominantBaseline="middle" fill="#00307a">P10 ${Math.round(base * 0.82)}M</text>
+      </svg>
+      <p className="mt-1 text-[11px] text-muted-foreground">Darker band P25–P75, lighter band P10–P90. Illustrative ranges.</p>
+    </div>
   );
 }
 
