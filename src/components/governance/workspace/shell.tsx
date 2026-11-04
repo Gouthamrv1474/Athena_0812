@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { LogOut, Map as MapIcon, RotateCcw, X } from "lucide-react";
+import { ListChecks, LogOut, Map as MapIcon, RotateCcw, X } from "lucide-react";
 import { SandozLockup } from "@/components/layout/brand-mark";
 import { Button } from "@/components/ui/button";
 import { useGovernance } from "../governance-store";
@@ -19,6 +19,7 @@ export function WorkspaceShell({ c, rail, queue, children, title }: { c: GovCase
   const { reset, setActor, actor, setAiMode } = useGovernance();
   const f = getForecast(c.forecastId);
   const [map, setMap] = React.useState(false);
+  const [steps, setSteps] = React.useState(false);
   const [mapPhase, setMapPhase] = React.useState<PhaseId>(c.phase);
   const done = doneSteps(c);
 
@@ -56,7 +57,7 @@ export function WorkspaceShell({ c, rail, queue, children, title }: { c: GovCase
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 shrink-0 items-center gap-3 border-b bg-card px-4 lg:px-6">
-          <Link href="/governance" className="text-xs text-muted-foreground hover:text-navy-600 lg:hidden">← Work list</Link>
+          <button type="button" onClick={() => setSteps(true)} className="flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium text-navy-800 lg:hidden"><ListChecks className="size-4" /> Steps</button>
           <p className="min-w-0 flex-1 truncate text-sm font-semibold text-navy-900">{title ?? f?.product}</p>
           <Button variant="outline" size="sm" onClick={() => setMap(true)}><MapIcon /> Flow map</Button>
           <div className="hidden items-center gap-1 rounded-lg border bg-card p-1 text-xs lg:flex" role="group" aria-label="AI services (demo control)">
@@ -71,6 +72,26 @@ export function WorkspaceShell({ c, rail, queue, children, title }: { c: GovCase
         </header>
         <div className="flex-1 overflow-y-auto">{children}</div>
       </div>
+
+      {steps && (
+        <div className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-label="Workflow steps">
+          <div className="flex w-80 max-w-[85vw] flex-col bg-sidebar text-sidebar-foreground shadow-2xl">
+            <div className="flex items-center justify-between border-b border-sidebar-border px-4 py-3">
+              <SandozLockup subtitle="Governance workspace" />
+              <button type="button" onClick={() => setSteps(false)} aria-label="Close steps" className="rounded p-1 hover:bg-white/10"><X className="size-4" /></button>
+            </div>
+            <div className="flex-1 space-y-5 overflow-y-auto px-3 py-4" onClick={() => setSteps(false)}>
+              {rail}
+              {queue}
+            </div>
+            <div className="space-y-1 border-t border-sidebar-border px-3 py-3 text-xs">
+              <Link href="/governance" className="block rounded-md px-2 py-1.5 text-navy-100 hover:bg-white/8">Exit to work list</Link>
+              <Link href="/" className="block rounded-md px-2 py-1.5 text-navy-100 hover:bg-white/8">Back to Athena dashboard</Link>
+            </div>
+          </div>
+          <button type="button" aria-label="Close steps" className="flex-1 bg-black/50" onClick={() => setSteps(false)} />
+        </div>
+      )}
 
       {map && (
         <div className="fixed inset-0 z-50 flex flex-col bg-black/50 p-4 lg:p-10" role="dialog" aria-label="Flow map">

@@ -1,4 +1,4 @@
-# Governance flow: design notes and decision log
+﻿# Governance flow: design notes and decision log
 
 Branch: `athena-governance-flow`. Source materials: `Sandoz_Athena_Governance_Flow_v5.xlsx` (sheet "Skeletal Flow" is drawn shapes; `Governance Flow.pdf` is its rendering).
 
@@ -23,7 +23,7 @@ To change the flow, edit `flow.ts`. The diagram, the engine and the task queues 
 
 - **Persona = who you are; platform role = the hat you hold on a forecast.** `rolesFor(actor, lifecycle)` maps personas to roles. Example: the Forecast Owner persona also holds Assumption Owner & Reviewer before L-3; Region holds it after L-3 (step A0).
 - **Country persona is split into Editor Lead and Co-lead** in the "Acting as" selector so Q8 can be shown.
-- **Cycle model.** Each forecast has a lifecycle (Initial → Before L-3 → After L-3) and runs update cycles. A cycle ends at idle; "Request forecast update" starts B1 or A1. "Mark L-3 reached" (A0) is done between cycles.
+- **Cycle model.** Each forecast has a lifecycle (Initial â†’ Before L-3 â†’ After L-3) and runs update cycles. A cycle ends at idle; "Request forecast update" starts B1 or A1. "Mark L-3 reached" (A0) is done between cycles.
 - **Versions.** SANITY steps (I7, B8, A12) run automatically and bump the version. Confirm-as-is (B3, A2) ends the cycle without a new version. Only the version goes to SANITY (Q7).
 - **Deadlines.** A4 sets the due date. A demo clock (+1 / +3 days) fires D-3/D-2/D-1 reminders and the D+1 escalation, with the audit-log fields from the SME detail flow.
 - **Handshake.** A10/A11 are two buttons, each needs a rationale. Both confirmations move the case to A12. Alignment itself stays offline.
@@ -74,7 +74,7 @@ The app follows the Sandoz colour and typography guidelines (the two guideline i
 - `AiSummary` (`screens/shared.tsx`) shows an AI-generated summary with confidence, sources and a human accept step. It is template-generated, not a model.
 - The "AI services" Normal / Degraded toggle in the workspace header sets `ai` on every case (`setAiMode` in `engine.ts`), shows a banner, marks summaries stale, logs the incident and requires Forecast Owner acknowledgement at I6 / B7 before a degraded-mode version is approved.
 - Degraded-mode acknowledgement applies at the Owner decisions (I6 / B7) and at Global's confirmation in the handshake (A10).
-- Probabilistic outputs are shown as a fan chart (P50 with P25–P75 and P10–P90 bands) and a P10 / P50 / P90 table. The multipliers are illustrative, not a model.
+- Probabilistic outputs are shown as a fan chart (P50 with P25â€“P75 and P10â€“P90 bands) and a P10 / P50 / P90 table. The multipliers are illustrative, not a model.
 
 ## Housekeeping
 
@@ -86,4 +86,4 @@ The app follows the Sandoz colour and typography guidelines (the two guideline i
 
 - `npm run test:governance` runs 28 engine tests: permissions at every step, validation, reject loops, confirm-as-is, L-3 handover, Global challenge, open-query toggles (Q1, Q5, Q8), deadlines and escalation, the shared file and version maths, QA checks, the case log, AI degraded mode, both walkthrough modes, and immutability / JSON round-tripping.
 - Browser end-to-end checks (login, every route, persona pages, resets, case log, clock, handshake, mobile width, corrupt saved state, the demo tour) were run against a production build using puppeteer-core; those scripts are not in the repo.
-- Known limits: on a phone-width screen the workspace hides the step rail; the Governance Board persona is intentionally disabled.
+- Known limits: on a phone-width screen the step rail opens from a Steps button; the Governance Board persona is intentionally disabled.
