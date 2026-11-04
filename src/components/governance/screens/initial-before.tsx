@@ -8,7 +8,7 @@ import { GAP_ITEMS, GAP_STATUSES, METHODS, PEOPLE, SCENARIOS, fmtImpact, fmtValu
 import { formatDay, type GovCase } from "@/lib/governance/engine";
 import { projectedNetSales, scenarioNetSales } from "@/lib/governance/step-rules";
 import { getForecast } from "@/lib/forecast-data";
-import { BaselineTable, BridgeChart, GlobalEditTable, ChecksPanel, RangeChart, ScenarioPicker } from "./shared";
+import { AiSummary, BaselineTable, BridgeChart, GlobalEditTable, ChecksPanel, RangeChart, ScenarioPicker } from "./shared";
 import { ScenarioLines, YearTable } from "./charts";
 import { ChipSelect, Facts, Field, Pill, ScreenFrame, SectionLabel, SelectInput, TextArea, TextInput, useTask } from "./kit";
 import { cn } from "@/lib/utils";
@@ -124,6 +124,7 @@ export function OwnerReviewScreen({ c, stepId }: P & { stepId: "I5" | "B6" }) {
   return (
     <ScreenFrame c={c} stepId={stepId} title="Owner review" intro={stepId === "B6" ? "Review what the CoE changed, check the re-run scenarios, and pick the three to carry forward. Region input is optional and case by case." : "Review the generated forecast for strategic fit and pick the three scenarios to carry forward."}>
       <Facts items={[{ label: stepId === "B6" ? `Proposed V${c.version + 1}` : "Draft V1", value: `$${base.toFixed(1)}M` }, { label: stepId === "B6" ? `Current V${c.version}` : "Method", value: stepId === "B6" ? `$${c.netSales.toFixed(1)}M` : String(c.inputs.I3?.method ?? "—") }, { label: "Changes", value: stepId === "B6" ? draft.length : "—" }, { label: "Strategic fit", value: t.val("fit", "—") }]} />
+      {stepId === "B6" && <AiSummary c={c} stepId="B6" />}
       {stepId === "B6" && draft.length > 0 && (
         <div className="space-y-2"><SectionLabel>Changes from the CoE</SectionLabel>
           <ul className="divide-y rounded-lg border text-sm">{draft.map(([id, d]) => { const a = ASSUMPTION_MAP[id]; const imp = impactOf(a, c.assumptions[id], d.value); return <li key={id} className="flex flex-wrap items-center gap-2 px-3 py-2"><span className="flex-1">{a.label}: {fmtValue(a, c.assumptions[id])} → <b>{fmtValue(a, d.value)}</b><span className="block text-xs text-muted-foreground">{d.note}</span></span><span className={cn("text-xs font-medium tabular-nums", imp < 0 ? "text-red-700" : "text-emerald-700")}>{fmtImpact(imp)}</span></li>; })}</ul></div>
@@ -155,12 +156,20 @@ export function OwnerReviewScreen({ c, stepId }: P & { stepId: "I5" | "B6" }) {
 // ---------- I6 / B7: owner decision ----------
 
 export function OwnerDecisionScreen({ c, stepId }: P & { stepId: "I6" | "B7" }) {
+  const t = useTask(c, stepId);
   const review = c.inputs[stepId === "I6" ? "I5" : "B6"] ?? {};
   const picked = (review.scenarios as string[] | undefined) ?? [];
   const base = stepId === "B7" ? projectedNetSales(c) : c.netSales;
   return (
     <ScreenFrame c={c} stepId={stepId} title="Owner decision" intro="Approve to mark this version final and push it to SANITY as the Source of Truth, or reject and send it back to the CoE with a reason." noteLabel="Decision rationale (required if you reject)">
       <Facts items={[{ label: stepId === "B7" ? `Proposed V${c.version + 1}` : "Version to push", value: `$${base.toFixed(1)}M` }, { label: "Strategic fit", value: String(review.fit ?? "—") }, { label: "Scenarios", value: picked.length }, { label: "Goes to", value: "SANITY (final only)" }]} />
+      {stepId === "B7" && <AiSummary c={c} stepId="B7" />}
+      {c.ai === "degraded" && (
+        <label className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          <input type="checkbox" className="mt-1" disabled={!t.canEdit} checked={t.val("ackDegraded", false)} onChange={(e) => t.set("ackDegraded", e.target.checked)} />
+          I acknowledge this version was prepared while AI services were degraded.
+        </label>
+      )}
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="space-y-2">
           <SectionLabel>Selected scenarios (2031 net sales)</SectionLabel>

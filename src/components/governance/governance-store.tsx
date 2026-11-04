@@ -9,6 +9,7 @@ import {
   closeCaseLog as engineCloseCaseLog,
   confirmHandshake,
   fillStep,
+  setAiMode as engineSetAiMode,
   runChecks as engineRunChecks,
   setDraft as engineSetDraft,
   setInput as engineSetInput,
@@ -54,12 +55,13 @@ type Store = {
   fill: (forecastId: string, actionId?: string) => void;
   fillAs: (actor: ActorId, forecastId: string, actionId?: string) => void;
   confirmAs: (actor: ActorId, forecastId: string, side: "global" | "region", note: string) => void;
-  startWalkthrough: (forecastId: string) => void;
+  startWalkthrough: (forecastId: string, mode?: "full" | "after") => void;
   resolve: (forecastId: string, note: string) => void;
   challenge: (forecastId: string, note: string) => void;
   startCycle: (forecastId: string) => void;
   markL3: (forecastId: string) => void;
   setArchetype: (forecastId: string, a: ArchetypeId) => void;
+  setAiMode: (mode: "normal" | "degraded") => void;
   setSetting: <K extends keyof GovSettings>(key: K, value: GovSettings[K]) => void;
   requestRegionInput: (forecastId: string, product: string, region: string, request: string) => void;
   closeCaseLog: (caseId: string, feedback: string, impact: string) => void;
@@ -154,9 +156,9 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
       fill: (id, actionId) => setState((s) => fillStep(s, id, { actor, actionId })),
       fillAs: (who, id, actionId) => setState((s) => fillStep(s, id, { actor: who, actionId })),
       confirmAs: (who, id, side, note) => commit(id, who, (s) => confirmHandshake(s, id, { actor: who, side, note })),
-      startWalkthrough: (id) => {
+      startWalkthrough: (id, mode) => {
         setHandoff(null);
-        setState((s) => walkthroughStart(s, id));
+        setState((s) => walkthroughStart(s, id, mode));
       },
       confirm: (id, side, note) => commit(id, actor, (s) => confirmHandshake(s, id, { actor, side, note })),
       resolve: (id, note) => commit(id, actor, (s) => resolveDeadlock(s, id, { actor, note })),
@@ -164,6 +166,7 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
       startCycle: (id) => setState((s) => engineStartCycle(s, id, { actor })),
       markL3: (id) => setState((s) => engineMarkL3(s, id, { actor })),
       setArchetype: (id, a) => setState((s) => engineSetArchetype(s, id, a)),
+      setAiMode: (mode) => setState((s) => engineSetAiMode(s, mode)),
       setSetting: (key, value) => setState((s) => engineSetSetting(s, key, value)),
       requestRegionInput: (id, product, region, request) =>
         setState((s) => engineRequestRegionInput(s, id, { actor, product, region, feedbackRequest: request })),

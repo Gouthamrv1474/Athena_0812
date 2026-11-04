@@ -122,7 +122,7 @@ export function AudienceDashboard() {
             </TableBody>
           </Table>
           <div className="flex items-center justify-between border-t border-border/60 px-6 py-3 text-[11px] text-muted-foreground">
-            <span>Source: SDZ-Ustekinumab — published v3.0, Nov 14 2026, signed off by Nalina Sen</span>
+            <span>Source: SDZ-Ustekinumab — published v3.0, 14 November 2026, signed off by Nalina Sen</span>
             <Link href="/persona/accountable" className="font-semibold text-navy-700 hover:underline">
               View accountable sign-off →
             </Link>
@@ -139,7 +139,7 @@ export function AudienceDashboard() {
             </span>
             <div>
               <CardTitle className="text-base text-navy-900">How Audience Access Works</CardTitle>
-              <CardDescription>Top-down provisioning only — confirmed in the Oct 21, 2026 progress review</CardDescription>
+              <CardDescription>Top-down provisioning only — confirmed in the 21 October 2026 progress review</CardDescription>
             </div>
           </div>
         </CardHeader>

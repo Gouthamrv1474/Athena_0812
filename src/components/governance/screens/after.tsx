@@ -8,7 +8,7 @@ import { ACTOR_LABELS, FIXED_WINDOW_DAYS, formatDay, type GovCase } from "@/lib/
 import { changedRows, projectedNetSales } from "@/lib/governance/step-rules";
 import { rolesFor } from "@/lib/governance/flow";
 import { cn } from "@/lib/utils";
-import { BaselineTable, BridgeChart, ChangesTable, ChecksPanel, CountryEditor, ReviewTable } from "./shared";
+import { AiSummary, BaselineTable, BridgeChart, ChangesTable, ChecksPanel, CountryEditor, ReviewTable } from "./shared";
 import { ChipSelect, Facts, Field, Pill, ScreenFrame, SectionLabel, SelectInput, TextArea, TextInput, useTask } from "./kit";
 import { inputClass } from "@/components/forecast/section";
 import { TRIGGERS } from "@/lib/governance/assumptions";
@@ -186,6 +186,7 @@ export function ReviewScreen({ c }: P) {
   const rejected = rows.filter((r) => c.review[r.country]?.[r.id]?.status === "rejected").length;
   return (
     <ScreenFrame c={c} stepId="A8" title="Review country assumptions" intro="As Assumption Owner & Reviewer, mark each assumption accepted or rejected with a reason. The decision is accept or reject: if anything is rejected, the whole push goes back to the Co-leads." noteLabel="Rationale for sending back (defaults to your comments on rejected assumptions)">
+      <AiSummary c={c} stepId="A8" />
       <Facts items={[{ label: "To review", value: rows.length }, { label: "Accepted", value: <Pill tone="ok">{accepted}</Pill> }, { label: "Rejected", value: rejected ? <Pill tone="bad">{rejected}</Pill> : 0 }, { label: "Pending", value: rows.length - accepted - rejected }]} />
       <ReviewTable c={c} />
       <BridgeChart c={c} title="If everything not rejected is accepted: effect on 2031 net sales (USD m)" />
@@ -201,6 +202,7 @@ export function ConsolidationScreen({ c }: P) {
   return (
     <ScreenFrame c={c} stepId="A9" title="Technical QA and consolidation" intro="The CoE validates the accepted inputs and consolidates the countries into one global view before Global and Region confirm.">
       <Facts items={[{ label: "Baseline (V" + c.version + ")", value: `$${c.netSales.toFixed(1)}M` }, { label: "Consolidated draft", value: `$${projected.toFixed(1)}M` }, { label: "Net change", value: fmtImpact(Math.round((projected - c.netSales) * 10) / 10) }, { label: "Changes", value: rows.length }]} />
+      <AiSummary c={c} stepId="A9" />
       <div className="grid gap-5 lg:grid-cols-2">
         <ChecksPanel c={c} stepId="A9" />
         <CountryRollup c={c} />
@@ -252,6 +254,7 @@ export function HandshakeScreen({ c }: P) {
   return (
     <ScreenFrame c={c} stepId="A10" title="Global ⇄ Region handshake" intro="Both sides confirm the consolidated outcome, each with a rationale. Athena records both; the alignment conversation itself happens offline for now." noFooter>
       <Facts items={[{ label: `Current (V${c.version})`, value: `$${c.netSales.toFixed(1)}M` }, { label: `Proposed (V${c.version + 1})`, value: `$${projected.toFixed(1)}M` }, { label: "Net change", value: fmtImpact(Math.round((projected - c.netSales) * 10) / 10) }, { label: "Changes in this cycle", value: changedRows(c).length }]} />
+      <AiSummary c={c} stepId="A10" />
       <BridgeChart c={c} title="From the current version to the proposed one (USD m)" />
       <ScenarioBeforeAfter c={c} projected={projected} />
       <div className="grid gap-5 lg:grid-cols-[1fr_1.7fr]">

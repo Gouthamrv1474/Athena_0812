@@ -1,4 +1,5 @@
-// Guided walkthrough: one After L-3 update cycle told as a cross-persona story. Each beat names who acts,
+// Guided walkthrough: a forecast told as a cross-persona story, either the full lifecycle (Initial, Before L-3,
+// After L-3) or just the After L-3 update cycle. Each beat names who acts,
 // what they do, and who they hand off to. "perform" is what the "Do it for me" button executes; the
 // beat is complete when the case reaches `after` (or the custom condition), whichever way it was done.
 
@@ -10,7 +11,11 @@ export const WALKTHROUGH_FORECAST = "sdz-liraglutide";
 export type Perform =
   | { kind: "act"; actionId: string; note?: string; days?: number; fill?: boolean }
   | { kind: "confirm"; side: "global" | "region"; note: string }
-  | { kind: "advance"; days: number };
+  | { kind: "advance"; days: number }
+  /** Raise an update request from idle (starts B1 or A1). */
+  | { kind: "start" }
+  /** A0: L-3 reached, the Assumption Owner & Reviewer role passes to Region. */
+  | { kind: "l3" };
 
 export type Beat = {
   id: string;
@@ -30,7 +35,7 @@ export type Beat = {
   query?: string;
 };
 
-export const BEATS: Beat[] = [
+export const AFTER_BEATS: Beat[] = [
   {
     id: "b1", step: "A1", actor: "stakeholders",
     title: "A launch slips, and someone raises an update request",
@@ -173,5 +178,142 @@ export const BEATS: Beat[] = [
   },
 ];
 
+
+
+export const INITIAL_BEATS: Beat[] = [
+  {
+    id: "i1", step: "I1", actor: "accountable",
+    title: "A new forecast is requested",
+    story: "Nalina Sen's CCO team asks for a global forecast for SDZ-Liraglutide: what it is for, where it will launch and why. Everything the CoE builds starts from this request.",
+    lookAt: "The create-forecast request: geographies in scope, target launch and the business rationale.",
+    handoff: "Hands off to the CCO to name the Owner and Co-owner.",
+    perform: { kind: "act", actionId: "next" },
+    done: (c) => c.stepId === "I2",
+  },
+  {
+    id: "i2", step: "I2", actor: "accountable",
+    title: "The Owner and Co-owner are named",
+    story: "The CCO names who is accountable (the Forecast Owner) and who builds and maintains the forecast (the CoE Co-owner, with a back-up). These are roles held by people, not job titles.",
+    lookAt: "Once submitted, the role holders on the right update.",
+    handoff: "Hands off to the CoE.",
+    perform: { kind: "act", actionId: "next" },
+    done: (c) => c.stepId === "I3",
+  },
+  {
+    id: "i3", step: "I3", actor: "fc-coe",
+    title: "The CoE checks the evidence before building",
+    story: "Dr. Gaurav Verma's team checks which data exists and what is missing, and chooses the method. Anything marked 'SME needed' will be taken to an SME, rather than asking SMEs for things that can be sourced.",
+    lookAt: "Status for each data item, and the method.",
+    perform: { kind: "act", actionId: "next" },
+    done: (c) => c.stepId === "I4",
+  },
+  {
+    id: "i4", step: "I4", actor: "fc-coe",
+    title: "The CoE generates the forecast",
+    story: "The CoE generates the low, base and high ranges from the assumptions and runs technical QA before the Owner sees anything.",
+    lookAt: "The range chart and year table appear once the forecast is generated.",
+    handoff: "Hands off to the Forecast Owner.",
+    perform: { kind: "act", actionId: "next" },
+    done: (c) => c.stepId === "I5",
+  },
+  {
+    id: "i5", step: "I5", actor: "accountable",
+    title: "The Owner reviews and picks three scenarios",
+    story: "Nalina checks strategic fit and selects the three scenarios to carry forward for planning.",
+    lookAt: "Scenario cards with 2031 net sales for each, and the scenario chart.",
+    perform: { kind: "act", actionId: "next" },
+    done: (c) => c.stepId === "I6",
+  },
+  {
+    id: "i6", step: "I6", actor: "accountable",
+    title: "The Owner approves: V1 goes to SANITY",
+    story: "Approving marks the version final. Only a final version is pushed to SANITY, where it becomes the Source of Truth. Drafts stay in Athena.",
+    lookAt: "The handoff shows the automatic push to SANITY.",
+    perform: { kind: "act", actionId: "approve" },
+    done: (c) => c.version >= 1 && c.stepId === null,
+  },
+];
+
+export const BEFORE_BEATS: Beat[] = [
+  {
+    id: "bs", step: "B1", actor: "stakeholders",
+    title: "A yearly update is triggered",
+    story: "Before L-3 the forecast is updated yearly or when an event happens. Thomas Richter (Business Development) raises a request because a licensing term changed. Nobody at Region or Country level is involved yet.",
+    perform: { kind: "start" },
+    done: (c) => c.stepId === "B1",
+  },
+  {
+    id: "bb1", step: "B1", actor: "stakeholders",
+    title: "The request says what changed",
+    story: "Thomas describes the trigger and the evidence. He can ask for an update but cannot change the forecast.",
+    handoff: "Hands off to the Forecast Owner.",
+    perform: { kind: "act", actionId: "next" },
+    done: (c) => c.stepId === "B2",
+  },
+  {
+    id: "bb2", step: "B2", actor: "accountable",
+    title: "The Owner decides: update or confirm as is",
+    story: "Nalina decides an update is needed. Had she said no, the forecast would be confirmed as is with the reason recorded and no new version.",
+    perform: { kind: "act", actionId: "yes" },
+    done: (c) => c.stepId === "B4",
+  },
+  {
+    id: "bb4", step: "B4", actor: "fc-coe",
+    title: "The CoE updates the forecast",
+    story: "The Co-owner changes the global assumptions that moved and gives a reason for each, seeing the effect on 2031 net sales as they go.",
+    lookAt: "Each change has a reason and an effect on net sales; the bridge chart shows the total.",
+    perform: { kind: "act", actionId: "next" },
+    done: (c) => c.stepId === "B5",
+  },
+  {
+    id: "bb5", step: "B5", actor: "fc-coe",
+    title: "Technical QA must pass",
+    story: "The CoE consolidates the update, re-runs scenarios and runs the model checks. Every check must pass before the Owner reviews.",
+    perform: { kind: "act", actionId: "next" },
+    done: (c) => c.stepId === "B6",
+  },
+  {
+    id: "bb6", step: "B6", actor: "accountable",
+    title: "The Owner reviews the change",
+    story: "Nalina sees what the CoE changed and what it does to the numbers, and picks the three scenarios again. She could ask Region for input here, case by case.",
+    perform: { kind: "act", actionId: "next" },
+    done: (c) => c.stepId === "B7",
+  },
+  {
+    id: "bb7", step: "B7", actor: "accountable",
+    title: "The Owner approves: V2 goes to SANITY",
+    story: "A new final version replaces V1 as the Source of Truth. There is no Global and Region handshake before L-3 (open query Q6).",
+    query: "Q6",
+    perform: { kind: "act", actionId: "approve" },
+    done: (c) => c.version >= 2 && c.stepId === null,
+  },
+];
+
+export const L3_BEATS: Beat[] = [
+  {
+    id: "l3", step: "A0", actor: "accountable",
+    title: "L-3 is reached: Region takes over as reviewer",
+    story: "At L-3, the first key country launch, the Assumption Owner & Reviewer role passes from Global holders to someone from Region. From here Countries and Region take part, and Global can still challenge at every stage.",
+    lookAt: "The role holders on the right: Assumption Owner & Reviewer changes to Marcus Lindner (Region).",
+    perform: { kind: "l3" },
+    done: (c) => c.lifecycle === "afterL3",
+  },
+  {
+    id: "as", step: "A1", actor: "stakeholders",
+    title: "A new request opens the Country cycle",
+    story: "The next update is After L-3, so it goes through Countries. Thomas raises the request that starts that cycle.",
+    perform: { kind: "start" },
+    done: (c) => c.stepId === "A1",
+  },
+];
+
+export type WalkMode = "full" | "after";
+
+export function beatsFor(mode: WalkMode): Beat[] {
+  return mode === "full" ? [...INITIAL_BEATS, ...BEFORE_BEATS, ...L3_BEATS, ...AFTER_BEATS] : AFTER_BEATS;
+}
+
 /** Distinct actors in order of first appearance, for the "cast" strip. */
-export const CAST: ActorId[] = [...new Set(BEATS.map((b) => b.actor))];
+export function castOf(beats: Beat[]): ActorId[] {
+  return [...new Set(beats.map((b) => b.actor))];
+}

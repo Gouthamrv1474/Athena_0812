@@ -96,6 +96,8 @@ export type GovCase = {
   /** 2031 net sales (USD m) of the Source of Truth version. */
   netSales: number;
   versions: VersionRecord[];
+  /** AI services status for this demo. Degraded means AI features are unavailable and a manual path is used. */
+  ai?: "normal" | "degraded";
 };
 
 export type CaseLogRow = {
@@ -528,6 +530,23 @@ export function fillStep(state: GovState, forecastId: string, input: { actor: Ac
   const c = s.cases[forecastId];
   if (!c || !c.stepId || !canAct(s, c, input.actor)) return state;
   autofill(c, c.stepId, input.actionId);
+  return s;
+}
+
+/** WS5 demo: AI services become unavailable (or recover). Logged on every case in progress. */
+export function setAiMode(state: GovState, mode: "normal" | "degraded"): GovState {
+  const s = cloneState(state);
+  for (const c of Object.values(s.cases)) {
+    c.ai = mode;
+    if (c.stepId) {
+      log(s, c, {
+        actor: actorStamp("system"),
+        action: mode === "degraded" ? "AI services degraded: AI suggestions and generated summaries unavailable" : "AI services restored",
+        note: mode === "degraded" ? "Manual steps continue. Versions prepared in this mode need Forecast Owner acknowledgement before they are pushed." : undefined,
+        kind: "system",
+      });
+    }
+  }
   return s;
 }
 

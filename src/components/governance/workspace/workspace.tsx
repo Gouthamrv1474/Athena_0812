@@ -13,6 +13,7 @@ import { TaskGuide } from "./guide";
 import { StepRail, QueueList } from "./rail";
 import { WorkspaceShell } from "./shell";
 import { AudienceView, ChallengeBox, ForecastStrip, HandoffCard, IdleView, RecordCard, StakeholderView, UpcomingCard } from "./views";
+import { TriangleAlert } from "lucide-react";
 import { getForecast } from "@/lib/forecast-data";
 import { canAct } from "@/lib/governance/engine";
 import { archetypeLabel } from "@/lib/governance/archetypes";
@@ -91,6 +92,12 @@ export function Workspace({ forecastId, story }: { forecastId: string; story?: S
     >
       <div className="mx-auto w-full max-w-[1600px] space-y-4 p-4 lg:p-6">
         {story?.bar}
+        {c.ai === "degraded" && actor !== "audience" && (
+          <div role="alert" className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            <TriangleAlert className="mt-0.5 size-5 shrink-0" />
+            <p><b>Degraded mode.</b> AI suggestions and generated summaries are unavailable; the last successful results are shown and marked stale. Manual steps continue to work. The Forecast Owner must acknowledge any version prepared in this mode before it is pushed to SANITY.</p>
+          </div>
+        )}
         <ForecastStrip c={c} audience={actor === "audience"} />
         {viewing && (
           <div className="flex items-center justify-between rounded-lg border border-dashed px-3 py-2 text-xs text-muted-foreground">

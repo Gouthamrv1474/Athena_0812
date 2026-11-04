@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import type { ForecastStatus } from "@/lib/forecast-data";
 import { StatusBadge } from "@/components/forecast/status-badge";
 import { StatTile } from "@/components/persona/stat-tile";
 import { cn } from "@/lib/utils";
@@ -145,7 +146,7 @@ export function AccountableDashboard() {
           accent="gold"
           label="Pending Scenario Sign-off"
           value={`${2 - Object.keys(signedOff).length} Projects`}
-          note="Due Nov 14 (Ustekinumab, Edaravone)"
+          note="Due 14 November 2026 (Ustekinumab, Edaravone)"
         />
         <StatTile
           icon={PieChart}
@@ -219,7 +220,7 @@ export function AccountableDashboard() {
                         <span className="rounded bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                           {p.stage}
                         </span>
-                        <StatusBadge status={p.status as any} />
+                        <StatusBadge status={p.status as ForecastStatus} />
                       </div>
                       <p className="text-xs text-muted-foreground">
                         Target Launch: <span className="font-semibold text-foreground">{p.launchTarget}</span> · Consolidated Variance:{" "}
@@ -381,7 +382,7 @@ export function AccountableDashboard() {
               </div>
             </div>
             <p className="text-[11px] text-muted-foreground italic">
-              "Global review should not become a second regional review process; focus strictly on major value drivers and strategic fit."
+              &quot;Global review should not become a second regional review process; focus strictly on major value drivers and strategic fit.&quot;
             </p>
           </CardContent>
         </Card>

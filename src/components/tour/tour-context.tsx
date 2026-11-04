@@ -40,6 +40,7 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
   const [stepIndex, setStepIndex] = React.useState(0);
   const hydrated = React.useRef(false);
 
+  /* eslint-disable react-hooks/set-state-in-effect -- one-off restore from sessionStorage after hydration */
   React.useEffect(() => {
     try {
       const raw = sessionStorage.getItem(STORAGE_KEY);
@@ -53,6 +54,7 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
     }
     hydrated.current = true;
   }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   React.useEffect(() => {
     if (!hydrated.current) return;

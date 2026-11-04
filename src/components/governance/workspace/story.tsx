@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useGovernance } from "../governance-store";
 import { Workspace } from "./workspace";
 import { initials } from "./actor-picker";
-import { BEATS, CAST, WALKTHROUGH_FORECAST as F } from "@/lib/governance/walkthrough";
+import { AFTER_BEATS, beatsFor, castOf, WALKTHROUGH_FORECAST as F, type Beat, type WalkMode } from "@/lib/governance/walkthrough";
 import { ACTOR_LABELS, ACTOR_NAMES, canAct } from "@/lib/governance/engine";
 import { ROLES, STEP_MAP, rolesFor, type ActorId } from "@/lib/governance/flow";
 import { blockers } from "@/lib/governance/step-rules";
@@ -23,7 +23,7 @@ const CAST_ROLE: Partial<Record<ActorId, string>> = {
   region: "Reviews each assumption and confirms for Region",
 };
 
-function Intro({ onStart }: { onStart: () => void }) {
+function Intro({ onStart }: { onStart: (mode: WalkMode) => void }) {
   const { setActor } = useGovernance();
   return (
     <div className="min-h-screen bg-navy-900 text-white">
@@ -31,11 +31,11 @@ function Intro({ onStart }: { onStart: () => void }) {
         <SandozLockup subtitle="Forecast governance" />
         <div className="space-y-3">
           <p className="text-xs font-semibold text-gold-300">Guided walkthrough</p>
-          <h1 className="text-4xl font-bold tracking-tight">One forecast update, six people</h1>
-          <p className="max-w-3xl text-lg text-navy-100">A launch slips. Follow the update to SDZ-Liraglutide from a stakeholder&apos;s request to a new Source-of-Truth version: each person gets their own screen, does their part, and hands off to the next.</p>
+          <h1 className="text-4xl font-bold tracking-tight">One forecast, six people</h1>
+          <p className="max-w-3xl text-lg text-navy-100">Follow SDZ-Liraglutide from its first request to a Country-led update. Each person gets their own screen, does their part, and hands off to the next.</p>
         </div>
         <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {CAST.map((a, i) => (
+          {castOf(beatsFor("full")).map((a, i) => (
             <li key={a} className="flex items-start gap-3 rounded-xl bg-white/8 p-3">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-gold-400 text-sm font-bold text-navy-900">{initials(ACTOR_NAMES[a])}</span>
               <div className="min-w-0 text-sm">
@@ -47,13 +47,13 @@ function Intro({ onStart }: { onStart: () => void }) {
           ))}
         </ol>
         <div className="rounded-xl bg-white/8 p-4">
-          <p className="text-sm font-semibold">Where this starts</p>
+          <p className="text-sm font-semibold">The three phases</p>
           <ol className="mt-3 grid gap-2 text-sm sm:grid-cols-3">
-            <li className="rounded-lg bg-white/10 p-3"><span className="text-gold-300">Done</span><br /><b>Initial</b><br /><span className="text-navy-200">V1 was created, approved and pushed to SANITY.</span></li>
-            <li className="rounded-lg bg-white/10 p-3"><span className="text-gold-300">Done</span><br /><b>Before L-3</b><br /><span className="text-navy-200">A yearly update produced V2, with no Country involvement.</span></li>
-            <li className="rounded-lg border-2 border-gold-400 p-3"><span className="text-gold-300">Starts here</span><br /><b>After L-3</b><br /><span className="text-navy-200">L-3 has passed, so Countries and Region now take part. This walkthrough covers this phase.</span></li>
+            <li className="rounded-lg bg-white/10 p-3"><span className="text-gold-300">Full walkthrough only</span><br /><b>Initial</b><br /><span className="text-navy-200">V1 is requested, built, approved and pushed to SANITY.</span></li>
+            <li className="rounded-lg bg-white/10 p-3"><span className="text-gold-300">Full walkthrough only</span><br /><b>Before L-3</b><br /><span className="text-navy-200">A yearly update produces V2, led centrally with no Country involvement.</span></li>
+            <li className="rounded-lg border-2 border-gold-400 p-3"><span className="text-gold-300">Both walkthroughs</span><br /><b>After L-3</b><br /><span className="text-navy-200">Countries and Region take part, ending in the Global and Region handshake.</span></li>
           </ol>
-          <p className="mt-3 text-xs text-navy-200">The earlier history is already in this forecast&apos;s audit trail. To work the earlier phases yourself, open{" "}
+          <p className="mt-3 text-xs text-navy-200">The After L-3 walkthrough starts with the first two phases already in the audit trail. To try them on your own, open{" "}
             <Link href="/governance/sdz-daptomycin" onClick={() => setActor("fc-coe")} className="underline">SDZ-Daptomycin (Initial, at I3)</Link> or{" "}
             <Link href="/governance/sdz-edaravone" onClick={() => setActor("accountable")} className="underline">SDZ-Edaravone (Before L-3, at B2)</Link>.</p>
         </div>
@@ -63,7 +63,8 @@ function Intro({ onStart }: { onStart: () => void }) {
           <li>Open queries appear where they matter.</li>
         </ul>
         <div className="flex flex-wrap items-center gap-3">
-          <Button onClick={onStart} className="h-11 bg-gold-400 px-6 text-base text-navy-900 hover:bg-gold-300"><Play /> Start the walkthrough</Button>
+          <Button onClick={() => onStart("full")} className="h-11 bg-gold-400 px-6 text-base text-navy-900 hover:bg-gold-300"><Play /> Start the full walkthrough · {beatsFor("full").length} steps</Button>
+          <Button onClick={() => onStart("after")} variant="secondary" className="h-11 px-5 text-base">Start at After L-3 · {AFTER_BEATS.length} steps</Button>
           <Link href="/governance" className="text-sm text-navy-200 underline">Back to the work list</Link>
         </div>
       </div>
@@ -84,7 +85,7 @@ function Finale({ onReplay }: { onReplay: () => void }) {
         <div className="grid gap-3 sm:grid-cols-3">
           {[{ l: "New Source of Truth", v: v ? `V${v.n}` : "—" }, { l: "2031 net sales", v: v ? `$${v.netSales.toFixed(1)}M` : "—" }, { l: "Change", v: v && prev ? `${v.delta > 0 ? "+" : ""}${v.delta.toFixed(1)}M` : "—" }].map((k) => <div key={k.l} className="rounded-lg border p-3"><p className="text-[10px] font-semibold text-muted-foreground">{k.l}</p><p className="mt-1 text-xl font-bold">{k.v}</p></div>)}
         </div>
-        <p className="text-sm text-muted-foreground">It passed through six people, one rejection, automated reminders and a two-way handshake, and every step is in the audit trail ({c.audit.length} entries). Only the final version reached SANITY.</p>
+        <p className="text-sm text-muted-foreground">It passed through six people, a rejection, automated reminders and a two-way handshake, and every step is in the audit trail ({c.audit.length} entries). Only final versions reached SANITY.</p>
         <div className="flex flex-wrap gap-2">
           <Link href={`/governance/${F}`} onClick={() => setActor("audience")} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground"><Eye className="size-4" /> See what the Audience sees</Link>
           <Link href={`/governance/${F}`} onClick={() => setActor("accountable")} className="inline-flex h-9 items-center gap-1.5 rounded-lg border px-4 text-sm font-medium">Open the forecast</Link>
@@ -97,9 +98,9 @@ function Finale({ onReplay }: { onReplay: () => void }) {
 }
 
 /** Sticky narration bar: who is acting, what is happening, and the buttons that move the story. */
-function StoryBar({ index, onNext }: { index: number; onNext: () => void }) {
-  const { state, actor, fillAs, actAs, confirmAs, advance, setActor } = useGovernance();
-  const beat = BEATS[index];
+function StoryBar({ beats, index, onNext }: { beats: Beat[]; index: number; onNext: () => void }) {
+  const { state, actor, fillAs, actAs, confirmAs, advance, setActor, startCycle, markL3 } = useGovernance();
+  const beat = beats[index];
   const c = state.cases[F];
   const done = !!beat.done?.(c);
   const p = beat.perform;
@@ -113,7 +114,7 @@ function StoryBar({ index, onNext }: { index: number; onNext: () => void }) {
       <div className="flex flex-wrap items-start gap-4">
         <div className="min-w-0 flex-1 space-y-1.5">
           <p className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-gold-300">
-            <Sparkles className="size-3.5" /> Walkthrough · {index + 1} of {BEATS.length}
+            <Sparkles className="size-3.5" /> Walkthrough · {index + 1} of {beats.length}
             {beat.step && <span className="rounded bg-white/15 px-1.5 py-0.5 text-white">{beat.step}</span>}
             {beat.query && <span className="rounded bg-yellow-300 px-1.5 py-0.5 text-yellow-950">{beat.query}</span>}
           </p>
@@ -136,11 +137,13 @@ function StoryBar({ index, onNext }: { index: number; onNext: () => void }) {
           )}
           {!done && p?.kind === "confirm" && <Button onClick={() => confirmAs(beat.actor, F, p.side, p.note)}>Confirm as {ACTOR_NAMES[beat.actor].split(" ")[0]}</Button>}
           {!done && p?.kind === "advance" && <Button onClick={() => advance(p.days)}><FastForward /> Fast-forward {p.days} days</Button>}
-          {done && <Button onClick={onNext} className="bg-gold-400 text-navy-900 hover:bg-gold-300">{index === BEATS.length - 1 ? "Finish" : "Continue"} <ArrowRight /></Button>}
+          {!done && p?.kind === "start" && <Button onClick={() => startCycle(F)}>Raise the request as {ACTOR_NAMES[beat.actor].split(" ")[0]}</Button>}
+          {!done && p?.kind === "l3" && <Button onClick={() => markL3(F)}>Mark L-3 reached</Button>}
+          {done && <Button onClick={onNext} className="bg-gold-400 text-navy-900 hover:bg-gold-300">{index === beats.length - 1 ? "Finish" : "Continue"} <ArrowRight /></Button>}
         </div>
       </div>
       <div className="mt-3 flex gap-1" aria-hidden>
-        {BEATS.map((b, i) => <span key={b.id} className={cn("h-1 flex-1 rounded-full", i < index ? "bg-gold-400" : i === index ? "bg-white" : "bg-white/20")} />)}
+        {beats.map((b, i) => <span key={b.id} className={cn("h-1 flex-1 rounded-full", i < index ? "bg-gold-400" : i === index ? "bg-white" : "bg-white/20")} />)}
       </div>
     </div>
   );
@@ -156,24 +159,27 @@ export function WalkthroughStage() {
 function WalkthroughStory() {
   const { startWalkthrough, setActor, clearHandoff } = useGovernance();
   const [index, setIndex] = React.useState(-1);
+  const [mode, setMode] = React.useState<WalkMode>("full");
+  const beats = beatsFor(mode);
 
-  const goTo = (i: number) => {
+  const goTo = (i: number, list: Beat[] = beats) => {
     clearHandoff();
     setIndex(i);
-    if (i >= 0 && i < BEATS.length) setActor(BEATS[i].actor);
+    if (i >= 0 && i < list.length) setActor(list[i].actor);
   };
-  const start = () => {
-    startWalkthrough(F);
-    goTo(0);
+  const start = (m: WalkMode) => {
+    setMode(m);
+    startWalkthrough(F, m);
+    goTo(0, beatsFor(m));
   };
 
   if (index === -1) return <Intro onStart={start} />;
-  if (index >= BEATS.length) return <Finale onReplay={start} />;
-  const last = index === BEATS.length - 1;
+  if (index >= beats.length) return <Finale onReplay={() => setIndex(-1)} />;
+  const last = index === beats.length - 1;
   return (
     <Workspace
       forecastId={F}
-      story={{ next: () => goTo(index + 1), bar: <StoryBar index={index} onNext={() => goTo(index + 1)} />, nextLabel: last ? "Finish walkthrough" : undefined }}
+      story={{ next: () => goTo(index + 1), bar: <StoryBar beats={beats} index={index} onNext={() => goTo(index + 1)} />, nextLabel: last ? "Finish walkthrough" : undefined }}
     />
   );
 }

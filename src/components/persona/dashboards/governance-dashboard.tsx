@@ -39,7 +39,7 @@ const ESCALATED_CASES = [
     triggerReason: "Commercial demand exceeds certified manufacturing batch capacity in 2027 by 18%.",
     priorReviews: "Reviewed at Pre-PSG 2a. Supply constraints require formal executive governance ruling.",
     thresholdType: "Supply Bottleneck / Capital Allocation",
-    rulingStatus: "Scheduled for Hearing Nov 17",
+    rulingStatus: "Scheduled for Hearing 17 November 2026",
     recommendedAction: "Authorize secondary CMO qualification.",
   },
 ];
@@ -86,7 +86,7 @@ export function GovernanceDashboard() {
           accent="amber"
           label="Board Hearings Scheduled"
           value="2 Decisions"
-          note="Next sitting: Nov 17, 2026"
+          note="Next sitting: 17 November 2026"
         />
         <StatTile
           icon={Timer}

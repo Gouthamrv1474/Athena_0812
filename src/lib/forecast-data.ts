@@ -147,15 +147,15 @@ export const PIPELINE_STAGES = [
 export const CYCLE = {
   name: "Q4 2026 Forecast Cycle",
   owner: "BD / PM / Launch Management",
-  start: "Oct 1",
-  end: "Nov 20",
+  start: "1 October 2026",
+  end: "20 November 2026",
   daysLeft: 36,
   pct: 38,
   milestones: [
-    { label: "Inputs frozen", date: "Oct 24", done: false },
-    { label: "Scenario review", date: "Nov 5", done: false },
-    { label: "Governance sign-off", date: "Nov 14", done: false },
-    { label: "Cycle lock", date: "Nov 20", done: false },
+    { label: "Inputs frozen", date: "24 October 2026", done: false },
+    { label: "Scenario review", date: "5 November 2026", done: false },
+    { label: "Governance sign-off", date: "14 November 2026", done: false },
+    { label: "Cycle lock", date: "20 November 2026", done: false },
   ],
 };
 

@@ -15,7 +15,7 @@ const KPIS = [
   { label: "2031 net sales (base)", value: "$1.69bn", delta: "+12.4% vs. last cycle", good: true },
   { label: "Active forecasts", value: "6", delta: "3 in draft, 1 in review", good: null },
   { label: "Avg. peak share", value: "28.5%", delta: "Across 6 products", good: null },
-  { label: "Awaiting sign-off", value: "2", delta: "Due Nov 14", good: false },
+  { label: "Awaiting sign-off", value: "2", delta: "Due 14 November 2026", good: false },
 ];
 
 export default function Dashboard() {

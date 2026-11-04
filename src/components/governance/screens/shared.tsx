@@ -19,7 +19,7 @@ import {
 import type { GovCase } from "@/lib/governance/engine";
 import { changedRows, projectedNetSales, scenarioNetSales, type CheckResult } from "@/lib/governance/step-rules";
 import { Waterfall, type WaterfallItem } from "./charts";
-import { Paperclip } from "lucide-react";
+import { Paperclip, Sparkles, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Pill, SectionLabel, TextInput, useTask } from "./kit";
 import { inputClass } from "@/components/forecast/section";
@@ -51,6 +51,43 @@ export function BridgeChart({ c, title = "Effect on 2031 net sales (USD m)" }: {
     <div className="space-y-2">
       <SectionLabel>{title}</SectionLabel>
       {items.length > 2 ? <div className="rounded-lg border p-3"><Waterfall items={items} /></div> : <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">No changes yet, so no effect on net sales.</p>}
+    </div>
+  );
+}
+
+/** AI-generated summary of the proposed change, with confidence, sources and a human accept step. */
+export function AiSummary({ c, stepId }: { c: GovCase; stepId: string }) {
+  const t = useTask(c, stepId);
+  const degraded = c.ai === "degraded";
+  const rows = changedRows(c);
+  const drivers = bridgeItems(c).filter((i) => i.kind === "delta").sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
+  const proposed = projectedNetSales(c);
+  const missing = rows.filter((r) => !r.prop.evidence.trim()).length;
+  const confidence = missing > 0 ? "Low" : rows.length > 4 || drivers.length > 6 ? "Medium" : "High";
+  const accepted = t.val("aiAccepted", false);
+  const text = drivers.length === 0
+    ? "No changes are proposed in this cycle, so net sales are unchanged."
+    : `2031 net sales for V${(c.version || 1) + 1} are projected at $${proposed.toFixed(1)}M, ${fmtImpact(Math.round((proposed - c.netSales) * 10) / 10)} against V${c.version || 1}. The largest drivers are ${drivers[0].label} (${fmtImpact(drivers[0].value)})${drivers[1] ? ` and ${drivers[1].label} (${fmtImpact(drivers[1].value)})` : ""}.`;
+  const sources = rows.slice(0, 3).map((r) => r.prop.evidence).filter(Boolean);
+
+  return (
+    <div className={cn("space-y-2 rounded-lg border p-3", degraded ? "border-amber-300 bg-amber-50" : accepted ? "border-emerald-300 bg-emerald-50/50" : "border-dashed border-navy-300 bg-navy-50/50")}>
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        {degraded ? <TriangleAlert className="size-4 text-amber-700" /> : <Sparkles className="size-4 text-navy-500" />}
+        <span className="font-semibold text-navy-900">AI-generated summary</span>
+        <span className="text-muted-foreground">Athena summariser v0.3 (demo)</span>
+        {degraded ? <Pill tone="warn">Stale: AI unavailable</Pill> : <span title="Confidence reflects evidence completeness and the number of changes"><Pill tone={confidence === "High" ? "ok" : confidence === "Medium" ? "warn" : "bad"}>Confidence: {confidence}</Pill></span>}
+        {!degraded && (accepted ? <Pill tone="ok">Accepted by a reviewer</Pill> : <Pill tone="neutral">Review required</Pill>)}
+      </div>
+      <p className={cn("text-sm", degraded ? "text-muted-foreground" : "text-navy-900")}>{text}</p>
+      {degraded && <p className="text-xs text-amber-900">The AI service is unavailable, so this is the last successful summary and may be out of date. Manual review is unaffected.</p>}
+      {sources.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+          Sources:
+          {sources.map((s) => <span key={s} className="max-w-[260px] truncate rounded-full border bg-card px-2 py-0.5" title={s}>{s}</span>)}
+        </div>
+      )}
+      {!degraded && !accepted && t.canEdit && <Button size="xs" variant="outline" onClick={() => t.set("aiAccepted", true)}>Accept summary</Button>}
     </div>
   );
 }

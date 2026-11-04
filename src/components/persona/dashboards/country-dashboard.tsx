@@ -18,7 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { StatTile } from "@/components/persona/stat-tile";
 import { cn } from "@/lib/utils";
 
-// Source: Oct 21, 2026 progress review — access flows top-down. The Forecast Owner
+// Source: 21 October 2026 progress review — access flows top-down. The Forecast Owner
 // assigns one Country Accountable per market; that person manages their own team's
 // access rather than the Owner inviting every stakeholder individually.
 const COUNTRY_ACCESS_TEAM = {
@@ -289,7 +289,7 @@ export function CountryDashboard() {
         </Card>
       </div>
 
-      {/* Top-down access delegation — Oct 21, 2026 progress review */}
+      {/* Top-down access delegation — 21 October 2026 progress review */}
       <Card className="border-border/80 shadow-xs">
         <CardHeader className="pb-3">
           <div className="flex items-center gap-2">

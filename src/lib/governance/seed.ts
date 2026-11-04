@@ -92,9 +92,11 @@ export function seedState(): GovState {
 }
 
 /** Puts one forecast at the start of an After L-3 update cycle (A1) so the guided walkthrough always starts clean. */
-export function walkthroughStart(input: GovState, id: string): GovState {
+export function walkthroughStart(input: GovState, id: string, mode: "full" | "after" = "after"): GovState {
   const today = input.day;
   let state = { ...input, cases: { ...input.cases, [id]: newCase(id, ARCHETYPE_BY_ID[id] ?? "bio", FORECASTS.find((f) => f.id === id)?.netSales2031 ?? 0) } };
+  // "full" starts from a blank forecast; "after" replays Initial and Before L-3 as history.
+  if (mode === "full") return state;
   state = runScript(state, id, [...INITIAL, ...BEFORE_L3, "L3", "START"], today - 3);
   return { ...state, day: today };
 }

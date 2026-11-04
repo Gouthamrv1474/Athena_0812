@@ -21,7 +21,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { StatTile } from "@/components/persona/stat-tile";
 import { cn } from "@/lib/utils";
 
-// Source: Oct 21, 2026 progress review — Excel-style versioning with partial acceptance
+// Source: 21 October 2026 progress review — Excel-style versioning with partial acceptance
 // (a country's draft of N assumption changes can be partially accepted; only the accepted
 // subset rolls into the next major version, the full draft stays in the audit trail).
 const VERSION_DRAFT = {

@@ -80,7 +80,8 @@ export function requirements(c: GovCase, stepId: string, actionId: string): Req[
       return [r("Exactly three scenarios selected", g<string[]>("scenarios", []).length === 3, "Pick exactly three scenarios.")];
     case "I6":
     case "B7":
-      return actionId === "reject" ? [r("Rationale for rejecting entered", noteOk, "Add a rationale for rejecting.")] : [];
+      if (actionId === "reject") return [r("Rationale for rejecting entered", noteOk, "Add a rationale for rejecting.")];
+      return c.ai === "degraded" ? [r("Degraded-mode acknowledgement ticked", !!g("ackDegraded", false), "Acknowledge that this version was prepared while AI services were degraded.")] : [];
     case "B1":
     case "A1":
       return [r("Trigger chosen", !!g("trigger", ""), "Choose the trigger for the update."), r("What changed described", !!String(g("detail", "")).trim(), "Describe what changed.")];
@@ -153,6 +154,10 @@ export function autofill(c: GovCase, stepId: string, actionId?: string) {
       break;
     case "I4":
       setAll({ generated: true, smes: true, ...Object.fromEntries(QA_CHECKS.model.map((x) => [`qa_${x.id}`, true])) });
+      break;
+    case "I6":
+    case "B7":
+      if (c.ai === "degraded" && actionId !== "reject") set("ackDegraded", true);
       break;
     case "I5":
     case "B6":

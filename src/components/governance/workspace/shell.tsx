@@ -16,7 +16,7 @@ import { doneSteps } from "@/lib/governance/progress";
 
 /** Full-screen workspace chrome: step rail on the left, persona bar on top, the task fills the rest. */
 export function WorkspaceShell({ c, rail, queue, children, title }: { c: GovCase; rail: React.ReactNode; queue: React.ReactNode; children: React.ReactNode; title?: string }) {
-  const { reset, setActor, actor } = useGovernance();
+  const { reset, setActor, actor, setAiMode } = useGovernance();
   const f = getForecast(c.forecastId);
   const [map, setMap] = React.useState(false);
   const [mapPhase, setMapPhase] = React.useState<PhaseId>(c.phase);
@@ -59,6 +59,12 @@ export function WorkspaceShell({ c, rail, queue, children, title }: { c: GovCase
           <Link href="/governance" className="text-xs text-muted-foreground hover:text-navy-600 lg:hidden">← Work list</Link>
           <p className="min-w-0 flex-1 truncate text-sm font-semibold text-navy-900">{title ?? f?.product}</p>
           <Button variant="outline" size="sm" onClick={() => setMap(true)}><MapIcon /> Flow map</Button>
+          <div className="hidden items-center gap-1 rounded-lg border bg-card p-1 text-xs lg:flex" role="group" aria-label="AI services (demo control)">
+            <span className="px-1.5 text-muted-foreground">AI services</span>
+            {(["normal", "degraded"] as const).map((m) => (
+              <button key={m} type="button" aria-pressed={(c.ai ?? "normal") === m} onClick={() => setAiMode(m)} className={`rounded-md px-2 py-1 font-medium ${(c.ai ?? "normal") === m ? (m === "degraded" ? "bg-amber-100 text-amber-900" : "bg-navy-50 text-navy-900") : "text-muted-foreground hover:text-navy-700"}`}>{m === "normal" ? "Normal" : "Degraded"}</button>
+            ))}
+          </div>
           <div className="hidden md:block"><DemoClock /></div>
           <button type="button" onClick={resetDemo} className="hidden items-center gap-1.5 rounded-lg border bg-card px-2.5 py-1.5 text-xs text-muted-foreground hover:border-gold-400 hover:text-foreground md:flex" title="Reset the demo to its starting state"><RotateCcw className="size-3.5 text-gold-600" /> Reset</button>
           <ActorPicker c={c} />

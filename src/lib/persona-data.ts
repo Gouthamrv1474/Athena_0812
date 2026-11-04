@@ -466,7 +466,7 @@ export type PersonaKpi = { label: string; value: string; note: string };
 
 export const PERSONA_KPIS: Record<PersonaSlug, PersonaKpi[]> = {
   accountable: [
-    { label: "Awaiting your sign-off", value: "2", note: "Due by Nov 14 (Ustekinumab, Edaravone)" },
+    { label: "Awaiting your sign-off", value: "2", note: "Due by 14 November 2026 (Ustekinumab, Edaravone)" },
     { label: "Scenarios selected this cycle", value: "4/6", note: "Base, Upside (+15%), Downside (-20%)" },
     { label: "Active escalations", value: "1", note: "SDZ-Aflibercept portfolio net impact" },
     { label: "Avg. review turnaround", value: "3.2 days", note: "Target SLA < 5 days" },
@@ -520,33 +520,33 @@ export type PersonaAction = {
 
 export const PERSONA_ACTIONS: Record<PersonaSlug, PersonaAction[]> = {
   accountable: [
-    { forecastId: "sdz-ustekinumab", stage: "fromL3", task: "Select 3 scenarios and provide final commercial sign-off", due: "Nov 14", priority: "Urgent", actionType: "Sign-off" },
-    { forecastId: "sdz-edaravone", stage: "beforeL3", task: "Assess strategic fit & commercial scope for before-L-3 update", due: "Nov 18", priority: "High", actionType: "Sign-off" },
-    { forecastId: "sdz-aflibercept", stage: "fromL3", task: "Confirm portfolio revenue impact ahead of executive governance review", due: "Nov 21", priority: "Medium", actionType: "Sign-off" },
+    { forecastId: "sdz-ustekinumab", stage: "fromL3", task: "Select 3 scenarios and provide final commercial sign-off", due: "14 November 2026", priority: "Urgent", actionType: "Sign-off" },
+    { forecastId: "sdz-edaravone", stage: "beforeL3", task: "Assess strategic fit & commercial scope for before-L-3 update", due: "18 November 2026", priority: "High", actionType: "Sign-off" },
+    { forecastId: "sdz-aflibercept", stage: "fromL3", task: "Confirm portfolio revenue impact ahead of executive governance review", due: "21 November 2026", priority: "Medium", actionType: "Sign-off" },
   ],
   "fc-coe": [
-    { forecastId: "sdz-daptomycin", stage: "initial", task: "Calibrate analogue curve, address epidemiology gaps & select methodology", due: "Nov 12", priority: "High", actionType: "QA Review" },
-    { forecastId: "sdz-liraglutide", stage: "fromL3", task: "Regenerate forecast with updated country pricing & regional uptake inputs", due: "Nov 15", priority: "Urgent", actionType: "QA Review" },
-    { forecastId: "sdz-ustekinumab", stage: "fromL3", task: "Execute technical QA audit on penetration elasticity before global consolidation", due: "Nov 16", priority: "High", actionType: "QA Review" },
+    { forecastId: "sdz-daptomycin", stage: "initial", task: "Calibrate analogue curve, address epidemiology gaps & select methodology", due: "12 November 2026", priority: "High", actionType: "QA Review" },
+    { forecastId: "sdz-liraglutide", stage: "fromL3", task: "Regenerate forecast with updated country pricing & regional uptake inputs", due: "15 November 2026", priority: "Urgent", actionType: "QA Review" },
+    { forecastId: "sdz-ustekinumab", stage: "fromL3", task: "Execute technical QA audit on penetration elasticity before global consolidation", due: "16 November 2026", priority: "High", actionType: "QA Review" },
   ],
   region: [
-    { forecastId: "sdz-ustekinumab", stage: "fromL3", task: "Review and approve country-proposed price discounts (Germany, France)", due: "Nov 13", priority: "Urgent", actionType: "Regional Approval" },
-    { forecastId: "sdz-denosumab", stage: "fromL3", task: "Coordinate cluster country scope and confirm pack configuration submission", due: "Nov 17", priority: "High", actionType: "Regional Approval" },
-    { forecastId: "sdz-edaravone", stage: "beforeL3", task: "Challenge regional market share assumptions on need basis", due: "Nov 22", priority: "Medium", actionType: "Regional Approval" },
+    { forecastId: "sdz-ustekinumab", stage: "fromL3", task: "Review and approve country-proposed price discounts (Germany, France)", due: "13 November 2026", priority: "Urgent", actionType: "Regional Approval" },
+    { forecastId: "sdz-denosumab", stage: "fromL3", task: "Coordinate cluster country scope and confirm pack configuration submission", due: "17 November 2026", priority: "High", actionType: "Regional Approval" },
+    { forecastId: "sdz-edaravone", stage: "beforeL3", task: "Challenge regional market share assumptions on need basis", due: "22 November 2026", priority: "Medium", actionType: "Regional Approval" },
   ],
   country: [
-    { forecastId: "sdz-ustekinumab", stage: "fromL3", task: "Submit local hospital tender discount adjustment with hospital data dossier", due: "Nov 11", priority: "Urgent", actionType: "Market Input" },
-    { forecastId: "sdz-aflibercept", stage: "fromL3", task: "Provide channel-specific tender inputs & retail margin shift for Germany", due: "Nov 15", priority: "High", actionType: "Market Input" },
-    { forecastId: "sdz-daptomycin", stage: "fromL3", task: "Validate pack SKU configuration and hospital channel launch timeline", due: "Nov 19", priority: "Medium", actionType: "Market Input" },
+    { forecastId: "sdz-ustekinumab", stage: "fromL3", task: "Submit local hospital tender discount adjustment with hospital data dossier", due: "11 November 2026", priority: "Urgent", actionType: "Market Input" },
+    { forecastId: "sdz-aflibercept", stage: "fromL3", task: "Provide channel-specific tender inputs & retail margin shift for Germany", due: "15 November 2026", priority: "High", actionType: "Market Input" },
+    { forecastId: "sdz-daptomycin", stage: "fromL3", task: "Validate pack SKU configuration and hospital channel launch timeline", due: "19 November 2026", priority: "Medium", actionType: "Market Input" },
   ],
   stakeholders: [
-    { forecastId: "sdz-liraglutide", stage: "fromL3", task: "Initiate formal update request: regulatory launch milestone delayed by 2 months (LM)", due: "Nov 12", priority: "Urgent", actionType: "Trigger Intake" },
-    { forecastId: "sdz-edaravone", stage: "beforeL3", task: "Upload amended in-licensing royalty and co-promotion terms (BD)", due: "Nov 16", priority: "High", actionType: "Trigger Intake" },
-    { forecastId: "sdz-ustekinumab", stage: "fromL3", task: "Submit clinical trial milestone update response to FC CoE clarification query (PM)", due: "Nov 20", priority: "Medium", actionType: "Trigger Intake" },
+    { forecastId: "sdz-liraglutide", stage: "fromL3", task: "Initiate formal update request: regulatory launch milestone delayed by 2 months (LM)", due: "12 November 2026", priority: "Urgent", actionType: "Trigger Intake" },
+    { forecastId: "sdz-edaravone", stage: "beforeL3", task: "Upload amended in-licensing royalty and co-promotion terms (BD)", due: "16 November 2026", priority: "High", actionType: "Trigger Intake" },
+    { forecastId: "sdz-ustekinumab", stage: "fromL3", task: "Submit clinical trial milestone update response to FC CoE clarification query (PM)", due: "20 November 2026", priority: "Medium", actionType: "Trigger Intake" },
   ],
   governance: [
-    { forecastId: "sdz-aflibercept", stage: "fromL3", task: "Review escalated portfolio-impact change exceeding $50M net variance threshold", due: "Nov 10", priority: "Urgent", actionType: "Governance Ruling" },
-    { forecastId: "sdz-ustekinumab", stage: "fromL3", task: "Deliberate on contested scenario-selection between Commercial and Supply Chain", due: "Nov 17", priority: "High", actionType: "Governance Ruling" },
+    { forecastId: "sdz-aflibercept", stage: "fromL3", task: "Review escalated portfolio-impact change exceeding $50M net variance threshold", due: "10 November 2026", priority: "Urgent", actionType: "Governance Ruling" },
+    { forecastId: "sdz-ustekinumab", stage: "fromL3", task: "Deliberate on contested scenario-selection between Commercial and Supply Chain", due: "17 November 2026", priority: "High", actionType: "Governance Ruling" },
   ],
   // Read-only role: no write queue by design.
   audience: [],

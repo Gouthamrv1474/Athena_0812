@@ -12,7 +12,7 @@ Branch: `athena-governance-flow`. Source materials: `Sandoz_Athena_Governance_Fl
 | Open queries (kept separate for the SMEs) | `src/lib/governance/open-queries.ts`, `docs/governance-flow/open-queries.md` |
 | Archetype overlay (empty, wired end to end) | `src/lib/governance/archetypes.ts` |
 | Client store (React context + localStorage) | `src/components/governance/governance-store.tsx` |
-| Guided walkthrough (cross-persona story, 16 beats) | `src/lib/governance/walkthrough.ts`, `src/components/governance/walkthrough-panel.tsx`, `/governance/walkthrough` |
+| Guided walkthrough (cross-persona story: full lifecycle, 31 beats, or After L-3 only, 16 beats) | `src/lib/governance/walkthrough.ts`, `src/components/governance/workspace/story.tsx`, `/governance/walkthrough` |
 | Task screens (one per flow step) | `src/components/governance/screens/` (`after.tsx`, `initial-before.tsx`, `shared.tsx`, `kit.tsx`, `index.tsx` registry); data and rules in `assumptions.ts`, `step-rules.ts` |
 | Full-screen workspace (rail, persona bar, task guide, handoff, story mode) | `src/components/governance/workspace/` (`workspace.tsx`, `shell.tsx`, `rail.tsx`, `guide.tsx`, `views.tsx`, `story.tsx`) |
 | Pages | `/governance` (forecast cases, work list), `/governance/[id]` (workspace, no app sidebar), `/governance/walkthrough` (full-screen story), `/governance/flow` (flowchart as a map), `/governance/case-log`, `/governance/open-queries` |
@@ -68,3 +68,14 @@ The app follows the Sandoz colour and typography guidelines (the two guideline i
 - No all-caps text, 130% leading and -10 tracking; dates written in full in the governance flow.
 - Lane colours use the approved pairings (white on blue, teal and brown; dark blue on mustard, light blue, sand and grey).
 - Not yet done: the older persona dashboards still show short dates ("Nov 14") and bullet lists; the guideline prefers full dates and en-dash lists.
+
+## WS5 demo elements (AI outputs and failure states)
+
+- `AiSummary` (`screens/shared.tsx`) shows an AI-generated summary with confidence, sources and a human accept step. It is template-generated, not a model.
+- The "AI services" Normal / Degraded toggle in the workspace header sets `ai` on every case (`setAiMode` in `engine.ts`), shows a banner, marks summaries stale, logs the incident and requires Forecast Owner acknowledgement at I6 / B7 before a degraded-mode version is approved.
+- Not covered: acknowledgement at the A10 handshake, and probabilistic (P10/P50/P90) displays: the charts use a low / base / high placeholder.
+
+## Housekeeping
+
+- Demo reset also restarts the walkthrough (`epoch` in the governance store).
+- Older persona dashboards now use full dates. They still use bullet lists (the Sandoz guideline prefers en-dash lists) and still show the memo-era threshold wording.
