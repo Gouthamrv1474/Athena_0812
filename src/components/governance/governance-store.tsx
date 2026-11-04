@@ -34,6 +34,8 @@ const ACTOR_KEY = "athena-governance-actor";
 export type Handoff = { forecastId: string; fromStep: string; toStep: string | null; byActor: ActorId; cycle: number };
 
 type Store = {
+  /** Bumps on every demo reset so screens holding their own story state can start over. */
+  epoch: number;
   handoff: Handoff | null;
   clearHandoff: () => void;
   state: GovState;
@@ -74,6 +76,7 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
   const [picked, setActorState] = React.useState<ActorId>("accountable");
   const [hydrated, setHydrated] = React.useState(false);
   const [handoff, setHandoff] = React.useState<Handoff | null>(null);
+  const [epoch, setEpoch] = React.useState(0);
   const stateRef = React.useRef(state);
   const pathname = usePathname();
 
@@ -138,6 +141,7 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
       state,
       actor,
       setActor,
+      epoch,
       handoff,
       clearHandoff: () => setHandoff(null),
       act: (id, actionId, note, days) => commit(id, actor, (s) => engineAct(s, id, { actor, actionId, note, days })),
@@ -167,6 +171,7 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
       advance: (days) => setState((s) => advanceClock(s, days)),
       reset: () => {
         setHandoff(null);
+        setEpoch((e) => e + 1);
         setState(seedState());
         try {
           window.localStorage.removeItem(STORAGE_KEY);
@@ -175,7 +180,7 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
         }
       },
     }),
-    [state, actor, setActor, handoff, commit],
+    [state, actor, setActor, handoff, commit, epoch],
   );
 
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;

@@ -24,6 +24,7 @@ const CAST_ROLE: Partial<Record<ActorId, string>> = {
 };
 
 function Intro({ onStart }: { onStart: () => void }) {
+  const { setActor } = useGovernance();
   return (
     <div className="min-h-screen bg-navy-900 text-white">
       <div className="mx-auto flex min-h-screen max-w-5xl flex-col justify-center gap-8 px-6 py-10">
@@ -45,6 +46,17 @@ function Intro({ onStart }: { onStart: () => void }) {
             </li>
           ))}
         </ol>
+        <div className="rounded-xl bg-white/8 p-4">
+          <p className="text-sm font-semibold">Where this starts</p>
+          <ol className="mt-3 grid gap-2 text-sm sm:grid-cols-3">
+            <li className="rounded-lg bg-white/10 p-3"><span className="text-gold-300">Done</span><br /><b>Initial</b><br /><span className="text-navy-200">V1 was created, approved and pushed to SANITY.</span></li>
+            <li className="rounded-lg bg-white/10 p-3"><span className="text-gold-300">Done</span><br /><b>Before L-3</b><br /><span className="text-navy-200">A yearly update produced V2, with no Country involvement.</span></li>
+            <li className="rounded-lg border-2 border-gold-400 p-3"><span className="text-gold-300">Starts here</span><br /><b>After L-3</b><br /><span className="text-navy-200">L-3 has passed, so Countries and Region now take part. This walkthrough covers this phase.</span></li>
+          </ol>
+          <p className="mt-3 text-xs text-navy-200">The earlier history is already in this forecast&apos;s audit trail. To work the earlier phases yourself, open{" "}
+            <Link href="/governance/sdz-daptomycin" onClick={() => setActor("fc-coe")} className="underline">SDZ-Daptomycin (Initial, at I3)</Link> or{" "}
+            <Link href="/governance/sdz-edaravone" onClick={() => setActor("accountable")} className="underline">SDZ-Edaravone (Before L-3, at B2)</Link>.</p>
+        </div>
         <ul className="list-disc space-y-1 pl-5 text-sm text-navy-100">
           <li>Each step is a real screen. Fill it in yourself, or let the guide fill it in and then submit.</li>
           <li>It includes a rejection loop, automated reminders and the two-button handshake.</li>
@@ -136,6 +148,12 @@ function StoryBar({ index, onNext }: { index: number; onNext: () => void }) {
 
 /** Full-screen guided story: intro, then the real workspace narrated beat by beat, then a finale. */
 export function WalkthroughStage() {
+  const { epoch } = useGovernance();
+  // A demo reset remounts the stage, so the story returns to the intro with the data.
+  return <WalkthroughStory key={epoch} />;
+}
+
+function WalkthroughStory() {
   const { startWalkthrough, setActor, clearHandoff } = useGovernance();
   const [index, setIndex] = React.useState(-1);
 
