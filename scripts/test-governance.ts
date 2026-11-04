@@ -191,7 +191,7 @@ test("B7 reject returns to B4; approve pushes the next version", () => {
 });
 
 test("A8: one rejected assumption sends the whole push back; accept needs every row accepted", () => {
-  let s = seedState();
+  const s = seedState();
   const id = "sdz-aflibercept";
   ok(act(s, id, { actor: "region", actionId: "accept" }) === s, "accept before reviewing must be blocked");
   const rej = go(s, id, "region", "reject");
