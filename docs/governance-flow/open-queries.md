@@ -1,27 +1,47 @@
-# ATHENA forecast governance: open queries for the functional SMEs
+# ATHENA forecast governance: SME answers and follow-ups
 
-Source: `Sandoz_Athena_Governance_Flow_v5.xlsx`, sheet "Roles, Rules & Queries", section C. Kept separate from the flow so it can be sent back as-is. Each query lists what the demo assumes until it is answered, so the demo runs end to end.
+Source: `WS2 - Unified Framework_V-4-11.xlsx`, sheet "Roles, Rules & Queries", section C (plus the step lists on the profile tabs and the flowchart tab). The SMEs answered 8 of 9 queries. This file is the plain-text version of the shareable PDF (`Athena_Governance_Open_Queries.pdf`).
 
-Where it says "toggle", the demo lets you flip between readings live (Governance → Open queries).
+## SME answers and what the demo does
 
-| # | Status | Question | Shown at | Demo assumes |
-|---|---|---|---|---|
-| Q1 | Open | Time window for Countries and Global to give new assumptions: fixed per archetype, or set by the Owner at the time of notifying? | A4 | Owner sets the window (days) at A4. Toggle: fixed at 10 days. |
-| Q2 | To confirm | Archetype names: Bio, GLP-1, In-house Gx, Cross-regional BD. Confirm the four archetypes. | none | The picker offers those four. No archetype-specific overrides exist yet (sheets are blank). |
-| Q3 | To confirm | Message said "post L-1 when countries are notified…". Read as L-3. Confirm. | A4 | Treated as L-3. |
-| Q4 | To confirm | Regional Gx BD projects (Region accountable; slide footnote also says "Gx & AI"): archetype exception, or one of the four archetypes? | none | Not modelled. Forecast Owner is always Global (CCO). |
-| Q5 | Gap | If Global and the Assumption Owner & Reviewer (Region) cannot align in the handshake: does Global decide (last say) or does it escalate? | A10, A11 | Global has the last say (rationale recorded). Toggle: escalate (logged only; Governance Board persona is disabled). |
-| Q6 | To confirm | Before L-3 there is no handshake in the skeleton. Confirm it is After L-3 only. | B6, B7 | Handshake only After L-3. |
-| Q7 | To confirm | Do the selected scenarios travel with the final version into SANITY, or only the version itself? | I7, B8, A12 | Only the version. |
-| Q8 | Open | Push button: after Co-leads update assumptions in the shared file, can any Co-lead push to the Assumption Owner & Reviewer, or only the Country Assumption Editor Lead? | A7 | Editor Lead only. Toggle: any Co-lead. |
-| Q9 | To confirm | Before L-3, when Global asks for input: only Region, or can Global also ask Countries via the Editor Lead / Co-lead roles? Flow shows Region only. | I8, B10 | Region only. |
+| # | Status | SME answer | In the demo |
+|---|---|---|---|
+| Q1 | Answered | The requester (Country team or Region) primarily sets the required deadline. The Forecast Owner can modify or negotiate it. | Countries are notified automatically with a default window; the Country team proposes its date at A6; the Forecast Owner can agree or change it from the Global–Country interaction card. |
+| Q2 | Answered | Do not use the term Archetype. Use CCO Platform for Biosimilars, Generics and AI (Generics and AI follow the same process). Use Product Source for In-house and BD projects. | "Archetype" removed. Every project has a CCO Platform and a Product Source. |
+| Q3 | Answered | The process applies post L-3, not post L-1. | No change. |
+| Q4 | Answered | Generics and AI follow the same process; AI is not a separate category. Exception: for regional Generics and AI BD projects the Region is the owner rather than Global. | One "Generics and AI" platform. A "regional project" box on the create-forecast request makes the Region the Forecast Owner. |
+| Q5 | Answered | Alignment is required. A common baseline must be maintained from both Global and Regional perspectives, with the aligned version stored in SANITY for leadership review. | No last-say or escalation. Both must confirm; "not yet aligned" is recorded; the aligned version is marked and archived. |
+| Q6 | Answered | Region involvement as Assumption Owner & Reviewer begins after L-3. Before L-3, regional input is case by case. | No change. |
+| Q7 | Answered | SANITY should support multiple scenarios (Baseline / upside / downside) alongside the relevant versions. | Each version carries its scenarios; the Archive step stores both. |
+| Q8 | **Open** | Not yet answered: can any Co-lead submit to the Assumption Owner & Reviewer, or only the Editor Lead? | Runs on "Editor Lead only"; switchable in the demo. |
+| Q9 | Answered | Global communicates directly with Regions where regional structures exist. For the US and Canada, Countries communicate directly with Global. | Case-log requests go to a Region, or directly to the US or Canada, whose Country answers them. |
 
-## Gaps found while building (not in the SME workbook)
+## Flow changes in V-4-11
 
-These are not on the SME list but came up when turning the flow into screens. Worth raising:
+- **Notify Countries is automatic** after the central baseline: the Editor Lead role and a local country copy (auto-saved) are created for each team.
+- **Country steps:** A6 Country SME inputs, A7 Country edits assumptions (version and scenario comparison available), submit to A8 Region review. The earlier "Editor Lead shares" and "push" steps are gone.
+- **Publish and Archive:** versions are published in Athena (Source of Truth), then archived in SANITY with their scenarios (I7–I8, B8–B9, A12–A14).
+- **Step ids renumbered:** A2 Update?, A3 Confirm as is, A4 Central baseline, A5 Notify, A6 SME inputs, A7 Country edits, A8 Region review … A14 Archive; I9 and B10 are the Region / Country input boxes.
+- **BD / PM** may exceptionally initiate the FC request (B1, A1).
 
-1. **Who raises the update request (B1 / A1)?** The chart shows it in the Forecast Owner lane ("yearly or on events"). The earlier persona work has Region and cross-functional stakeholders initiating authorised requests. The demo lets the Owner, authorised stakeholders and Region start a cycle.
-2. **Deadline escalation recipient.** The Global-Country interaction flow says "sent to designated stakeholder" without naming one. The demo sends it to the Forecast Owner.
-3. **Reject loops.** The chart shows "reject → revise" at I6/B7 (back to CoE) and A8 (back to Co-leads). The demo requires a rationale on every reject.
-4. **A0 trigger.** The chart shows the role handover at L-3 with no arrows. The demo lets the Forecast Owner mark "L-3 reached" between cycles.
-5. **Threshold wording.** Thresholds and the escalation board were removed from the flow ("handshake approach used instead"), but the persona dashboards from the earlier memo still show threshold-based escalation (5% / $50M). See the decision log.
+## Follow-ups for the SMEs (where we interpreted the workbook)
+
+The flowchart tab and the profile-tab step lists do not fully agree. We followed the step list plus the explicit notes on the chart.
+
+| # | Topic | Question | What we assumed |
+|---|---|---|---|
+| N1 | Country steps after L-3 | Are "Editor Lead shares", "Co-leads update" and "push" replaced by A5 Notify (automatic), A6 SME inputs, A7 Country edits? | Yes. |
+| N2 | Automatic notification | Which countries does Notify Countries reach? | The markets in the create-forecast request. |
+| N3 | Publish and Archive | Is the archive triggered right after publishing (before L-3) and after "Notify Region & Countries" (after L-3)? Every version, or only aligned ones? | Yes for timing; every published version, aligned after L-3. |
+| N4 | US and Canada after L-3 | With no regional structure, who is the Assumption Owner & Reviewer? | Not modelled yet. |
+| N5 | GLP-1 | Is GLP-1 a CCO Platform of its own? | Yes. |
+| N6 | Deadlines | How does an annual planning deadline set by the Owner interact with a date the Country team proposes? | The Owner's agreed date wins. |
+| N7 | Region-owned projects | Who is the Global side of the handshake and who is the reviewer? | The Region stays the Owner; the reviewer role follows the normal rule. |
+
+## Earlier gaps, still relevant
+
+1. Who raises the update request (B1, A1): the Owner, an authorised stakeholder, or Region can start a cycle.
+2. The designated stakeholder for the D+1 escalation: the Forecast Owner.
+3. Reject loops need a rationale.
+4. L-3 role handover (A0): the Forecast Owner marks "L-3 reached" between cycles.
+5. Thresholds: none in the flow; the earlier dashboards label them illustrative.

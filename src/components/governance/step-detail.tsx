@@ -6,13 +6,13 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { OPEN_QUERIES } from "@/lib/governance/open-queries";
 import { ROLES, STEP_MAP } from "@/lib/governance/flow";
-import { archetypeLabel, overrideFor, type ArchetypeId } from "@/lib/governance/archetypes";
+import { overrideFor, profileLabel, type Profile } from "@/lib/governance/archetypes";
 
-export function StepDetail({ stepId, archetype }: { stepId: string; archetype: ArchetypeId }) {
+export function StepDetail({ stepId, profile }: { stepId: string; profile: Profile }) {
   const step = STEP_MAP[stepId];
   if (!step) return null;
   const role = ROLES[step.role];
-  const override = overrideFor(archetype, step.id);
+  const override = overrideFor(profile, step.id);
   const query = step.openQuery ? OPEN_QUERIES.find((q) => q.id === step.openQuery) : undefined;
   const nexts = step.actions.filter((a) => a.to !== "end");
   const ends = step.actions.some((a) => a.to === "end");
@@ -66,19 +66,19 @@ export function StepDetail({ stepId, archetype }: { stepId: string; archetype: A
           <div className="rounded-lg border border-yellow-300 bg-yellow-50 p-3 text-xs text-yellow-950">
             <p className="flex items-center gap-1.5 font-semibold"><AlertCircle className="size-3.5" /> Open query {query.id}: {query.title}</p>
             <p className="mt-1">{query.question}</p>
-            <p className="mt-1.5 text-yellow-900"><span className="font-semibold">Demo assumes:</span> {query.demoDefault}</p>
+            <p className="mt-1.5 text-yellow-900"><span className="font-semibold">Demo assumes:</span> {query.inDemo}</p>
             <Link href="/governance/open-queries" className="mt-1.5 inline-block font-medium underline">All open queries</Link>
           </div>
         )}
 
         <div className="rounded-lg border bg-muted/40 p-3 text-xs">
           <p className="flex items-center gap-1.5 font-semibold text-navy-800">
-            <Info className="size-3.5" /> Archetype: <Badge variant="outline">{archetypeLabel(archetype)}</Badge>
+            <Info className="size-3.5" /> Profile: <Badge variant="outline">{profileLabel(profile)}</Badge>
           </p>
           {override ? (
             <p className="mt-1.5 text-muted-foreground">{override.differs}</p>
           ) : (
-            <p className="mt-1.5 text-muted-foreground">Follows the skeleton. No archetype-specific difference recorded yet (the SME archetype sheets are blank).</p>
+            <p className="mt-1.5 text-muted-foreground">Follows the skeleton. No platform- or source-specific difference recorded yet (the SME profile sheets are blank).</p>
           )}
         </div>
       </CardContent>

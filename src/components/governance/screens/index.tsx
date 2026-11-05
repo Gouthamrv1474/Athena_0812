@@ -8,16 +8,14 @@ import { formatDay } from "@/lib/governance/engine";
 import { PHASES } from "@/lib/governance/flow";
 import {
   BaselineScreen,
-  CoLeadEditScreen,
   ConfirmAsIsScreen,
   ConsolidationScreen,
   HandshakeScreen,
-  NotifyCountriesScreen,
+  CountryEditScreen,
   NotifyOutcomeScreen,
-  PushScreen,
   RequestScreen,
   ReviewScreen,
-  ShareScreen,
+  SmeInputsScreen,
   UpdateDecisionScreen,
 } from "./after";
 import {
@@ -51,13 +49,11 @@ export function TaskScreen({ c }: { c: GovCase }) {
     case "B7": return <OwnerDecisionScreen c={c} stepId="B7" />;
     case "B8": return <ReceiptScreen c={c} stepId="B8" />;
     case "A1": return <RequestScreen c={c} stepId="A1" />;
-    case "A1b": return <UpdateDecisionScreen c={c} stepId="A1b" requestStep="A1" />;
-    case "A2": return <ConfirmAsIsScreen c={c} stepId="A2" />;
-    case "A3": return <BaselineScreen c={c} />;
-    case "A4": return <NotifyCountriesScreen c={c} />;
-    case "A5": return <ShareScreen c={c} />;
-    case "A6": return <CoLeadEditScreen c={c} />;
-    case "A7": return <PushScreen c={c} />;
+    case "A2": return <UpdateDecisionScreen c={c} stepId="A2" requestStep="A1" />;
+    case "A3": return <ConfirmAsIsScreen c={c} stepId="A3" />;
+    case "A4": return <BaselineScreen c={c} />;
+    case "A6": return <SmeInputsScreen c={c} />;
+    case "A7": return <CountryEditScreen c={c} />;
     case "A8": return <ReviewScreen c={c} />;
     case "A9": return <ConsolidationScreen c={c} />;
     case "A10": return <HandshakeScreen c={c} />;

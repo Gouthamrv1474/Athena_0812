@@ -20,9 +20,9 @@ function destination(c: GovCase, to: string): string {
   let step = STEP_MAP[to];
   let prefix = "";
   while (step.kind === "system") {
-    prefix = "Version pushed to SANITY, then ";
+    prefix = step.effect === "publish" ? "Version published in Athena, then " : step.effect === "archive" ? "Archived in SANITY, then " : "Countries notified automatically, then ";
     const next = step.actions[0].to;
-    if (next === "end") return "Version pushed to SANITY; the cycle ends";
+    if (next === "end") return step.effect === "archive" ? "Archived in SANITY; the cycle ends" : "The cycle ends";
     step = STEP_MAP[next];
   }
   const who = c.holders[step.role].length ? c.holders[step.role][0] : ROLES[step.role].label;
@@ -91,7 +91,7 @@ export function TaskGuide({ c }: { c: GovCase }) {
         {query && (
           <div className="rounded-lg border border-yellow-300 bg-yellow-50 p-3 text-xs text-yellow-950">
             <p className="font-semibold">Open query {query.id}: {query.title}</p>
-            <p className="mt-1 text-yellow-900"><b>Demo assumes:</b> {query.demoDefault}</p>
+            <p className="mt-1 text-yellow-900"><b>Demo assumes:</b> {query.inDemo}</p>
           </div>
         )}
       </CardContent>

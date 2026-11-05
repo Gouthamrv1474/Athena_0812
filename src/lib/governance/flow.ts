@@ -38,7 +38,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
     label: "Forecast Owner",
     short: "Forecast Owner",
     description:
-      "A role, not a person; held by one or more people from Global (CCO). Holds consolidation and all views. Creates the Country Assumption Editor Lead role. Stays with Global through the lifecycle.",
+      "A role, not a person; held by one or more people from Global (CCO). Holds consolidation and all views. Can negotiate a Country deadline. Stays with Global through the lifecycle (Region is the owner for regional Generics and AI BD projects).",
     color: "#084ab5",
     heldBy: { initial: "Global", beforeL3: "Global", afterL3: "Global" },
   },
@@ -71,23 +71,23 @@ export const ROLES: Record<RoleId, RoleDef> = {
     id: "country-lead",
     label: "Country Assumption Editor Lead",
     short: "Country Editor Lead",
-    description: "Role created by the Forecast Owner at Notify Countries. Receives the forecast and shares it with the Co-leads.",
+    description: "Role created automatically when Countries are notified. Receives the local country copy and submits the Country team's assumptions to the Assumption Owner & Reviewer.",
     color: "#98d2fe",
-    heldBy: { initial: "—", beforeL3: "Case by case (to confirm, Q9)", afterL3: "Receives forecast; shares with Co-leads" },
+    heldBy: { initial: "—", beforeL3: "Not used", afterL3: "Created automatically; submits to Region" },
   },
   "country-coleads": {
     id: "country-coleads",
     label: "Country Assumption Editor Co-leads",
     short: "Country Co-leads",
-    description: "Update assumptions in the shared file (SMEs consulted). Who may push to the Assumption Owner & Reviewer is open (Q8).",
+    description: "Record SME inputs and edit assumptions in the local country copy. Who may submit to the Assumption Owner & Reviewer is open (Q8).",
     color: "#ddcdbe",
-    heldBy: { initial: "—", beforeL3: "Case by case (to confirm, Q9)", afterL3: "Update assumptions" },
+    heldBy: { initial: "—", beforeL3: "Not used", afterL3: "SME inputs; edit local copy" },
   },
   sanity: {
     id: "sanity",
     label: "SANITY (storage)",
     short: "SANITY (storage)",
-    description: "Only final versions (Vn, Vn+1) are pushed here; intermediate files and drafts stay in Athena.",
+    description: "Archive: each published version and its scenarios (baseline, upside, downside) are stored here. Drafts and intermediate files stay in Athena.",
     color: "#b8bcc8",
     heldBy: { initial: "Final versions only", beforeL3: "Final versions only", afterL3: "Final versions only" },
   },
@@ -160,6 +160,8 @@ export type FlowStep = {
   also?: ActorId[];
   /** Open query shown on the step (see open-queries.ts). */
   openQuery?: string;
+  /** What an automatic (system) step does: publish a version in Athena, archive it in SANITY, or notify Countries. */
+  effect?: "publish" | "archive" | "notify";
 };
 
 const NOTE_RATIONALE = { label: "Rationale", required: true };
@@ -178,8 +180,9 @@ export const STEPS: FlowStep[] = [
       { id: "reject", label: "Reject → revise", to: "I3", tone: "reject", note: NOTE_RATIONALE },
     ],
   },
-  { id: "I7", phase: "initial", role: "sanity", col: 4, label: "V1 pushed to SANITY", detail: "Final version only; becomes Source of Truth (read-only).", kind: "system", actions: [{ id: "auto", label: "Push V1", to: "end" }] },
-  { id: "I8", phase: "initial", role: "region-input", col: 2, label: "Region assumption input", detail: "Case by case, when Global asks; no approval role.", kind: "optional", actions: [] },
+  { id: "I7", phase: "initial", role: "forecast-owner", col: 5, label: "Publish V1 in Athena", detail: "V1 becomes the Source of Truth in Athena (read-only). Automatic.", kind: "system", effect: "publish", actions: [{ id: "auto", label: "Publish V1", to: "I8" }] },
+  { id: "I8", phase: "initial", role: "sanity", col: 5, label: "Archive", detail: "The published version and its scenarios (baseline, upside, downside) are archived in SANITY. Drafts stay in Athena. Automatic.", kind: "system", effect: "archive", actions: [{ id: "auto", label: "Archive V1", to: "end" }] },
+  { id: "I9", phase: "initial", role: "region-input", col: 2, label: "Region / Country input", detail: "Case by case, when Global asks; no approval rights. Global asks Regions where regional structures exist; for the US and Canada it asks the Country directly.", kind: "optional", actions: [], openQuery: undefined },
 
   // ---- 2 · BEFORE L-3 ----
   { id: "B1", phase: "beforeL3", role: "forecast-owner", col: 0, label: "FC update request", detail: "Yearly or on events.", kind: "task", also: ["stakeholders", "region"], actions: [{ id: "next", label: "Submit update request", to: "B2", tone: "primary" }] },
@@ -201,37 +204,38 @@ export const STEPS: FlowStep[] = [
       { id: "reject", label: "Reject → revise", to: "B4", tone: "reject", note: NOTE_RATIONALE },
     ],
   },
-  { id: "B8", phase: "beforeL3", role: "sanity", col: 4, label: "Vn+1 pushed to SANITY", detail: "Final version only; becomes Source of Truth (read-only).", kind: "system", actions: [{ id: "auto", label: "Push Vn+1", to: "end" }] },
-  { id: "B10", phase: "beforeL3", role: "region-input", col: 1, label: "Region assumption input", detail: "Case by case, when Global asks; no approval role.", kind: "optional", actions: [] },
+  { id: "B8", phase: "beforeL3", role: "forecast-owner", col: 5, label: "New version Vn+1", detail: "Vn+1 becomes the Source of Truth in Athena (read-only). Automatic.", kind: "system", effect: "publish", actions: [{ id: "auto", label: "Publish Vn+1", to: "B9" }] },
+  { id: "B9", phase: "beforeL3", role: "sanity", col: 5, label: "Archive", detail: "The new version and its scenarios are archived in SANITY. Drafts stay in Athena. Automatic.", kind: "system", effect: "archive", actions: [{ id: "auto", label: "Archive Vn+1", to: "end" }] },
+  { id: "B10", phase: "beforeL3", role: "region-input", col: 1, label: "Region / Country input", detail: "Case by case, when Global asks; no approval rights. Region involvement as Assumption Owner & Reviewer begins after L-3 (query Q6).", kind: "optional", actions: [] },
 
   // ---- 3 · AFTER L-3 ----
-  { id: "A0", phase: "afterL3", role: "aor", col: 0, label: "Assumption Owner & Reviewer passes to Region", detail: "Role moves from Global to someone from Region at L-3. Global can still challenge.", kind: "event", actions: [] },
-  { id: "A1", phase: "afterL3", role: "forecast-owner", col: 0, label: "FC update request", detail: "Yearly or on events.", kind: "task", also: ["stakeholders", "region"], actions: [{ id: "next", label: "Submit update request", to: "A1b", tone: "primary" }] },
+  { id: "A0", phase: "afterL3", role: "aor", col: 0, label: "Region becomes Assumption Owner & Reviewer", detail: "Role moves from Global to someone from Region at L-3; Global can still challenge.", kind: "event", actions: [] },
+  { id: "A1", phase: "afterL3", role: "forecast-owner", col: 0, label: "FC update request", detail: "Yearly or on event. Exceptional: BD / PM may also initiate the request.", kind: "task", also: ["stakeholders", "region"], actions: [{ id: "next", label: "Submit update request", to: "A2", tone: "primary" }] },
   {
-    id: "A1b", phase: "afterL3", role: "forecast-owner", col: 1, label: "Update?", detail: "Decide whether the forecast needs an update.", kind: "decision",
+    id: "A2", phase: "afterL3", role: "forecast-owner", col: 1, label: "Update?", detail: "Decide whether the forecast needs an update.", kind: "decision",
     actions: [
-      { id: "yes", label: "Yes — update", to: "A3", tone: "primary" },
-      { id: "no", label: "No — confirm as is", to: "A2", tone: "neutral" },
+      { id: "yes", label: "Yes — update", to: "A4", tone: "primary" },
+      { id: "no", label: "No — confirm as is", to: "A3", tone: "neutral" },
     ],
   },
-  { id: "A2", phase: "afterL3", role: "forecast-owner", col: 2, label: "Confirm as is", detail: "No update; reason recorded.", kind: "task", actions: [{ id: "next", label: "Confirm as is", to: "end", tone: "primary", note: { label: "Reason for no update", required: true } }] },
-  { id: "A3", phase: "afterL3", role: "coe", col: 1, label: "Central baseline", detail: "CoE sets the starting point (current Vn).", kind: "task", actions: [{ id: "next", label: "Baseline set", to: "A4", tone: "primary" }] },
-  { id: "A4", phase: "afterL3", role: "forecast-owner", col: 3, label: "Notify Countries", detail: "In Athena; replaces the kickoff meeting. Owner creates the Editor Lead role and sets the time window.", kind: "task", openQuery: "Q1", actions: [{ id: "next", label: "Notify Countries", to: "A5", tone: "primary", note: { label: "Comment: time window given to Countries and Global", required: true } }] },
-  { id: "A5", phase: "afterL3", role: "country-lead", col: 3, label: "Editor Lead shares forecast", detail: "Lead passes the FC to the Co-leads.", kind: "task", actions: [{ id: "next", label: "Share with Co-leads", to: "A6", tone: "primary" }] },
-  { id: "A6", phase: "afterL3", role: "country-coleads", col: 4, label: "Co-leads update assumptions", detail: "In the shared file; SMEs consulted.", kind: "task", actions: [{ id: "next", label: "Assumptions updated", to: "A7", tone: "primary" }] },
-  { id: "A7", phase: "afterL3", role: "country-lead", col: 5, label: "Push to Assumption Owner & Reviewer", detail: "Lead only, or can any Co-lead push? (open query)", kind: "task", openQuery: "Q8", actions: [{ id: "next", label: "Push for review", to: "A8", tone: "primary" }] },
+  { id: "A3", phase: "afterL3", role: "forecast-owner", col: 2, label: "Confirm as is", detail: "No update; reason recorded.", kind: "task", actions: [{ id: "next", label: "Confirm as is", to: "end", tone: "primary", note: { label: "Reason for no update", required: true } }] },
+  { id: "A4", phase: "afterL3", role: "coe", col: 1, label: "Central baseline", detail: "CoE sets the starting point (current Vn). Countries are then notified automatically.", kind: "task", actions: [{ id: "next", label: "Baseline set", to: "A5", tone: "primary" }] },
+  { id: "A5", phase: "afterL3", role: "coe", col: 3, label: "Notify Countries", detail: "Automatic. Athena notifies the countries in scope, creates the Country Assumption Editor Lead role and a local country copy for each team.", kind: "system", effect: "notify", actions: [{ id: "auto", label: "Notify Countries", to: "A6" }] },
+  { id: "A6", phase: "afterL3", role: "country-coleads", col: 4, label: "Country SME inputs", detail: "Country team records which SMEs were consulted and their input, and proposes the due date (the requester sets the deadline; the Forecast Owner can negotiate).", kind: "task", also: ["country"], actions: [{ id: "next", label: "SME inputs recorded", to: "A7", tone: "primary" }] },
+  { id: "A7", phase: "afterL3", role: "country-coleads", col: 5, label: "Country edits assumptions", detail: "Edit the local country copy (auto-saved until submission; versions and scenarios can be compared at any time), then submit to the Assumption Owner & Reviewer. Who may submit is an open query.", kind: "task", openQuery: "Q8", also: ["country"], actions: [{ id: "next", label: "Submit to Region", to: "A8", tone: "primary" }] },
   {
-    id: "A8", phase: "afterL3", role: "aor", col: 6, label: "Assumption review", detail: "Region holder accepts / rejects.", kind: "decision",
+    id: "A8", phase: "afterL3", role: "aor", col: 6, label: "Region review", detail: "Region holder accepts / rejects.", kind: "decision",
     actions: [
       { id: "accept", label: "Accept", to: "A9", tone: "primary" },
-      { id: "reject", label: "Reject → revise", to: "A6", tone: "reject", note: NOTE_RATIONALE },
+      { id: "reject", label: "Reject → revise", to: "A7", tone: "reject", note: NOTE_RATIONALE },
     ],
   },
   { id: "A9", phase: "afterL3", role: "coe", col: 7, label: "Technical QA", detail: "CoE validates inputs; consolidates.", kind: "task", actions: [{ id: "next", label: "QA complete", to: "A10", tone: "primary" }] },
-  { id: "A10", phase: "afterL3", role: "forecast-owner", col: 8, label: "Global confirms", detail: "Forecast Owner reviews the consolidated view; may challenge / edit. Part of the two-button handshake.", kind: "task", openQuery: "Q5", actions: [] },
-  { id: "A11", phase: "afterL3", role: "aor", col: 8, label: "Region confirms", detail: "Assumption Owner & Reviewer; two-button handshake + rationale. Alignment itself stays offline for now.", kind: "task", openQuery: "Q5", actions: [] },
-  { id: "A12", phase: "afterL3", role: "sanity", col: 9, label: "Vn+1 pushed to SANITY", detail: "Final version only; becomes Source of Truth.", kind: "system", actions: [{ id: "auto", label: "Push Vn+1", to: "A13" }] },
-  { id: "A13", phase: "afterL3", role: "forecast-owner", col: 9, label: "Notify Region & Countries", detail: "Final outcome; rationale if Global edited.", kind: "task", actions: [{ id: "next", label: "Notify Region & Countries", to: "end", tone: "primary" }] },
+  { id: "A10", phase: "afterL3", role: "forecast-owner", col: 8, label: "Global confirms", detail: "Forecast Owner reviews the consolidated view; may challenge / edit. Alignment is required: both sides confirm, with a rationale.", kind: "task", openQuery: undefined, actions: [] },
+  { id: "A11", phase: "afterL3", role: "aor", col: 8, label: "Region confirms", detail: "Assumption Owner & Reviewer; two-button handshake + rationale. A common Global and Regional baseline is maintained.", kind: "task", actions: [] },
+  { id: "A12", phase: "afterL3", role: "forecast-owner", col: 9, label: "New version Vn+1", detail: "The aligned Vn+1 becomes the Source of Truth in Athena. Automatic.", kind: "system", effect: "publish", actions: [{ id: "auto", label: "Publish Vn+1", to: "A13" }] },
+  { id: "A13", phase: "afterL3", role: "forecast-owner", col: 10, label: "Notify Region & Countries", detail: "Final outcome; rationale if Global edited.", kind: "task", actions: [{ id: "next", label: "Notify Region & Countries", to: "A14", tone: "primary" }] },
+  { id: "A14", phase: "afterL3", role: "sanity", col: 10, label: "Archive", detail: "The aligned version and its scenarios are archived in SANITY for leadership review. Automatic.", kind: "system", effect: "archive", actions: [{ id: "auto", label: "Archive Vn+1", to: "end" }] },
 ];
 
 export const STEP_MAP: Record<string, FlowStep> = Object.fromEntries(STEPS.map((s) => [s.id, s]));
@@ -251,7 +255,7 @@ export function edgesOf(phase: PhaseId): FlowEdge[] {
       edges.push({ from: s.id, to: a.to, style: a.tone === "reject" ? "reject" : "solid" });
     }
   }
-  if (phase === "initial") edges.push({ from: "I8", to: "I4", style: "optional" });
+  if (phase === "initial") edges.push({ from: "I9", to: "I4", style: "optional" });
   if (phase === "beforeL3") edges.push({ from: "B10", to: "B4", style: "optional" });
   if (phase === "afterL3") {
     edges.push({ from: "A10", to: "A11", style: "solid", twoWay: true });

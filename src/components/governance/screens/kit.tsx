@@ -125,6 +125,8 @@ export function ActionBar({ c, stepId }: { c: GovCase; stepId: string }) {
   const note = typed || composed;
   const blocked = (id: string) => {
     const a = step.actions.find((x) => x.id === id)!;
+    // Q8 (open): by default only the Country Assumption Editor Lead submits to the Assumption Owner & Reviewer.
+    if (stepId === "A7" && id === "next" && t.state.settings.q8 === "lead" && t.actor === "country-colead") return "Only the Country Assumption Editor Lead can submit (open query Q8).";
     if (a.note?.required && !note) return a.note.label + " is required.";
     return blockers(c, stepId, id);
   };

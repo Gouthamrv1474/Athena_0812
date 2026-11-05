@@ -7,15 +7,17 @@ import { FlowDiagram, FlowLegend } from "./flow-diagram";
 import { StepDetail } from "./step-detail";
 import { useGovernance } from "./governance-store";
 import { PHASES, PHASE_ORDER, rolesFor, type PhaseId } from "@/lib/governance/flow";
-import { ARCHETYPES, overrideCount, type ArchetypeId } from "@/lib/governance/archetypes";
+import { PLATFORMS, SOURCES, overrideCount, type PlatformId, type SourceId } from "@/lib/governance/archetypes";
 import { ACTOR_LABELS } from "@/lib/governance/engine";
 import { cn } from "@/lib/utils";
 
 export function FlowExplorer() {
   const { actor } = useGovernance();
   const [phase, setPhase] = React.useState<PhaseId>("afterL3");
-  const [selected, setSelected] = React.useState<string>("A4");
-  const [archetype, setArchetype] = React.useState<ArchetypeId>("bio");
+  const [selected, setSelected] = React.useState<string>("A5");
+  const [platform, setPlatform] = React.useState<PlatformId>("biosimilars");
+  const [source, setSource] = React.useState<SourceId>("in-house");
+  const profile = { platform, source };
   const [highlight, setHighlight] = React.useState(true);
 
   const roles = rolesFor(actor, phase);
@@ -52,15 +54,15 @@ export function FlowExplorer() {
         </div>
         <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
           <label className="flex items-center gap-2">
-            <span className="font-semibold">Archetype</span>
-            <select
-              value={archetype}
-              onChange={(e) => setArchetype(e.target.value as ArchetypeId)}
-              className="h-8 rounded-lg border bg-card px-2 text-xs font-medium text-navy-900 outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
-            >
-              {ARCHETYPES.map((a) => (
-                <option key={a.id} value={a.id}>{a.label}</option>
-              ))}
+            <span className="font-semibold">CCO Platform</span>
+            <select value={platform} onChange={(e) => setPlatform(e.target.value as PlatformId)} className="h-8 rounded-lg border bg-card px-2 text-xs font-medium text-navy-900 outline-none focus-visible:ring-3 focus-visible:ring-ring/40">
+              {PLATFORMS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+            </select>
+          </label>
+          <label className="flex items-center gap-2">
+            <span className="font-semibold">Product Source</span>
+            <select value={source} onChange={(e) => setSource(e.target.value as SourceId)} className="h-8 rounded-lg border bg-card px-2 text-xs font-medium text-navy-900 outline-none focus-visible:ring-3 focus-visible:ring-ring/40">
+              {SOURCES.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
             </select>
           </label>
           <label className="flex items-center gap-2">
@@ -72,7 +74,7 @@ export function FlowExplorer() {
 
       <p className="text-sm text-muted-foreground">
         <span className="font-semibold text-navy-800">{PHASES[phase].label}.</span> {PHASES[phase].blurb}{" "}
-        {overrideCount(archetype) === 0 && <span className="text-xs">No archetype-specific differences recorded yet; every archetype follows this skeleton.</span>}
+        {overrideCount(profile) === 0 && <span className="text-xs">No platform- or source-specific differences recorded yet; every project follows this skeleton.</span>}
       </p>
 
       <div className="grid gap-4 xl:grid-cols-[1fr_320px]">
@@ -80,7 +82,7 @@ export function FlowExplorer() {
           <FlowDiagram phase={phase} selectedId={selected} onSelect={setSelected} highlightRoles={highlight ? roles : undefined} />
           <FlowLegend />
         </div>
-        <StepDetail stepId={selected} archetype={archetype} />
+        <StepDetail stepId={selected} profile={profile} />
       </div>
     </div>
   );

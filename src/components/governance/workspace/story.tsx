@@ -99,7 +99,7 @@ function Finale({ onReplay }: { onReplay: () => void }) {
 
 /** Sticky narration bar: who is acting, what is happening, and the buttons that move the story. */
 function StoryBar({ beats, index, onNext }: { beats: Beat[]; index: number; onNext: () => void }) {
-  const { state, actor, fillAs, actAs, confirmAs, advance, setActor, startCycle, markL3 } = useGovernance();
+  const { state, actor, fillAs, actAs, confirmAs, advance, setActor, startCycle, markL3, overrideDeadline } = useGovernance();
   const beat = beats[index];
   const c = state.cases[F];
   const done = !!beat.done?.(c);
@@ -137,6 +137,13 @@ function StoryBar({ beats, index, onNext }: { beats: Beat[]; index: number; onNe
           )}
           {!done && p?.kind === "confirm" && <Button onClick={() => confirmAs(beat.actor, F, p.side, p.note, c.ai === "degraded")}>Confirm as {ACTOR_NAMES[beat.actor].split(" ")[0]}</Button>}
           {!done && p?.kind === "advance" && <Button onClick={() => advance(p.days)}><FastForward /> Fast-forward {p.days} days</Button>}
+          {!done && p?.kind === "fill" && (
+            <>
+              <Button variant="secondary" onClick={() => fillAs(beat.actor, F)}><Wand2 /> Fill the screen for me</Button>
+              <p className="text-[11px] text-navy-300">Or edit the assumptions yourself. The story continues once every change has evidence.</p>
+            </>
+          )}
+          {!done && p?.kind === "deadline" && <Button onClick={() => overrideDeadline(F, p.days, p.note)}>Agree {p.days} days as {ACTOR_NAMES[beat.actor].split(" ")[0]}</Button>}
           {!done && p?.kind === "start" && <Button onClick={() => startCycle(F)}>Raise the request as {ACTOR_NAMES[beat.actor].split(" ")[0]}</Button>}
           {!done && p?.kind === "l3" && <Button onClick={() => markL3(F)}>Mark L-3 reached</Button>}
           {done && <Button onClick={onNext} className="bg-gold-400 text-navy-900 hover:bg-gold-300">{index === beats.length - 1 ? "Finish" : "Continue"} <ArrowRight /></Button>}

@@ -14,7 +14,7 @@ const TABS: { href: string; label: string; icon: typeof Sparkles; exact?: boolea
   { href: "/governance", label: "Forecast cases", icon: LayoutList, exact: true },
   { href: "/governance/flow", label: "Flow chart", icon: Workflow },
   { href: "/governance/case-log", label: "Case log", icon: ClipboardList },
-  { href: "/governance/open-queries", label: "Open queries", icon: HelpCircle, badge: String(OPEN_QUERIES.length) },
+  { href: "/governance/open-queries", label: "Open queries", icon: HelpCircle, badge: `${OPEN_QUERIES.filter((q) => q.status === "Open").length} open` },
 ];
 
 export function GovernanceNav() {

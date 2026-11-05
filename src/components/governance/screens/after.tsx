@@ -1,14 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { AlertCircle, CheckCircle2, FileSpreadsheet, Handshake, Mail, ShieldAlert } from "lucide-react";
+import { AlertCircle, CheckCircle2, Handshake, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ASSUMPTIONS, COUNTRIES, COUNTRY_MAP, PEOPLE, SCENARIOS, fmtImpact, impactOf } from "@/lib/governance/assumptions";
-import { ACTOR_LABELS, FIXED_WINDOW_DAYS, formatDay, type GovCase } from "@/lib/governance/engine";
+import { ACTOR_LABELS, formatDay, rolesOf, type GovCase } from "@/lib/governance/engine";
 import { changedRows, projectedNetSales } from "@/lib/governance/step-rules";
-import { rolesFor } from "@/lib/governance/flow";
 import { cn } from "@/lib/utils";
-import { AiSummary, BaselineTable, BridgeChart, ChangesTable, ChecksPanel, CountryEditor, ReviewTable } from "./shared";
+import { AiSummary, BaselineTable, BridgeChart, ChangesTable, ChecksPanel, CountryEditor, ReviewTable, VersionCompare } from "./shared";
 import { ChipSelect, Facts, Field, Pill, ScreenFrame, SectionLabel, SelectInput, TextArea, TextInput, useTask } from "./kit";
 import { inputClass } from "@/components/forecast/section";
 import { TRIGGERS } from "@/lib/governance/assumptions";
@@ -33,9 +32,9 @@ export function RequestScreen({ c, stepId }: P & { stepId: "A1" | "B1" }) {
   );
 }
 
-// ---------- A1b / B2: Update? decision ----------
+// ---------- A2 / B2: Update? decision ----------
 
-export function UpdateDecisionScreen({ c, stepId, requestStep }: P & { stepId: "A1b" | "B2"; requestStep: "A1" | "B1" }) {
+export function UpdateDecisionScreen({ c, stepId, requestStep }: P & { stepId: "A2" | "B2"; requestStep: "A1" | "B1" }) {
   const t = useTask(c, stepId);
   const req = c.inputs[requestStep] ?? {};
   return (
@@ -52,9 +51,9 @@ export function UpdateDecisionScreen({ c, stepId, requestStep }: P & { stepId: "
   );
 }
 
-// ---------- A2 / B3: confirm as is ----------
+// ---------- A3 / B3: confirm as is ----------
 
-export function ConfirmAsIsScreen({ c, stepId }: P & { stepId: "A2" | "B3" }) {
+export function ConfirmAsIsScreen({ c, stepId }: P & { stepId: "A3" | "B3" }) {
   return (
     <ScreenFrame c={c} stepId={stepId} title="Confirm the forecast as is" intro="No update is needed. The forecast stays at the current Source of Truth version and no new version is created; the reason is recorded." noteLabel="Reason for no update">
       <Facts items={[{ label: "Stays at", value: `V${c.version}` }, { label: "2031 net sales", value: `$${c.netSales.toFixed(1)}M` }]} />
@@ -62,118 +61,69 @@ export function ConfirmAsIsScreen({ c, stepId }: P & { stepId: "A2" | "B3" }) {
   );
 }
 
-// ---------- A3: central baseline ----------
+// ---------- A4: central baseline ----------
 
 export function BaselineScreen({ c }: P) {
   const last = c.versions[c.versions.length - 1];
   return (
-    <ScreenFrame c={c} stepId="A3" title="Set the central baseline" intro="The CoE fixes the starting point for this cycle: the current Source of Truth. Countries change a known version, not a moving target.">
+    <ScreenFrame c={c} stepId="A4" title="Set the central baseline" intro="The CoE fixes the starting point for this cycle: the current Source of Truth. When you submit, Athena notifies the countries in scope automatically, creates the Editor Lead role and gives each Country team a local copy.">
       <Facts items={[{ label: "Baseline version", value: `V${c.version}` }, { label: "2031 net sales", value: `$${c.netSales.toFixed(1)}M` }, { label: "Pushed", value: last ? formatDay(last.day) : "—" }, { label: "Cycle", value: `#${c.cycle}` }]} />
       <BaselineTable c={c} />
     </ScreenFrame>
   );
 }
 
-// ---------- A4: Notify Countries ----------
+// ---------- A6: Country SME inputs ----------
 
-export function NotifyCountriesScreen({ c }: P) {
-  const t = useTask(c, "A4");
-  const fixed = t.state.settings.q1 === "fixed";
-  const days = fixed ? FIXED_WINDOW_DAYS : t.val<number>("days", FIXED_WINDOW_DAYS);
-  const countries = t.val<string[]>("countries", []);
-  const open = t.val<string[]>("assumptionsOpen", ASSUMPTIONS.map((a) => a.id));
-  const message = t.val("message", "Please review the baseline and submit your market assumptions with evidence.");
-  return (
-    <ScreenFrame c={c} stepId="A4" title="Notify Countries" intro="One step in Athena replaces the kickoff meeting. Choose who is notified, what they may change and how long they have; the Country Assumption Editor Lead role is created for each country." noteLabel="Comment: time window given to Countries and Global for new assumptions">
-      <div className="space-y-2">
-        <SectionLabel>Countries to notify</SectionLabel>
-        <ChipSelect options={COUNTRIES.map((k) => ({ id: k.code, label: k.name, sub: `Lead: ${k.lead}` }))} value={countries} onChange={(v) => t.set("countries", v)} />
-      </div>
-      <div className="space-y-2">
-        <SectionLabel>Assumptions Countries may change</SectionLabel>
-        <ChipSelect options={ASSUMPTIONS.map((a) => ({ id: a.id, label: a.label }))} value={open} onChange={(v) => t.set("assumptionsOpen", v)} />
-      </div>
-      <div className="grid gap-4 md:grid-cols-[200px_1fr]">
-        <Field label="Time window (days)" required hint={fixed ? "Q1 reading: fixed per archetype" : "Set by the Owner (open query Q1)"}>
-          <input className={cn(inputClass, "w-full")} type="number" min={1} disabled={fixed || !t.canEdit} value={days} onChange={(e) => t.set("days", Number(e.target.value))} />
-        </Field>
-        <Field label="Message to Countries"><TextArea value={message} onChange={(v) => t.set("message", v)} rows={2} /></Field>
-      </div>
-      <div className="rounded-lg border bg-muted/30 p-4 text-sm">
-        <p className="flex items-center gap-2 text-xs font-semibold text-muted-foreground"><Mail className="size-3.5" /> What Countries receive</p>
-        <p className="mt-2 font-medium text-navy-900">SDZ forecast update: input needed by {formatDay(t.state.day + (Number(days) || 0))}</p>
-        <p className="mt-1 text-muted-foreground">{message}</p>
-        <p className="mt-2 text-xs text-muted-foreground">To: {countries.length ? countries.map((k) => `${COUNTRY_MAP[k].name} (${COUNTRY_MAP[k].lead})`).join(", ") : "select countries"} · Baseline: V{c.version} · Reminders at D-3, D-2, D-1; escalation on D+1</p>
-      </div>
-    </ScreenFrame>
-  );
-}
-
-// ---------- A5: Editor Lead shares with Co-leads ----------
-
-export function ShareScreen({ c }: P) {
-  const t = useTask(c, "A5");
-  const assign = t.val<Record<string, string[]>>("assign", {});
-  const smes = t.val<string[]>("smes", []);
-  return (
-    <ScreenFrame c={c} stepId="A5" title="Share the forecast with your Co-leads" intro="As Country Assumption Editor Lead you pass the forecast to the Co-leads who will update the assumptions in the shared file, and note which SMEs they will consult.">
-      {c.countries.map((k) => {
-        const country = COUNTRY_MAP[k];
-        return (
-          <div key={k} className="rounded-lg border p-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm font-semibold text-navy-900">{country.name} <span className="font-normal text-muted-foreground">· Editor Lead {country.lead}</span></p>
-              <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><FileSpreadsheet className="size-3.5" /> SDZ_Assumptions_{k}_V{c.version}.xlsx</span>
-            </div>
-            <div className="mt-2"><SectionLabel>Co-leads</SectionLabel></div>
-            <div className="mt-1.5"><ChipSelect options={country.coleads.map((n) => ({ id: n, label: n }))} value={assign[k] ?? []} onChange={(v) => t.set("assign", { ...assign, [k]: v })} /></div>
-          </div>
-        );
-      })}
-      <div className="space-y-2">
-        <SectionLabel>SMEs the Co-leads will consult</SectionLabel>
-        <ChipSelect options={PEOPLE.smes.map((n) => ({ id: n, label: n }))} value={smes} onChange={(v) => t.set("smes", v)} />
-      </div>
-      {c.deadline && <p className="text-xs text-muted-foreground">Response due {formatDay(c.deadline.dueDay)}. {c.countries.length} countr{c.countries.length > 1 ? "ies" : "y"} notified.</p>}
-    </ScreenFrame>
-  );
-}
-
-// ---------- A6: Co-leads update assumptions ----------
-
-export function CoLeadEditScreen({ c }: P) {
+export function SmeInputsScreen({ c }: P) {
   const t = useTask(c, "A6");
-  const own = changedRows(c);
-  const missing = own.filter((r) => !r.prop.evidence.trim()).length;
   const d = c.deadline;
+  const days = t.val<number>("days", d?.requestedDays ?? 10);
   return (
-    <ScreenFrame c={c} stepId="A6" title="Update assumptions in the shared file" intro="Change the assumptions that differ in your market and attach the evidence. Region reviews these next, so each change should stand on its own. In this demo you cover every notified market; in production each country team edits its own file.">
-      <Facts items={[
-        { label: "Your changes", value: own.length },
-        { label: "Missing evidence", value: missing ? <Pill tone="bad">{missing}</Pill> : <Pill tone="ok">None</Pill> },
-        { label: "Response due", value: d ? `${formatDay(d.dueDay)}` : "—" },
-        { label: "Reminders sent", value: d && d.remindersSent.length ? d.remindersSent.map((x) => `D-${x}`).join(", ") : "None yet" },
-      ]} />
-      <CountryEditor c={c} />
-      <BridgeChart c={c} title="What your changes do to 2031 net sales (USD m)" />
-      {t.canEdit && <p className="text-xs text-muted-foreground">Only the Editor Lead pushes to the Assumption Owner &amp; Reviewer (open query Q8). When you are done, the Lead takes the next step.</p>}
+    <ScreenFrame c={c} stepId="A6" title="Country SME inputs" intro="You were notified automatically and have a local copy of the forecast. Record which SMEs you consulted and what they said, and propose when you can respond: the requester sets the deadline, and the Forecast Owner can negotiate it.">
+      <div className="rounded-lg border bg-muted/30 p-3 text-sm">
+        <p className="flex items-center gap-2 font-medium text-navy-900"><Info className="size-4" /> Notified automatically</p>
+        <p className="mt-1 text-xs text-muted-foreground">Countries: {c.countries.map((k) => COUNTRY_MAP[k].name).join(", ")}. Baseline: V{c.version}. Default response window: {d ? `${d.requestedDays} days (until ${formatDay(d.dueDay)})` : "not set"}.</p>
+      </div>
+      <div className="space-y-2">
+        <SectionLabel>SMEs consulted</SectionLabel>
+        <ChipSelect options={PEOPLE.smes.map((n) => ({ id: n, label: n }))} value={t.val<string[]>("smes", [])} onChange={(v) => t.set("smes", v)} />
+      </div>
+      <Field label="What the SMEs said" required hint="Short notes per SME or theme. These support the evidence you attach to individual changes."><TextArea value={t.val("smeNotes", "")} onChange={(v) => t.set("smeNotes", v)} rows={4} /></Field>
+      <div className="grid gap-4 md:grid-cols-[220px_1fr]">
+        <Field label="Proposed response (days from notification)" required hint={`Would be due ${formatDay((d?.setDay ?? 0) + (Number(days) || 0))}`}>
+          <input className={cn(inputClass, "w-full")} type="number" min={1} disabled={!t.canEdit} value={days} onChange={(e) => t.set("days", Number(e.target.value))} />
+        </Field>
+        <p className="self-end rounded-lg border border-dashed p-3 text-xs text-muted-foreground">Q1: the requesting Country team (or Region) proposes the date. The Forecast Owner can modify or negotiate it, and may also set an annual planning deadline.</p>
+      </div>
     </ScreenFrame>
   );
 }
 
-// ---------- A7: push ----------
+// ---------- A7: Country edits assumptions ----------
 
-export function PushScreen({ c }: P) {
+export function CountryEditScreen({ c }: P) {
   const t = useTask(c, "A7");
   const rows = changedRows(c);
-  const noEvidence = rows.filter((r) => !r.prop.evidence.trim()).length;
-  const total = Math.round(rows.reduce((s, r) => s + impactOf(ASSUMPTIONS.find((a) => a.id === r.id)!, c.assumptions[r.id], r.prop.value, COUNTRY_MAP[r.country].weight), 0) * 10) / 10;
+  const missing = rows.filter((r) => !r.prop.evidence.trim()).length;
+  const d = c.deadline;
+  const q8lead = t.state.settings.q8 === "lead";
+  const total = Math.round(rows.reduce((sum, r) => sum + impactOf(ASSUMPTIONS.find((a) => a.id === r.id)!, c.assumptions[r.id], r.prop.value, COUNTRY_MAP[r.country].weight), 0) * 10) / 10;
   return (
-    <ScreenFrame c={c} stepId="A7" title="Push assumptions to the Assumption Owner & Reviewer" intro="Review what the Co-leads prepared and send it to Region for review. Held by the Editor Lead; whether any Co-lead may push is open query Q8.">
-      <Facts items={[{ label: "Countries", value: c.countries.map((k) => k).join(", ") }, { label: "Changes", value: rows.length }, { label: "Evidence", value: noEvidence ? <Pill tone="bad">{noEvidence} missing</Pill> : <Pill tone="ok">Complete</Pill> }, { label: "Estimated effect", value: fmtImpact(total) }]} />
-      <ChangesTable c={c} />
-      <BridgeChart c={c} />
-      <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><AlertCircle className="size-3.5" /> Goes to: {c.holders.aor.join(", ")} (Assumption Owner &amp; Reviewer, Region){t.state.settings.q8 === "any" ? " · Q8 reading: any Co-lead can push" : ""}</p>
+    <ScreenFrame c={c} stepId="A7" title="Country edits assumptions" intro="Edit your local country copy: change only what differs in your market and attach evidence for every change. Changes auto-save until you submit, and you can compare versions and scenarios at any time. In this demo you cover every notified market; in production each Country team edits its own copy." noteLabel="Note to Region (optional)">
+      <Facts items={[
+        { label: "Your changes", value: rows.length },
+        { label: "Missing evidence", value: missing ? <Pill tone="bad">{missing}</Pill> : <Pill tone="ok">None</Pill> },
+        { label: "Response due", value: d ? formatDay(d.dueDay) : "—" },
+        { label: "Estimated effect", value: fmtImpact(total) },
+      ]} />
+      <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+        <CheckCircle2 className="size-4 text-emerald-600" /> Local country copy, auto-saved. {d ? <>Date proposed by {d.requestedBy.split(" · ")[0]}{d.agreedBy ? `, agreed by ${d.agreedBy.split(" · ")[0]}` : ""}.</> : null}
+      </div>
+      <CountryEditor c={c} />
+      <VersionCompare c={c} />
+      <BridgeChart c={c} title="What the changes do to 2031 net sales (USD m)" />
+      <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><AlertCircle className="size-3.5" /> Submitting sends this to {c.holders.aor.join(", ")} (Assumption Owner &amp; Reviewer, Region). {q8lead ? "Only the Country Assumption Editor Lead can submit (open query Q8)." : "Q8 reading: any Co-lead can submit."}</p>
     </ScreenFrame>
   );
 }
@@ -185,7 +135,7 @@ export function ReviewScreen({ c }: P) {
   const accepted = rows.filter((r) => c.review[r.country]?.[r.id]?.status === "accepted").length;
   const rejected = rows.filter((r) => c.review[r.country]?.[r.id]?.status === "rejected").length;
   return (
-    <ScreenFrame c={c} stepId="A8" title="Review country assumptions" intro="As Assumption Owner & Reviewer, mark each assumption accepted or rejected with a reason. The decision is accept or reject: if anything is rejected, the whole push goes back to the Co-leads." noteLabel="Rationale for sending back (defaults to your comments on rejected assumptions)">
+    <ScreenFrame c={c} stepId="A8" title="Review country assumptions" intro="As Assumption Owner & Reviewer, mark each assumption accepted or rejected with a reason. The decision is accept or reject: if anything is rejected, the whole submission goes back to the Country team." noteLabel="Rationale for sending back (defaults to your comments on rejected assumptions)">
       <AiSummary c={c} stepId="A8" />
       <Facts items={[{ label: "To review", value: rows.length }, { label: "Accepted", value: <Pill tone="ok">{accepted}</Pill> }, { label: "Rejected", value: rejected ? <Pill tone="bad">{rejected}</Pill> : 0 }, { label: "Pending", value: rows.length - accepted - rejected }]} />
       <ReviewTable c={c} />
@@ -244,17 +194,16 @@ export function HandshakeScreen({ c }: P) {
   const [gNote, setGNote] = React.useState("");
   const [rNote, setRNote] = React.useState("");
   const [dNote, setDNote] = React.useState("");
-  const roles = rolesFor(t.actor, c.lifecycle);
+  const roles = rolesOf(c, t.actor);
   const projected = projectedNetSales(c);
   const hs = c.handshake;
-  const q5 = t.state.settings.q5;
   const degraded = c.ai === "degraded";
   const acked = t.val("ackDegraded", false);
   const canGlobal = roles.includes("forecast-owner") && !hs.global && (!degraded || acked);
   const canRegion = roles.includes("aor") && !hs.region;
 
   return (
-    <ScreenFrame c={c} stepId="A10" title="Global ⇄ Region handshake" intro="Both sides confirm the consolidated outcome, each with a rationale. Athena records both; the alignment conversation itself happens offline for now." noFooter>
+    <ScreenFrame c={c} stepId="A10" title="Global ⇄ Region handshake" intro="Alignment is required. Both sides confirm the consolidated outcome, each with a rationale, so a common baseline is kept from the Global and the Regional perspective. Athena records both; the alignment conversation itself happens offline for now." noFooter>
       <Facts items={[{ label: `Current (V${c.version})`, value: `$${c.netSales.toFixed(1)}M` }, { label: `Proposed (V${c.version + 1})`, value: `$${projected.toFixed(1)}M` }, { label: "Net change", value: fmtImpact(Math.round((projected - c.netSales) * 10) / 10) }, { label: "Changes in this cycle", value: changedRows(c).length }]} />
       <AiSummary c={c} stepId="A10" />
       <BridgeChart c={c} title="From the current version to the proposed one (USD m)" />
@@ -283,17 +232,17 @@ export function HandshakeScreen({ c }: P) {
         </p>
       )}
       {hs.notes.length > 0 && <ul className="space-y-1 rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">{hs.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
-      {t.actor === "accountable" && c.stepId === "A10" && (
-        <div className="rounded-lg border border-yellow-300 bg-yellow-50 p-3 text-xs text-yellow-950">
-          <p className="flex items-center gap-1.5 font-semibold"><ShieldAlert className="size-3.5" /> Q5 · If you cannot align</p>
-          <p className="mt-1">{q5 === "global" ? "Assumed: Global has the last say." : "Assumed: the handshake is escalated."}{hs.escalated && " Escalation already logged."}</p>
+      {c.stepId === "A10" && (roles.includes("forecast-owner") || roles.includes("aor")) && (
+        <div className="rounded-lg border border-navy-200 bg-navy-50/50 p-3 text-xs text-navy-900">
+          <p className="flex items-center gap-1.5 font-semibold"><Info className="size-3.5" /> If you have not aligned yet</p>
+          <p className="mt-1 text-muted-foreground">There is no override: the version cannot be published until Global and Region both confirm. Record where you are and keep talking offline.</p>
           <div className="mt-2 flex gap-2">
-            <input className={inputClass} placeholder="Rationale" value={dNote} onChange={(e) => setDNote(e.target.value)} />
-            <Button variant="outline" disabled={!dNote.trim()} onClick={() => { t.resolve(c.forecastId, dNote); setDNote(""); }}>{q5 === "global" ? "Global decides" : "Escalate"}</Button>
+            <input className={inputClass} placeholder="What is still open" value={dNote} onChange={(e) => setDNote(e.target.value)} />
+            <Button variant="outline" disabled={!dNote.trim()} onClick={() => { t.notAligned(c.forecastId, dNote); setDNote(""); }}>Record: not yet aligned</Button>
           </div>
         </div>
       )}
-      {!(c.stepId === "A10") && <p className="text-xs text-muted-foreground">Handshake complete.</p>}
+      {!(c.stepId === "A10") && <p className="text-xs text-muted-foreground">Handshake complete: aligned.</p>}
     </ScreenFrame>
   );
 }
@@ -347,8 +296,8 @@ export function NotifyOutcomeScreen({ c }: P) {
   const notify = t.val<string[]>("notify", []);
   const edited = c.handshake.notes.some((n) => n.startsWith("Global (last say)"));
   return (
-    <ScreenFrame c={c} stepId="A13" title="Notify Region and Countries of the outcome" intro="The final outcome goes to everyone involved. If Global edited anything, the rationale is included.">
-      <Facts items={[{ label: "New Source of Truth", value: `V${c.version}` }, { label: "2031 net sales", value: `$${c.netSales.toFixed(1)}M` }, { label: "Change", value: v ? fmtImpact(v.delta) : "—" }, { label: "Pushed to SANITY", value: v ? formatDay(v.day) : "—" }]} />
+    <ScreenFrame c={c} stepId="A13" title="Notify Region and Countries of the outcome" intro="The final outcome goes to everyone involved. If Global edited anything, the rationale is included. After you submit, the aligned version and its scenarios are archived in SANITY.">
+      <Facts items={[{ label: "New Source of Truth", value: `V${c.version}` }, { label: "2031 net sales", value: `$${c.netSales.toFixed(1)}M` }, { label: "Change", value: v ? fmtImpact(v.delta) : "—" }, { label: "Published in Athena", value: v ? formatDay(v.day) : "—" }]} />
       <div className="space-y-2">
         <SectionLabel>Recipients</SectionLabel>
         <ChipSelect options={[{ id: "Regions", label: "Regions" }, { id: "Countries", label: "Countries", sub: c.countries.join(", ") }, { id: "Cross-functional stakeholders", label: "Cross-functional stakeholders" }, { id: "Audience", label: "Audience (read-only)" }]} value={notify} onChange={(x) => t.set("notify", x)} />

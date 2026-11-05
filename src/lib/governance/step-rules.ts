@@ -77,7 +77,11 @@ export function requirements(c: GovCase, stepId: string, actionId: string): Req[
   const noteOk = !!String(g("note", "")).trim();
   switch (stepId) {
     case "I1":
-      return [r("Business rationale entered", !!String(g("rationale", "")).trim(), "Add the business rationale for the request."), r("At least one geography in scope", g<string[]>("scope", []).length > 0, "Select at least one geography in scope.")];
+      return [
+        r("CCO Platform and Product Source chosen", !!g("platform", "") && !!g("source", ""), "Choose the CCO Platform and the Product Source."),
+        r("Business rationale entered", !!String(g("rationale", "")).trim(), "Add the business rationale for the request."),
+        r("At least one geography in scope", g<string[]>("scope", []).length > 0, "Select at least one geography in scope."),
+      ];
     case "I2":
       return [r("Forecast Owner chosen", !!g("owner", ""), "Choose a Forecast Owner."), r("Co-owner chosen", !!g("coowner", ""), "Choose a Co-owner.")];
     case "I3":
@@ -95,22 +99,24 @@ export function requirements(c: GovCase, stepId: string, actionId: string): Req[
     case "A1":
       return [r("Trigger chosen", !!g("trigger", ""), "Choose the trigger for the update."), r("What changed described", !!String(g("detail", "")).trim(), "Describe what changed.")];
     case "B2":
-    case "A1b":
+    case "A2":
       return [r("Justification recorded", !!String(g("justification", "")).trim(), "Record the justification for the decision.")];
     case "B3":
-    case "A2":
+    case "A3":
       return [r("Reason for no update entered", noteOk, "Enter the reason for no update.")];
     case "B4":
       return [r("At least one assumption changed", Object.keys(c.draft).length > 0, "Make at least one assumption change."), r("Every change has a reason", Object.values(c.draft).every((d) => d.note.trim()), "Give a reason for every change.")];
     case "B5":
       return [r("QA checks run and all passed", allPass(g<Record<string, CheckResult> | undefined>("results", undefined), QA_CHECKS.model.map((x) => x.id)), "Run the QA checks; all must pass.")];
-    case "A4":
-      return [r("At least one country selected", g<string[]>("countries", []).length > 0, "Select at least one country to notify."), r("Time window comment entered", noteOk, "Add the comment recording the time window.")];
-    case "A5": {
-      const assign = g<Record<string, string[]>>("assign", {});
-      return [r("A Co-lead assigned for every country", c.countries.length > 0 && c.countries.every((k) => (assign[k] ?? []).length > 0), "Assign at least one Co-lead for every country.")];
-    }
     case "A6": {
+      const days = Number(g("days", c.deadline?.requestedDays ?? 0));
+      return [
+        r("SMEs consulted recorded", g<string[]>("smes", []).length > 0, "Record which SMEs were consulted."),
+        r("SME input noted", !!String(g("smeNotes", "")).trim(), "Note what the SMEs said."),
+        r("Proposed due date set", days >= 1, "Propose a response date (in days)."),
+      ];
+    }
+    case "A7": {
       const rows = changedRows(c);
       const rejected = Object.values(c.review).some((m) => Object.values(m).some((x) => x.status === "rejected"));
       return [
@@ -118,10 +124,6 @@ export function requirements(c: GovCase, stepId: string, actionId: string): Req[
         r("Every change has evidence", rows.every((x) => x.prop.evidence.trim()), "Every change needs evidence."),
         r("Rejected assumptions revised", !rejected, "Edit the rejected assumptions before resubmitting."),
       ];
-    }
-    case "A7": {
-      const rows = changedRows(c);
-      return [r("There are changes to push", rows.length > 0, "There are no changes to push."), r("Every change has evidence", rows.every((x) => x.prop.evidence.trim()), "Every change needs evidence before it can be pushed.")];
     }
     case "A8": {
       const rows = changedRows(c);
@@ -153,7 +155,7 @@ export function autofill(c: GovCase, stepId: string, actionId?: string) {
 
   switch (stepId) {
     case "I1":
-      setAll({ launch: "Mar 2027", scope: ["Germany", "France", "Italy", "Spain", "UK"], rationale: "Strategic biosimilar launch; the originator loses exclusivity in 2027 and the EU5 opportunity justifies a global forecast.", requester: "CCO Platform team" });
+      setAll({ launch: "Mar 2027", platform: inp<string>(c, "I1", "platform", c.platform), source: inp<string>(c, "I1", "source", c.source), scope: ["Germany", "France", "Italy"], rationale: "Strategic biosimilar launch; the originator loses exclusivity in 2027 and the EU5 opportunity justifies a global forecast.", requester: "CCO Platform team" });
       break;
     case "I2":
       setAll({ owner: PEOPLE.owners[0], coowner: PEOPLE.coe[0], backup: PEOPLE.coe[1], note: "Owner and Co-owner confirmed by the CCO" });
@@ -177,7 +179,7 @@ export function autofill(c: GovCase, stepId: string, actionId?: string) {
       setAll({ trigger: "Launch timing change", detail: "Regulatory launch milestone moved by two months.", affected: ["launch-delay", "time-to-peak"], evidence: "Regulatory agency correspondence, 28 Oct 2026", urgency: "Normal" });
       break;
     case "B2":
-    case "A1b":
+    case "A2":
       setAll({ justification: actionId === "no" ? "Launch change is within the existing forecast tolerance." : "Launch slip and timing materially change uptake; an update is needed.", ...(actionId === "no" ? { note: "No material change to the forecast" } : {}) });
       break;
     case "B4":
@@ -186,13 +188,10 @@ export function autofill(c: GovCase, stepId: string, actionId?: string) {
     case "B5":
       setAll({ results: evaluateChecks(c, "model") });
       break;
-    case "A4":
-      setAll({ days: 7, countries: ["DE", "FR", "IT"], assumptionsOpen: Object.keys(ASSUMPTION_MAP), message: "Please review the baseline and submit your market assumptions with evidence.", note: "Countries and Global have 7 days to give new assumptions" });
+    case "A6":
+      setAll({ smes: [PEOPLE.smes[0], PEOPLE.smes[1]], smeNotes: "Pricing SME: tender discounts are moving up. Market access SME: listing timelines are slipping.", days: 7 });
       break;
-    case "A5":
-      setAll({ assign: Object.fromEntries(c.countries.map((k) => [k, COUNTRIES.find((x) => x.code === k)!.coleads.slice(0, 1)])), smes: [PEOPLE.smes[0]] });
-      break;
-    case "A6": {
+    case "A7": {
       for (const country of c.countries) {
         const demo = DEMO_PROPOSALS[country] ?? {};
         c.proposals[country] = { ...(c.proposals[country] ?? {}) };

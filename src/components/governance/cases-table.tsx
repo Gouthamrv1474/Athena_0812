@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { FORECASTS } from "@/lib/forecast-data";
 import { PHASES, ROLES, STEP_MAP } from "@/lib/governance/flow";
-import { archetypeLabel } from "@/lib/governance/archetypes";
+import { platformLabel, sourceLabel } from "@/lib/governance/archetypes";
 import { ACTIVE_ACTORS, ACTOR_LABELS, canAct, formatDay, stepOf, waitingOn } from "@/lib/governance/engine";
 import { useGovernance } from "./governance-store";
 import { DemoClock } from "./journey-panels";
@@ -26,7 +26,8 @@ export function CasesTable() {
           <TableHeader>
             <TableRow>
               <TableHead>Forecast</TableHead>
-              <TableHead>Archetype</TableHead>
+              <TableHead>CCO Platform</TableHead>
+              <TableHead>Product Source</TableHead>
               <TableHead>Lifecycle</TableHead>
               <TableHead>Current step</TableHead>
               <TableHead>Waiting on</TableHead>
@@ -46,7 +47,8 @@ export function CasesTable() {
               return (
                 <TableRow key={f.id}>
                   <TableCell className="font-medium text-navy-900">{f.product}</TableCell>
-                  <TableCell>{archetypeLabel(c.archetype)}</TableCell>
+                  <TableCell>{platformLabel(c.platform)}</TableCell>
+                  <TableCell>{sourceLabel(c.source)}{c.regionOwned ? " · Region-owned" : ""}</TableCell>
                   <TableCell>{PHASES[c.lifecycle].short}</TableCell>
                   <TableCell>
                     {step ? (

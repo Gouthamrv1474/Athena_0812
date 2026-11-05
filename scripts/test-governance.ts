@@ -2,9 +2,10 @@
 // No framework: a tiny harness, so the suite has no extra dependencies beyond esbuild (used to bundle it).
 
 import { seedState, walkthroughStart } from "@/lib/governance/seed";
+import * as Engine from "@/lib/governance/engine";
 import {
   ACTIVE_ACTORS,
-  FIXED_WINDOW_DAYS,
+  DEFAULT_WINDOW_DAYS,
   act,
   advanceClock,
   canAct,
@@ -12,15 +13,17 @@ import {
   closeCaseLog,
   confirmHandshake,
   deadlineDelayDays,
+  fillStep,
   formatDay,
   markL3,
+  overrideDeadline,
+  recordNotAligned,
   requestRegionInput,
-  resolveDeadlock,
   runChecks,
   setAiMode,
-  setArchetype,
   setDraft,
   setInput,
+  setProfile,
   setProposal,
   setReview,
   setSetting,
@@ -30,8 +33,10 @@ import {
   type GovState,
 } from "@/lib/governance/engine";
 import { rolesFor, STEPS, type ActorId } from "@/lib/governance/flow";
-import { beatsFor, WALKTHROUGH_FORECAST as WT } from "@/lib/governance/walkthrough";
+import { beatsFor, WALKTHROUGH_FORECAST as WT, type Beat } from "@/lib/governance/walkthrough";
 import { blockers, changedRows, requirements } from "@/lib/governance/step-rules";
+import { STEP_GUIDE } from "@/lib/governance/step-guide";
+import { OPEN_QUERIES } from "@/lib/governance/open-queries";
 import { ASSUMPTION_MAP, COUNTRY_MAP, impactOf } from "@/lib/governance/assumptions";
 import { FORECASTS } from "@/lib/forecast-data";
 
@@ -59,12 +64,18 @@ const go = (s: GovState, id: string, actor: ActorId, actionId: string, extra: { 
   act(s, id, { actor, actionId, autofill: true, ...extra });
 const ACTORS = ACTIVE_ACTORS;
 
-/** Actor that owns a step, for scripted driving. */
-function ownerOf(s: GovState, id: string): ActorId {
-  const c = s.cases[id];
-  const a = ACTORS.find((x) => canAct(s, c, x));
-  if (!a) throw new Error(`no actor can act at ${c.stepId}`);
-  return a;
+/** Performs a walkthrough beat the way the story bar does. */
+function perform(s: GovState, id: string, b: Beat): GovState {
+  const p = b.perform!;
+  switch (p.kind) {
+    case "act": return act(s, id, { actor: b.actor, actionId: p.actionId, note: p.note, days: p.days, autofill: true });
+    case "confirm": return confirmHandshake(s, id, { actor: b.actor, side: p.side, note: p.note });
+    case "advance": return advanceClock(s, p.days);
+    case "start": return startCycle(s, id, { actor: b.actor });
+    case "l3": return markL3(s, id, { actor: b.actor });
+    case "fill": return fillStep(s, id, { actor: b.actor });
+    case "deadline": return overrideDeadline(s, id, { actor: b.actor, days: p.days, note: p.note });
+  }
 }
 
 // ---------------------------------------------------------------- seed
@@ -74,22 +85,31 @@ test("seed: six forecasts sit at the intended steps", () => {
   eq(Object.keys(s.cases).length, FORECASTS.length);
   eq(
     ["sdz-ustekinumab", "sdz-denosumab", "sdz-edaravone", "sdz-liraglutide", "sdz-aflibercept", "sdz-daptomycin"].map((id) => step(s, id)),
-    ["A6", "A10", "B2", "A3", "A8", "I3"],
+    ["A7", "A10", "B2", "A4", "A8", "I3"],
   );
 });
 
-test("seed: versions carry net sales and the history is consistent", () => {
+test("seed: versions carry net sales, scenarios and an archive date", () => {
   const s = seedState();
   for (const c of Object.values(s.cases)) {
     eq(c.versions.length, c.version, `${c.forecastId} version count`);
-    c.versions.forEach((v, i) => eq(v.n, i + 1));
+    c.versions.forEach((v, i) => {
+      eq(v.n, i + 1);
+      ok(v.scenarios.length === 3, "scenarios travel with the version (Q7)");
+      ok(v.archivedDay !== undefined, "published versions are archived in SANITY");
+    });
     if (c.version > 0) eq(c.netSales, c.versions[c.versions.length - 1].netSales);
   }
 });
 
+test("every project has a CCO Platform and Product Source (no 'archetype')", () => {
+  const s = seedState();
+  for (const c of Object.values(s.cases)) ok(c.platform && c.source, `${c.forecastId} profile`);
+  ok(!JSON.stringify(s).toLowerCase().includes("archetype"), "the term archetype must not appear in the data");
+});
+
 test("state survives a JSON round trip (localStorage persistence)", () => {
   const s = seedState();
-  eq(JSON.parse(JSON.stringify(s)), JSON.parse(JSON.stringify(JSON.parse(JSON.stringify(s)))));
   const again = go(JSON.parse(JSON.stringify(s)) as GovState, "sdz-edaravone", "accountable", "yes");
   eq(step(again, "sdz-edaravone"), "B4");
 });
@@ -118,32 +138,23 @@ test("full lifecycle: every step enforces who may act and what must be valid", (
     const st = stepOf(c);
     if (st) {
       visited.add(st.id);
-      // permissions: exactly the roles the flow assigns (plus authorised extras)
       const allowed = ACTORS.filter((a) => canAct(s, c, a));
       const expected = ACTORS.filter((a) => st.id === "A10" ? ["accountable", "region"].includes(a) : st.also?.includes(a) || rolesFor(a, c.lifecycle).includes(st.role));
       eq([...allowed].sort(), [...expected].sort(), `who can act at ${st.id}`);
-      // anyone else is rejected without a state change
       for (const a of ACTORS.filter((x) => !allowed.includes(x))) {
         for (const action of st.actions) ok(act(s, WT, { actor: a, actionId: action.id, autofill: true }) === s, `${a} must not act at ${st.id}`);
       }
-      // validation: where a step has requirements, acting empty is blocked and autofill unlocks it
       for (const action of st.actions) {
         if (requirements(c, st.id, action.id).length > 0 && blockers(c, st.id, action.id)) {
           ok(act(s, WT, { actor: b.actor, actionId: action.id }) === s, `${st.id}/${action.id} must be blocked until valid`);
         }
       }
     }
-    const p = b.perform!;
-    if (p.kind === "act") s = act(s, WT, { actor: b.actor, actionId: p.actionId, note: p.note, days: p.days, autofill: true });
-    else if (p.kind === "confirm") s = confirmHandshake(s, WT, { actor: b.actor, side: p.side, note: p.note });
-    else if (p.kind === "advance") s = advanceClock(s, p.days);
-    else if (p.kind === "start") s = startCycle(s, WT, { actor: b.actor });
-    else s = markL3(s, WT, { actor: b.actor });
+    s = perform(s, WT, b);
     ok(b.done!(s.cases[WT]), `beat ${b.id} did not complete`);
   }
-  const needed = STEPS.filter((x) => x.kind !== "optional" && x.kind !== "event" && !["A2", "B3", "A12"].includes(x.id)).map((x) => x.id);
-  const missing = needed.filter((id) => !visited.has(id) && !["I7", "B8", "A11"].includes(id));
-  eq(missing, [], "steps never exercised");
+  const needed = STEPS.filter((x) => x.kind !== "optional" && x.kind !== "event" && x.kind !== "system" && !["A3", "B3", "A11"].includes(x.id)).map((x) => x.id);
+  eq(needed.filter((id) => !visited.has(id)), [], "steps never exercised");
   eq(s.cases[WT].version, 3);
 });
 
@@ -151,12 +162,7 @@ test("both walkthrough modes end on the same versions", () => {
   const run = (mode: "full" | "after") => {
     let s = walkthroughStart(seedState(), WT, mode);
     for (const b of beatsFor(mode)) {
-      const p = b.perform!;
-      if (p.kind === "act") s = act(s, WT, { actor: b.actor, actionId: p.actionId, note: p.note, days: p.days, autofill: true });
-      else if (p.kind === "confirm") s = confirmHandshake(s, WT, { actor: b.actor, side: p.side, note: p.note });
-      else if (p.kind === "advance") s = advanceClock(s, p.days);
-      else if (p.kind === "start") s = startCycle(s, WT, { actor: b.actor });
-      else s = markL3(s, WT, { actor: b.actor });
+      s = perform(s, WT, b);
       ok(b.done!(s.cases[WT]), `${mode}: ${b.id}`);
     }
     return s.cases[WT].versions.map((v) => v.netSales);
@@ -164,9 +170,34 @@ test("both walkthrough modes end on the same versions", () => {
   eq(run("full"), run("after"));
 });
 
+// ---------------------------------------------------------------- publish, archive and scenarios (Q7)
+
+test("approving publishes in Athena and archives in SANITY with the chosen scenarios", () => {
+  let s = walkthroughStart(seedState(), WT, "full");
+  for (const b of beatsFor("full").slice(0, 6)) s = perform(s, WT, b);
+  const c = s.cases[WT];
+  eq([c.version, c.stepId], [1, null]);
+  const v = c.versions[0];
+  eq(v.scenarios.map((x) => x.id), ["base", "upside", "downside"]);
+  ok(v.archivedDay !== undefined, "archived");
+  ok(c.audit.some((a) => a.action.includes("published in Athena")) && c.audit.some((a) => a.action.includes("archived in SANITY")), "both steps logged");
+});
+
+test("the aligned version is marked aligned; the archive follows the notification", () => {
+  let s = seedState();
+  const id = "sdz-denosumab";
+  s = confirmHandshake(s, id, { actor: "region", side: "region", note: "ok" });
+  const c = s.cases[id];
+  eq(c.stepId, "A13");
+  eq(c.versions[c.versions.length - 1].aligned, true);
+  eq(c.versions[c.versions.length - 1].archivedDay, undefined, "not archived until after the notification");
+  s = go(s, id, "accountable", "next");
+  eq([s.cases[id].stepId, s.cases[id].versions[s.cases[id].versions.length - 1].archivedDay !== undefined], [null, true]);
+});
+
 // ---------------------------------------------------------------- reject loops and decisions
 
-test("I6 reject returns to I3 with no version pushed, and needs a rationale", () => {
+test("I6 reject returns to I3 with no version published, and needs a rationale", () => {
   let s = seedState();
   const id = "sdz-daptomycin";
   s = go(s, id, "fc-coe", "next");
@@ -179,60 +210,50 @@ test("I6 reject returns to I3 with no version pushed, and needs a rationale", ()
   eq([step(s, id), s.cases[id].version], ["I3", 0]);
 });
 
-test("B7 reject returns to B4; approve pushes the next version", () => {
+test("B7 reject returns to B4; approve publishes the next version", () => {
   let s = seedState();
   const id = "sdz-edaravone";
   for (const [a, x] of [["accountable", "yes"], ["fc-coe", "next"], ["fc-coe", "next"], ["accountable", "next"]] as const) s = go(s, id, a, x);
   eq(step(s, id), "B7");
-  const rej = go(s, id, "accountable", "reject", { note: "Too aggressive" });
-  eq(step(rej, id), "B4");
+  eq(step(go(s, id, "accountable", "reject", { note: "Too aggressive" }), id), "B4");
   const done = go(s, id, "accountable", "approve");
   eq([step(done, id), done.cases[id].version], [null, 2]);
 });
 
-test("A8: one rejected assumption sends the whole push back; accept needs every row accepted", () => {
+test("A8: one rejected assumption sends the submission back to A7; accept needs every row accepted", () => {
   const s = seedState();
   const id = "sdz-aflibercept";
   ok(act(s, id, { actor: "region", actionId: "accept" }) === s, "accept before reviewing must be blocked");
   const rej = go(s, id, "region", "reject");
-  eq(step(rej, id), "A6");
-  ok(blockers(rej.cases[id], "A6", "next"), "resubmitting without editing the rejected row must be blocked");
-  // revise: edit the rejected row, then the loop completes
-  let r2 = rej;
+  eq(step(rej, id), "A7");
+  ok(blockers(rej.cases[id], "A7", "next"), "resubmitting without editing the rejected row must be blocked");
   const rejected = Object.entries(rej.cases[id].review).flatMap(([k, m]) => Object.entries(m).filter(([, v]) => v.status === "rejected").map(([a]) => [k, a] as const))[0];
-  r2 = setProposal(r2, id, { actor: "country-colead", country: rejected[0], assumptionId: rejected[1], value: 41, evidence: "Tender dossier attached" });
-  eq(blockers(r2.cases[id], "A6", "next"), null);
-  r2 = go(r2, id, "country-colead", "next");
+  let r2 = setProposal(rej, id, { actor: "country-colead", country: rejected[0], assumptionId: rejected[1], value: 41, evidence: "Tender dossier attached" });
+  eq(blockers(r2.cases[id], "A7", "next"), null);
   r2 = go(r2, id, "country", "next");
   r2 = go(r2, id, "region", "accept");
   eq(step(r2, id), "A9");
-  // accept is blocked if any row is still rejected
   const mixed = setReview(s, id, { actor: "region", country: "DE", assumptionId: "tender-discount", status: "rejected", comment: "no" });
   ok(blockers(mixed.cases[id], "A8", "accept"), "accept must be blocked with a rejected row");
 });
 
-test("confirm as is (B3 / A2) records a reason and creates no new version", () => {
-  for (const [id, phaseStart, no] of [["sdz-edaravone", "B2", "no"]] as const) {
-    let s = seedState();
-    eq(step(s, id), phaseStart);
-    s = go(s, id, "accountable", no);
-    const v = s.cases[id].version;
-    ok(act(s, id, { actor: "accountable", actionId: "next", autofill: false }) === s, "needs a reason");
-    s = go(s, id, "accountable", "next", { note: "No material change" });
-    eq([step(s, id), s.cases[id].version], [null, v]);
-  }
-  // After L-3: A1b no -> A2
+test("confirm as is (B3 / A3) records a reason and creates no new version", () => {
   let s = seedState();
   const id = "sdz-edaravone";
+  eq(step(s, id), "B2");
   s = go(s, id, "accountable", "no");
-  s = go(s, id, "accountable", "next", { note: "No change" });
+  const v = s.cases[id].version;
+  ok(act(s, id, { actor: "accountable", actionId: "next" }) === s, "needs a reason");
+  s = go(s, id, "accountable", "next", { note: "No material change" });
+  eq([step(s, id), s.cases[id].version], [null, v]);
+  // After L-3: A1 request, A2 "Update?" no -> A3 confirm as is
   s = markL3(s, id, { actor: "accountable" });
   s = startCycle(s, id, { actor: "accountable" });
   s = go(s, id, "accountable", "next");
   s = go(s, id, "accountable", "no");
-  eq(step(s, id), "A2");
+  eq(step(s, id), "A3");
   s = go(s, id, "accountable", "next", { note: "Unchanged" });
-  eq([step(s, id), s.cases[id].version], [null, 1]);
+  eq([step(s, id), s.cases[id].version], [null, v]);
 });
 
 // ---------------------------------------------------------------- roles, cycles, L-3, challenge
@@ -244,7 +265,7 @@ test("only authorised actors can start a cycle; only the Owner can mark L-3", ()
   s = go(s, id, "accountable", "next", { note: "ok" });
   eq(step(s, id), null);
   for (const a of ["fc-coe", "country", "country-colead", "audience", "governance"] as ActorId[]) ok(startCycle(s, id, { actor: a }) === s, `${a} must not start a cycle`);
-  ok(markL3(s, id, { actor: "region" }) === s, "Region must not mark L-3");
+  ok(markL3(s, id, { actor: "region" }) === s, "Region must not mark L-3 on a Global-owned project");
   const l3 = markL3(s, id, { actor: "accountable" });
   eq(l3.cases[id].lifecycle, "afterL3");
   ok(l3.cases[id].holders.aor[0].includes("Region"), "Assumption Owner & Reviewer passes to Region");
@@ -261,46 +282,88 @@ test("Global challenge is logged without moving the case and is Owner-only", () 
   ok(challenge(s, id, { actor: "region", note: "x" }) === s, "only Global may challenge");
 });
 
-// ---------------------------------------------------------------- open-query toggles
+test("Q4: on a regional Generics and AI BD project the Region is the Forecast Owner", () => {
+  let s = walkthroughStart(seedState(), WT, "full");
+  s = setProfile(s, WT, { platform: "generics-ai", source: "bd" });
+  s = setInput(s, WT, { actor: "accountable", step: "I1", key: "regional", value: true });
+  s = go(s, WT, "accountable", "next");
+  const c = s.cases[WT];
+  eq(c.regionOwned, true);
+  eq(step(s, WT), "I2");
+  ok(canAct(s, c, "region") && !canAct(s, c, "accountable"), "Region, not Global, acts as Forecast Owner");
+  ok(c.holders["forecast-owner"][0].includes("Region"), "role holder shows the Region");
+  const g = go(setInput(walkthroughStart(seedState(), WT, "full"), WT, { actor: "accountable", step: "I1", key: "regional", value: true }), WT, "accountable", "next");
+  ok(!g.cases[WT].regionOwned, "the exception only applies to Generics and AI BD");
+});
+
+// ---------------------------------------------------------------- Country steps, Q1 and Q8
+
+test("A4 baseline notifies Countries automatically (A5) and creates a default deadline", () => {
+  let s = seedState();
+  const id = "sdz-liraglutide";
+  eq(step(s, id), "A4");
+  s = go(s, id, "fc-coe", "next");
+  const c = s.cases[id];
+  eq(c.stepId, "A6");
+  eq(c.countries, ["DE", "FR", "IT"]);
+  ok(c.holders["country-lead"].length === 3 && c.holders["country-coleads"].length > 0, "Editor Leads and Co-leads created");
+  eq(c.deadline!.dueDay - c.deadline!.setDay, DEFAULT_WINDOW_DAYS);
+  ok(c.deadline!.requestedBy.startsWith("Default"), "default until the Country team proposes");
+  ok(c.audit.some((a) => a.action.includes("Countries notified automatically")), "notification logged");
+});
+
+test("Q1: the Country team proposes the date; the Forecast Owner can modify or negotiate", () => {
+  let s = seedState();
+  const id = "sdz-liraglutide";
+  s = go(s, id, "fc-coe", "next");
+  s = act(s, id, { actor: "country-colead", actionId: "next", autofill: true, days: 7 });
+  const d = s.cases[id].deadline!;
+  eq(d.dueDay - d.setDay, 7);
+  ok(d.requestedBy.includes("Matteo"), "requester recorded");
+  ok(overrideDeadline(s, id, { actor: "country", days: 3 }) === s, "only the Owner negotiates");
+  ok(overrideDeadline(s, id, { actor: "accountable", days: 0 }) === s, "needs a positive number of days");
+  const agreed = overrideDeadline(s, id, { actor: "accountable", days: 9, note: "SMEs need time" });
+  eq(agreed.cases[id].deadline!.dueDay - d.setDay, 9);
+  ok(agreed.cases[id].deadline!.agreedBy!.includes("Nalina"), "agreement recorded");
+});
 
 test("Q8: lead-only by default; any Co-lead when switched", () => {
   let s = seedState();
   const id = "sdz-ustekinumab";
-  s = go(s, id, "country-colead", "next");
   eq(step(s, id), "A7");
-  ok(act(s, id, { actor: "country-colead", actionId: "next" }) === s, "Co-lead cannot push by default");
-  const any = setSetting(s, "q8", "any");
-  eq(step(act(any, id, { actor: "country-colead", actionId: "next" }), id), "A8");
-  eq(step(go(s, id, "country", "next"), id), "A8");
+  s = fillStep(s, id, { actor: "country-colead" });
+  ok(act(s, id, { actor: "country-colead", actionId: "next" }) === s, "Co-lead cannot submit by default");
+  eq(step(act(setSetting(s, "q8", "any"), id, { actor: "country-colead", actionId: "next" }), id), "A8");
+  eq(step(act(s, id, { actor: "country", actionId: "next" }), id), "A8");
 });
 
-test("Q1: window is set by the Owner, or fixed per archetype", () => {
-  const s = seedState();
+test("A6 needs SME input and a proposed date before A7", () => {
+  let s = seedState();
   const id = "sdz-liraglutide";
-  let t = go(s, id, "fc-coe", "next");
-  const owner = go(t, id, "accountable", "next", { note: "7 day window", days: 7 });
-  eq(owner.cases[id].deadline!.dueDay - owner.cases[id].deadline!.setDay, 7);
-  t = setSetting(t, "q1", "fixed");
-  const fixed = go(t, id, "accountable", "next", { note: "fixed", days: 3 });
-  eq(fixed.cases[id].deadline!.dueDay - fixed.cases[id].deadline!.setDay, FIXED_WINDOW_DAYS);
+  s = go(s, id, "fc-coe", "next");
+  eq(step(s, id), "A6");
+  ok(act(s, id, { actor: "country-colead", actionId: "next" }) === s, "blocked without SME input");
+  eq(step(go(s, id, "country-colead", "next"), id), "A7");
 });
 
-test("Q5: Global decides (last say) or escalates; both confirmations needed otherwise", () => {
+// ---------------------------------------------------------------- the handshake (Q5)
+
+test("Q5: alignment is required: both confirm with a rationale; there is no override", () => {
   const seeded = seedState();
   const id = "sdz-denosumab";
   eq(step(seeded, id), "A10");
-  // the seed already has Global's confirmation; start the handshake from scratch
   const s: GovState = { ...seeded, cases: { ...seeded.cases, [id]: { ...seeded.cases[id], handshake: { global: false, region: false, notes: [] } } } };
   const one = confirmHandshake(s, id, { actor: "region", side: "region", note: "agree" });
   eq(step(one, id), "A10");
   eq(step(confirmHandshake(one, id, { actor: "accountable", side: "global", note: "ok" }), id), "A13");
   ok(confirmHandshake(s, id, { actor: "country", side: "region", note: "x" }) === s, "non-holder cannot confirm");
   ok(confirmHandshake(s, id, { actor: "region", side: "region", note: " " }) === s, "rationale required");
-  const last = resolveDeadlock(s, id, { actor: "accountable", note: "Global last say" });
-  eq(step(last, id), "A13");
-  const esc = resolveDeadlock(setSetting(s, "q5", "escalate"), id, { actor: "accountable", note: "Cannot align" });
-  eq([step(esc, id), esc.cases[id].handshake.escalated], ["A10", true]);
-  ok(resolveDeadlock(s, id, { actor: "region", note: "x" }) === s, "only Global can use the last say");
+  const open = recordNotAligned(s, id, { actor: "accountable", note: "Price assumption still open" });
+  eq(step(open, id), "A10");
+  eq([open.cases[id].handshake.global, open.cases[id].handshake.region], [false, false]);
+  ok(open.cases[id].audit.some((a) => a.action.includes("Alignment not yet reached")), "recorded");
+  ok(recordNotAligned(s, id, { actor: "country", note: "x" }) === s, "only the two sides can record it");
+  ok(!("resolveDeadlock" in Engine), "no last-say override exists");
 });
 
 // ---------------------------------------------------------------- deadlines
@@ -309,7 +372,7 @@ test("deadline: reminders D-3..D-1, escalation on D+1, nothing once input is rec
   let s = seedState();
   const id = "sdz-liraglutide";
   s = go(s, id, "fc-coe", "next");
-  s = go(s, id, "accountable", "next", { note: "window", days: 4 });
+  s = act(s, id, { actor: "country-colead", actionId: "next", autofill: true, days: 4 });
   const due = s.cases[id].deadline!.dueDay;
   let t = advanceClock(s, due - 3 - s.day);
   eq(t.cases[id].deadline!.remindersSent, [3]);
@@ -319,9 +382,7 @@ test("deadline: reminders D-3..D-1, escalation on D+1, nothing once input is rec
   t = advanceClock(t, 2);
   ok(t.cases[id].deadline!.escalation, "escalates after the due date");
   ok(deadlineDelayDays(t.cases[id].deadline!, t.day) >= 1, "delay recorded");
-  // received in time: no escalation however long it runs
-  let r = go(s, id, "country", "next");
-  r = go(r, id, "country-colead", "next");
+  let r = go(s, id, "country-colead", "next");
   r = go(r, id, "country", "next");
   r = advanceClock(r, 30);
   ok(!r.cases[id].deadline!.escalation, "received input must not escalate");
@@ -329,14 +390,13 @@ test("deadline: reminders D-3..D-1, escalation on D+1, nothing once input is rec
 
 // ---------------------------------------------------------------- shared file, versions and the money maths
 
-test("proposals: only notified countries, only at A6, only authorised; editing clears review", () => {
+test("proposals: only notified countries, only at A7, only authorised; editing clears review", () => {
   const s = seedState();
   const id = "sdz-ustekinumab";
   const base = { country: "DE", assumptionId: "retail-share", value: 35, evidence: "e" } as const;
-  ok(setProposal(s, id, { actor: "accountable", ...base }) === s, "Owner cannot edit the shared file");
+  ok(setProposal(s, id, { actor: "accountable", ...base }) === s, "Owner cannot edit the local copy");
   ok(setProposal(s, id, { actor: "country-colead", ...base, country: "ES" }) === s, "country not notified");
-  const t = setProposal(s, id, { actor: "country-colead", ...base });
-  eq(t.cases[id].proposals.DE["retail-share"].value, 35);
+  eq(setProposal(s, id, { actor: "country-colead", ...base }).cases[id].proposals.DE["retail-share"].value, 35);
   const a8 = seedState();
   const reviewed = setReview(a8, "sdz-aflibercept", { actor: "region", country: "DE", assumptionId: "retail-share", status: "accepted" });
   ok(reviewed.cases["sdz-aflibercept"].review.DE["retail-share"], "reviewed");
@@ -357,10 +417,10 @@ test("version maths: net sales moves by the accepted, weighted impacts only", ()
   eq(c.version, c0.version + 1);
   ok(Math.abs(c.netSales - (c0.netSales + expectedDelta)) < 0.2, `net sales ${c.netSales} vs expected ${c0.netSales + expectedDelta}`);
   ok(Object.keys(c.overrides).length > 0, "accepted proposals become country overrides");
-  eq([Object.keys(c.proposals).length, Object.keys(c.draft).length], [0, 0], "working data cleared after the push");
+  eq([Object.keys(c.proposals).length, Object.keys(c.draft).length], [0, 0], "working data cleared after publishing");
 });
 
-test("B4 draft changes feed the pushed version; rejected rows are excluded", () => {
+test("B4 draft changes feed the published version; only the CoE edits global assumptions", () => {
   const s = seedState();
   const id = "sdz-edaravone";
   let t = go(s, id, "accountable", "yes");
@@ -384,47 +444,52 @@ test("QA checks must pass before B5 / A9 submit; running them stores results", (
   ok(runChecks(s, id, { actor: "accountable", step: "B5" }) === s, "only the CoE runs them");
 });
 
-test("I2 assignment makes the named people the role holders", () => {
+test("I1 sets the project profile and I2 names the role holders", () => {
   let s = walkthroughStart(seedState(), WT, "full");
-  const id = WT;
-  s = go(s, id, "accountable", "next");
-  s = setInput(s, id, { actor: "accountable", step: "I2", key: "owner", value: "Shekhar Raghupati" });
-  s = setInput(s, id, { actor: "accountable", step: "I2", key: "coowner", value: "Anjali M." });
-  s = act(s, id, { actor: "accountable", actionId: "next", note: "assigned" });
-  eq(s.cases[id].holders["forecast-owner"], ["Shekhar Raghupati"]);
-  eq(s.cases[id].holders.coe[0], "Anjali M.");
-  ok(setInput(s, id, { actor: "country", step: "I3", key: "method", value: "x" }) === s, "wrong role cannot write inputs");
+  s = setInput(s, WT, { actor: "accountable", step: "I1", key: "platform", value: "generics-ai" });
+  s = setInput(s, WT, { actor: "accountable", step: "I1", key: "source", value: "in-house" });
+  s = go(s, WT, "accountable", "next");
+  eq([s.cases[WT].platform, s.cases[WT].source], ["generics-ai", "in-house"]);
+  s = setInput(s, WT, { actor: "accountable", step: "I2", key: "owner", value: "Shekhar Raghupati" });
+  s = setInput(s, WT, { actor: "accountable", step: "I2", key: "coowner", value: "Anjali M." });
+  s = act(s, WT, { actor: "accountable", actionId: "next", note: "assigned" });
+  eq(s.cases[WT].holders["forecast-owner"], ["Shekhar Raghupati"]);
+  eq(s.cases[WT].holders.coe[0], "Anjali M.");
+  ok(setInput(s, WT, { actor: "country", step: "I3", key: "method", value: "x" }) === s, "wrong role cannot write inputs");
 });
 
-// ---------------------------------------------------------------- case log, archetype, queues, AI mode
+// ---------------------------------------------------------------- case log (Q9), profile, queues, AI mode
 
-test("case log: Owner raises (before L-3 only), Region closes with feedback", () => {
+test("case log: Owner raises (before L-3 only); Region answers; US and Canada answer directly (Q9)", () => {
   let s = seedState();
   const before = s.caseLog.length;
-  const bad = requestRegionInput(s, "sdz-ustekinumab", { actor: "accountable", product: "p", region: "r", feedbackRequest: "" });
-  ok(bad === s, "not available after L-3");
+  ok(requestRegionInput(s, "sdz-ustekinumab", { actor: "accountable", product: "p", region: "r", feedbackRequest: "" }) === s, "not available after L-3");
   ok(requestRegionInput(s, "sdz-edaravone", { actor: "region", product: "p", region: "r", feedbackRequest: "" }) === s, "only the Owner raises requests");
-  s = requestRegionInput(s, "sdz-edaravone", { actor: "accountable", product: "SDZ-Edaravone", region: "WCE", feedbackRequest: "pricing" });
-  eq(s.caseLog.length, before + 1);
-  const row = s.caseLog[s.caseLog.length - 1];
-  eq(row.status, "WIP");
-  ok(closeCaseLog(s, row.id, { actor: "accountable", feedback: "x", impact: "y" }) === s, "only Region closes");
-  ok(closeCaseLog(s, row.id, { actor: "region", feedback: " ", impact: "" }) === s, "feedback required");
-  const closed = closeCaseLog(s, row.id, { actor: "region", feedback: "Lower tender prices", impact: "-2 pts" });
-  eq(closed.caseLog.find((r) => r.id === row.id)!.status, "Closed");
+  s = requestRegionInput(s, "sdz-edaravone", { actor: "accountable", product: "SDZ-Edaravone", region: "Western & Central Europe", feedbackRequest: "pricing" });
+  s = requestRegionInput(s, "sdz-edaravone", { actor: "accountable", product: "SDZ-Edaravone", region: "United States", feedbackRequest: "pricing" });
+  eq(s.caseLog.length, before + 2);
+  const [region, direct] = s.caseLog.slice(-2);
+  eq([region.direct ?? false, direct.direct], [false, true]);
+  ok(closeCaseLog(s, region.id, { actor: "accountable", feedback: "x", impact: "y" }) === s, "only Region closes a regional request");
+  ok(closeCaseLog(s, region.id, { actor: "country", feedback: "x", impact: "y" }) === s, "a Country cannot close a regional request");
+  ok(closeCaseLog(s, region.id, { actor: "region", feedback: " ", impact: "" }) === s, "feedback required");
+  eq(closeCaseLog(s, region.id, { actor: "region", feedback: "Lower tender prices", impact: "-2 pts" }).caseLog.find((r) => r.id === region.id)!.status, "Closed");
+  ok(closeCaseLog(s, direct.id, { actor: "region", feedback: "x", impact: "y" }) === s, "Region does not answer for a direct market");
+  eq(closeCaseLog(s, direct.id, { actor: "country", feedback: "US view", impact: "none" }).caseLog.find((r) => r.id === direct.id)!.status, "Closed");
 });
 
-test("archetype can change and is logged; no overrides are defined yet", () => {
+test("project profile can change and is logged", () => {
   const s = seedState();
-  const t = setArchetype(s, "sdz-edaravone", "glp1");
-  eq(t.cases["sdz-edaravone"].archetype, "glp1");
-  ok(setArchetype(t, "sdz-edaravone", "glp1") === t, "no change is a no-op");
+  const t = setProfile(s, "sdz-edaravone", { platform: "glp1" });
+  eq(t.cases["sdz-edaravone"].platform, "glp1");
+  ok(setProfile(t, "sdz-edaravone", { platform: "glp1" }) === t, "no change is a no-op");
 });
 
 test("task queues follow roles; the read-only Audience has none", () => {
   const s = seedState();
   ok(tasksFor(s, "accountable").some((t) => t.forecastId === "sdz-edaravone"), "Owner has the B2 decision");
   ok(tasksFor(s, "fc-coe").some((t) => t.forecastId === "sdz-daptomycin"), "CoE has I3");
+  ok(tasksFor(s, "country-colead").some((t) => t.forecastId === "sdz-ustekinumab"), "Co-lead has A7");
   eq(tasksFor(s, "audience"), []);
   eq(tasksFor(s, "governance"), []);
 });
@@ -452,11 +517,17 @@ test("AI degraded mode: Global must acknowledge before confirming the handshake"
   eq(step(confirmHandshake(confirmHandshake(s, id, { actor: "accountable", side: "global", note: "ok", ack: true }), id, { actor: "region", side: "region", note: "ok" }), id), "A13");
 });
 
-test("every flow step has a purpose text and a screen-facing definition", () => {
+// ---------------------------------------------------------------- definitions
+
+test("every flow step has a purpose text and a definition; the SME answers are recorded", () => {
   for (const st of STEPS) {
     ok(st.label && st.detail, `${st.id} has label and detail`);
-    if (st.kind !== "optional" && st.kind !== "event") ok(st.actions.length > 0 || st.id === "A10" || st.id === "A11", `${st.id} has actions`);
+    if (st.kind !== "event" && st.kind !== "optional" && st.id !== "A11") ok(STEP_GUIDE[st.id]?.purpose, `${st.id} has a guide`);
+    if (st.kind !== "optional" && st.kind !== "event" && st.kind !== "system") ok(st.actions.length > 0 || st.id === "A10" || st.id === "A11", `${st.id} has actions`);
+    if (st.kind === "system") ok(st.effect, `${st.id} system step names its effect`);
   }
+  eq(OPEN_QUERIES.filter((q) => q.status === "Open").map((q) => q.id), ["Q8"]);
+  for (const q of OPEN_QUERIES.filter((x) => x.status === "Answered")) ok(q.answer, `${q.id} keeps the SME answer`);
 });
 
 console.log(`\ngovernance tests: ${pass} passed, ${fail} failed`);

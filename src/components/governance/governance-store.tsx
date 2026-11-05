@@ -17,27 +17,28 @@ import {
   setReview as engineSetReview,
   markL3 as engineMarkL3,
   requestRegionInput as engineRequestRegionInput,
-  resolveDeadlock,
-  setArchetype as engineSetArchetype,
+  recordNotAligned,
+  overrideDeadline as engineOverrideDeadline,
+  setProfile as engineSetProfile,
   setSetting as engineSetSetting,
   startCycle as engineStartCycle,
   type GovSettings,
   type GovState,
 } from "@/lib/governance/engine";
 import { seedState, walkthroughStart } from "@/lib/governance/seed";
-import type { ArchetypeId } from "@/lib/governance/archetypes";
+import type { PlatformId, SourceId } from "@/lib/governance/archetypes";
 import type { ActorId } from "@/lib/governance/flow";
 
 // Bump the version whenever the saved state's shape changes; older saves are then ignored instead of breaking screens.
-const STORAGE_KEY = "athena-governance-v3";
-const OLD_KEYS = ["athena-governance-v1", "athena-governance-v2"];
+const STORAGE_KEY = "athena-governance-v4";
+const OLD_KEYS = ["athena-governance-v1", "athena-governance-v2", "athena-governance-v3"];
 
 /** Cheap shape check so a corrupt or outdated save falls back to the seed. */
 function looksValid(x: unknown): x is GovState {
   if (!x || typeof x !== "object") return false;
   const s = x as GovState;
   if (!s.settings || typeof s.day !== "number" || !s.cases || !Array.isArray(s.caseLog)) return false;
-  return Object.values(s.cases).every((c) => c && c.inputs && c.assumptions && Array.isArray(c.versions) && Array.isArray(c.audit) && c.holders && c.handshake);
+  return Object.values(s.cases).every((c) => c && c.platform && c.source && c.inputs && c.assumptions && Array.isArray(c.versions) && Array.isArray(c.audit) && c.holders && c.handshake);
 }
 const ACTOR_KEY = "athena-governance-actor";
 
@@ -66,11 +67,14 @@ type Store = {
   fillAs: (actor: ActorId, forecastId: string, actionId?: string) => void;
   confirmAs: (actor: ActorId, forecastId: string, side: "global" | "region", note: string, ack?: boolean) => void;
   startWalkthrough: (forecastId: string, mode?: "full" | "after") => void;
-  resolve: (forecastId: string, note: string) => void;
+  /** Q5: alignment is required. Records that Global and Region have not aligned yet (the handshake stays open). */
+  notAligned: (forecastId: string, note: string) => void;
+  /** Q1: the Forecast Owner modifies or negotiates the due date the Country team proposed. */
+  overrideDeadline: (forecastId: string, days: number, note?: string) => void;
   challenge: (forecastId: string, note: string) => void;
   startCycle: (forecastId: string) => void;
   markL3: (forecastId: string) => void;
-  setArchetype: (forecastId: string, a: ArchetypeId) => void;
+  setProfile: (forecastId: string, p: { platform?: PlatformId; source?: SourceId }) => void;
   setAiMode: (mode: "normal" | "degraded") => void;
   setSetting: <K extends keyof GovSettings>(key: K, value: GovSettings[K]) => void;
   requestRegionInput: (forecastId: string, product: string, region: string, request: string) => void;
@@ -176,11 +180,12 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
         setState((s) => walkthroughStart(s, id, mode));
       },
       confirm: (id, side, note) => commit(id, actor, (s) => confirmHandshake(s, id, { actor, side, note })),
-      resolve: (id, note) => commit(id, actor, (s) => resolveDeadlock(s, id, { actor, note })),
+      notAligned: (id, note) => setState((s) => recordNotAligned(s, id, { actor, note })),
+      overrideDeadline: (id, days, note) => setState((s) => engineOverrideDeadline(s, id, { actor, days, note })),
       challenge: (id, note) => setState((s) => engineChallenge(s, id, { actor, note })),
       startCycle: (id) => setState((s) => engineStartCycle(s, id, { actor })),
       markL3: (id) => setState((s) => engineMarkL3(s, id, { actor })),
-      setArchetype: (id, a) => setState((s) => engineSetArchetype(s, id, a)),
+      setProfile: (id, p) => setState((s) => engineSetProfile(s, id, p)),
       setAiMode: (mode) => setState((s) => engineSetAiMode(s, mode)),
       setSetting: (key, value) => setState((s) => engineSetSetting(s, key, value)),
       requestRegionInput: (id, product, region, request) =>

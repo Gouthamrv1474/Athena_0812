@@ -3,20 +3,30 @@
 import * as React from "react";
 import { Database, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ARCHETYPES } from "@/lib/governance/archetypes";
+import { PLATFORMS, SOURCES } from "@/lib/governance/archetypes";
 import { GAP_ITEMS, GAP_STATUSES, METHODS, PEOPLE, SCENARIOS, fmtImpact, fmtValue, ASSUMPTION_MAP, impactOf, QA_CHECKS } from "@/lib/governance/assumptions";
 import { formatDay, type GovCase } from "@/lib/governance/engine";
 import { projectedNetSales, scenarioNetSales } from "@/lib/governance/step-rules";
 import { getForecast } from "@/lib/forecast-data";
 import { AiSummary, BaselineTable, BridgeChart, GlobalEditTable, ChecksPanel, RangeChart, ScenarioPicker } from "./shared";
 import { ScenarioLines, YearTable } from "./charts";
-import { ChipSelect, Facts, Field, Pill, ScreenFrame, SectionLabel, SelectInput, TextArea, TextInput, useTask } from "./kit";
+import { ChipSelect, Facts, Field, Pill, ScreenFrame, SectionLabel, SelectInput, TextArea, TextInput, useEditable, useTask } from "./kit";
 import { cn } from "@/lib/utils";
 import { inputClass } from "@/components/forecast/section";
 
 type P = { c: GovCase };
 
 // ---------- I1: create-FC request ----------
+
+function IdSelect({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: { id: string; label: string }[] }) {
+  const edit = useEditable();
+  return (
+    <select className={inputClass} disabled={!edit} value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">Select…</option>
+      {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+    </select>
+  );
+}
 
 export function CreateRequestScreen({ c }: P) {
   const t = useTask(c, "I1");
@@ -25,9 +35,18 @@ export function CreateRequestScreen({ c }: P) {
     <ScreenFrame c={c} stepId="I1" title="Create-forecast request" intro="A CCO team member sets the scope of the new forecast. The Owner and CoE take it from here.">
       <Facts items={[{ label: "Product", value: f?.product ?? "—" }, { label: "Molecule", value: f?.molecule ?? "—" }, { label: "Indication", value: f?.indication ?? "—" }, { label: "Therapy area", value: f?.therapyArea ?? "—" }]} />
       <div className="grid gap-4 md:grid-cols-3">
-        <Field label="Archetype"><SelectInput value={t.val("archetype", ARCHETYPES.find((a) => a.id === c.archetype)?.label ?? "")} onChange={(v) => t.set("archetype", v)} options={ARCHETYPES.map((a) => a.label)} /></Field>
+        <Field label="CCO Platform" required><IdSelect value={t.val("platform", "")} onChange={(v) => t.set("platform", v)} options={PLATFORMS} /></Field>
+        <Field label="Product Source" required hint="In-house or BD"><IdSelect value={t.val("source", "")} onChange={(v) => t.set("source", v)} options={SOURCES} /></Field>
         <Field label="Target launch"><TextInput value={t.val("launch", f?.launch ?? "")} onChange={(v) => t.set("launch", v)} /></Field>
+      </div>
+      <div className="grid gap-4 md:grid-cols-[1fr_2fr]">
         <Field label="Requested by"><TextInput value={t.val("requester", "")} onChange={(v) => t.set("requester", v)} placeholder="CCO team member" /></Field>
+        {t.val<string>("platform", "") === "generics-ai" && t.val<string>("source", "") === "bd" && (
+          <label className="flex items-start gap-2 self-end rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            <input type="checkbox" className="mt-1" disabled={!t.canEdit} checked={t.val("regional", false)} onChange={(e) => t.set("regional", e.target.checked)} />
+            Regional project: the Region is the Forecast Owner instead of Global (exception for regional Generics and AI BD projects).
+          </label>
+        )}
       </div>
       <Field label="Geographies in scope" required>
         <ChipSelect options={["Germany", "France", "Italy", "Spain", "UK", "Nordics", "Canada"].map((g) => ({ id: g, label: g }))} value={t.val<string[]>("scope", [])} onChange={(v) => t.set("scope", v)} />
@@ -215,11 +234,11 @@ export function ModelQaScreen({ c }: P) {
 export function ReceiptScreen({ c, stepId }: P & { stepId: "I7" | "B8" | "A12" }) {
   const v = c.versions[c.versions.length - 1];
   return (
-    <ScreenFrame c={c} stepId={stepId} title="Pushed to SANITY" intro="Athena pushes only the final version. Drafts and intermediate files stay in Athena. This step runs automatically." noFooter>
+    <ScreenFrame c={c} stepId={stepId} title="Published in Athena, archived in SANITY" intro="The final version is published in Athena as the Source of Truth, then archived in SANITY with its scenarios. Drafts and intermediate files stay in Athena. These steps run automatically." noFooter>
       {v ? (
         <>
           <Facts items={[{ label: "Version", value: `V${v.n}` }, { label: "2031 net sales", value: `$${v.netSales.toFixed(1)}M` }, { label: "Change vs previous", value: fmtImpact(v.delta) }, { label: "Pushed", value: formatDay(v.day) }]} />
-          <div className="flex items-center gap-2 rounded-lg border bg-muted/30 p-3 text-sm"><Database className="size-4 text-muted-foreground" /> Becomes the read-only Source of Truth for the next update cycle. Only the version is stored (open query Q7).</div>
+          <div className="flex items-center gap-2 rounded-lg border bg-muted/30 p-3 text-sm"><Database className="size-4 text-muted-foreground" /> Becomes the read-only Source of Truth for the next update cycle. Scenarios (baseline, upside, downside) are stored in SANITY with the version.</div>
         </>
       ) : <p className="text-sm text-muted-foreground">No version pushed yet.</p>}
     </ScreenFrame>

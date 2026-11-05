@@ -9,7 +9,7 @@ Branch: `athena-governance-flow`. Source materials: `Sandoz_Athena_Governance_Fl
 | Flow as data (phases, 7 role lanes, steps, actions, edges) | `src/lib/governance/flow.ts` |
 | State machine (pure functions, JSON-serialisable) | `src/lib/governance/engine.ts` |
 | Demo seed (built by replaying real actions) | `src/lib/governance/seed.ts` |
-| Open queries (kept separate for the SMEs) | `src/lib/governance/open-queries.ts`, `docs/governance-flow/open-queries.md` |
+| SME answers and follow-ups | `src/lib/governance/open-queries.ts`, `docs/governance-flow/open-queries.md` |
 | Archetype overlay (empty, wired end to end) | `src/lib/governance/archetypes.ts` |
 | Client store (React context + localStorage) | `src/components/governance/governance-store.tsx` |
 | Guided walkthrough (cross-persona story: full lifecycle, 31 beats, or After L-3 only, 16 beats) | `src/lib/governance/walkthrough.ts`, `src/components/governance/workspace/story.tsx`, `/governance/walkthrough` |
@@ -87,3 +87,15 @@ The app follows the Sandoz colour and typography guidelines (the two guideline i
 - `npm run test:governance` runs 28 engine tests: permissions at every step, validation, reject loops, confirm-as-is, L-3 handover, Global challenge, open-query toggles (Q1, Q5, Q8), deadlines and escalation, the shared file and version maths, QA checks, the case log, AI degraded mode, both walkthrough modes, and immutability / JSON round-tripping.
 - Browser end-to-end checks (login, every route, persona pages, resets, case log, clock, handshake, mobile width, corrupt saved state, the demo tour) were run against a production build using puppeteer-core; those scripts are not in the repo.
 - Known limits: on a phone-width screen the step rail opens from a Steps button; the Governance Board persona is intentionally disabled.
+
+## Workbook V-4-11 update
+
+The SMEs answered the open queries and revised the flow in `WS2 - Unified Framework_V-4-11.xlsx`. What changed in the app:
+
+- **Terminology (Q2):** "archetype" is gone; a project has a **CCO Platform** (Biosimilars, GLP-1, Generics and AI) and a **Product Source** (In-house, BD). Code: `src/lib/governance/archetypes.ts` (the file name is historical).
+- **Flow (`flow.ts`):** steps renumbered to match the SME step list. A5 *Notify Countries* is automatic; A6 *Country SME inputs* and A7 *Country edits assumptions* replace Editor Lead shares / Co-leads update / push; publish and archive are separate automatic steps (`effect: "publish" | "archive" | "notify"`).
+- **Q1:** `Deadline` carries `requestedBy` / `requestedDays` / `agreedBy`; `overrideDeadline` lets the Forecast Owner negotiate. **Q5:** the last-say / escalation code is removed; `recordNotAligned` logs that alignment is pending. **Q7:** `VersionRecord.scenarios`, `aligned`, `archivedDay`. **Q4:** `GovCase.regionOwned`. **Q9:** case-log `direct` flag for the US and Canada.
+- **Q8 is still open** and remains the only toggle (`GovSettings.q8`).
+- Saved demo state key bumped to `athena-governance-v4`.
+- Open queries live in `src/lib/governance/open-queries.ts` (answers and follow-ups), `docs/governance-flow/open-queries.md` and the PDF.
+- Interpretation calls where the flowchart tab and the step list disagree are the follow-ups N1–N7.

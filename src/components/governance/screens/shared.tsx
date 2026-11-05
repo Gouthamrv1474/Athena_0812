@@ -166,7 +166,7 @@ export function GlobalEditTable({ c, stepId }: { c: GovCase; stepId: "I4" | "B4"
 // ---------- Country shared file (A6) ----------
 
 export function CountryEditor({ c }: { c: GovCase }) {
-  const t = useTask(c, "A6");
+  const t = useTask(c, "A7");
   const notified = c.countries;
   const [picked, setCountry] = React.useState<string>(notified[0] ?? "");
   const country = notified.includes(picked) ? picked : notified[0] ?? "";
@@ -229,6 +229,39 @@ export function CountryEditor({ c }: { c: GovCase }) {
         </table>
       </div>
     </div>
+  );
+}
+
+/** A5a: versions and scenarios can be compared at any time before submission. */
+export function VersionCompare({ c }: { c: GovCase }) {
+  const last = c.versions[c.versions.length - 1];
+  const prev = c.versions[c.versions.length - 2];
+  const projected = projectedNetSales(c);
+  if (!last) return null;
+  return (
+    <details className="rounded-lg border bg-card p-3">
+      <summary className="cursor-pointer text-sm font-semibold text-navy-900">Compare versions and scenarios</summary>
+      <p className="mt-1 text-xs text-muted-foreground">Available to Country users at any point before submission. 2031 net sales, USD m.</p>
+      <div className="mt-2 overflow-x-auto rounded-lg border">
+        <table className="w-full text-sm">
+          <thead className="border-b bg-muted/40"><tr><th className={th}>Scenario</th>{prev && <th className={cn(th, "text-right")}>V{prev.n}</th>}<th className={cn(th, "text-right")}>V{last.n} (baseline)</th><th className={cn(th, "text-right")}>With your changes</th></tr></thead>
+          <tbody className="divide-y">
+            {last.scenarios.map((sc) => {
+              const before = prev?.scenarios.find((x) => x.id === sc.id)?.netSales;
+              const mult = last.netSales ? sc.netSales / last.netSales : 1;
+              return (
+                <tr key={sc.id}>
+                  <td className={td}>{sc.label}</td>
+                  {prev && <td className={cn(td, "text-right tabular-nums text-muted-foreground")}>{before !== undefined ? before.toFixed(1) : "—"}</td>}
+                  <td className={cn(td, "text-right tabular-nums")}>{sc.netSales.toFixed(1)}</td>
+                  <td className={cn(td, "text-right font-medium tabular-nums")}>{(projected * mult).toFixed(1)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </details>
   );
 }
 

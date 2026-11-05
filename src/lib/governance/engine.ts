@@ -12,25 +12,21 @@ import {
   type RoleId,
   type StepAction,
 } from "./flow";
-import type { ArchetypeId } from "./archetypes";
-import { ASSUMPTIONS, ASSUMPTION_MAP, COUNTRY_MAP, round1, type Proposal, type Review } from "./assumptions";
+import type { PlatformId, SourceId } from "./archetypes";
+import { ASSUMPTIONS, ASSUMPTION_MAP, COUNTRIES, COUNTRY_MAP, SCENARIOS, round1, type Proposal, type Review } from "./assumptions";
 import { autofill, blockers, composeRejectNote, evaluateChecks, inp } from "./step-rules";
 
 export type GovSettings = {
-  /** Q1: who sets the time window for Countries. */
-  q1: "owner" | "fixed";
-  /** Q8: who can push assumptions to the Assumption Owner & Reviewer. */
+  /** Q8 (still open): who may submit the Country team's assumptions to the Assumption Owner & Reviewer. */
   q8: "lead" | "any";
-  /** Q5: what happens when Global and Region cannot align in the handshake. */
-  q5: "global" | "escalate";
 };
 
-export const DEFAULT_SETTINGS: GovSettings = { q1: "owner", q8: "lead", q5: "global" };
+export const DEFAULT_SETTINGS: GovSettings = { q8: "lead" };
 
-/** Window used when Q1 is set to "fixed per archetype" (illustrative, not an SME number). */
-export const FIXED_WINDOW_DAYS = 10;
+/** Default response window when Countries are notified, until the requesting Country team proposes a date (illustrative). */
+export const DEFAULT_WINDOW_DAYS = 10;
 
-export type AuditKind = "step" | "system" | "role" | "version" | "deadline" | "challenge" | "case-log" | "archetype";
+export type AuditKind = "step" | "system" | "role" | "version" | "deadline" | "challenge" | "case-log" | "profile";
 
 export type AuditEntry = {
   id: string;
@@ -49,6 +45,10 @@ export type Deadline = {
   setDay: number;
   dueDay: number;
   windowNote: string;
+  /** Q1: the requester (Country team or Region) proposes the date; the Forecast Owner can modify or negotiate it. */
+  requestedBy: string;
+  requestedDays: number;
+  agreedBy?: string;
   received: boolean;
   /** Reminder offsets (3, 2, 1 days before due) already sent. */
   remindersSent: number[];
@@ -59,14 +59,32 @@ export type Handshake = {
   global: boolean;
   region: boolean;
   notes: string[];
-  escalated?: boolean;
 };
 
-export type VersionRecord = { n: number; day: number; cycle: number; netSales: number; delta: number; summary: string[] };
+export type VersionScenario = { id: string; label: string; netSales: number };
+
+export type VersionRecord = {
+  n: number;
+  day: number;
+  cycle: number;
+  netSales: number;
+  delta: number;
+  summary: string[];
+  /** Q7: scenarios travel with the version (baseline, upside, downside). */
+  scenarios: VersionScenario[];
+  /** Q5: set when Global and Region both confirmed an aligned version. */
+  aligned: boolean;
+  /** Day the version was archived in SANITY, once the Archive step has run. */
+  archivedDay?: number;
+};
 
 export type GovCase = {
   forecastId: string;
-  archetype: ArchetypeId;
+  /** Q2: CCO Platform and Product Source replace the term "archetype". */
+  platform: PlatformId;
+  source: SourceId;
+  /** Q4: for regional Generics and AI BD projects the Region owns the forecast instead of Global. */
+  regionOwned?: boolean;
   /** Where the product sits on the L-3 timeline. */
   lifecycle: PhaseId;
   /** Phase of the current (or last) cycle. */
@@ -84,7 +102,7 @@ export type GovCase = {
   assumptions: Record<string, number>;
   /** CoE's pending global changes for this cycle. */
   draft: Record<string, { value: number; note: string }>;
-  /** Countries notified at A4 for this cycle. */
+  /** Countries notified (automatically, at A5) for this cycle. */
   countries: string[];
   /** Country submissions (the shared file) and Region's review of them. */
   proposals: Record<string, Record<string, Proposal>>;
@@ -103,9 +121,12 @@ export type GovCase = {
 export type CaseLogRow = {
   id: string;
   forecastId: string;
-  archetype: ArchetypeId;
+  platform: PlatformId;
+  source: SourceId;
   product: string;
   region: string;
+  /** Q9: markets without a regional structure (US, Canada) deal with Global directly. */
+  direct?: boolean;
   dateShared: number;
   initiatedBy: string;
   feedback: string;
@@ -173,10 +194,11 @@ export function defaultHolders(): Record<RoleId, string[]> {
   };
 }
 
-export function newCase(forecastId: string, archetype: ArchetypeId, netSales = 0): GovCase {
+export function newCase(forecastId: string, profile: { platform: PlatformId; source: SourceId }, netSales = 0): GovCase {
   return {
     forecastId,
-    archetype,
+    platform: profile.platform,
+    source: profile.source,
     lifecycle: "initial",
     phase: "initial",
     stepId: "I1",
@@ -247,7 +269,37 @@ function applyPush(c: GovCase) {
   return { delta: round1(delta), summary };
 }
 
-/** Moves a case to a step, running system steps (push to SANITY) automatically. */
+/** Scenarios that travel with a version into SANITY: the Owner's selection, or baseline / upside / downside. */
+function versionScenarios(c: GovCase, netSales: number): VersionScenario[] {
+  const picked = (inp<string[]>(c, "B6", "scenarios", []).length ? inp<string[]>(c, "B6", "scenarios", []) : inp<string[]>(c, "I5", "scenarios", []));
+  const ids = picked.length ? picked : ["base", "upside", "downside"];
+  return ids.map((id) => {
+    const sc = SCENARIOS.find((x) => x.id === id);
+    return { id, label: sc?.label ?? id, netSales: round1(netSales * (sc?.multiplier ?? 1)) };
+  });
+}
+
+/** Automatic "Notify Countries" (A5): countries in scope are notified, the Editor Lead role and local copies are created. */
+function notifyCountries(s: GovState, c: GovCase) {
+  const scope = inp<string[]>(c, "I1", "scope", []);
+  const inScope = COUNTRIES.filter((k) => scope.includes(k.name)).map((k) => k.code);
+  c.countries = inScope.length ? inScope : ["DE", "FR", "IT"];
+  const leads = c.countries.map((k) => COUNTRY_MAP[k]?.lead).filter(Boolean) as string[];
+  c.holders["country-lead"] = leads;
+  c.holders["country-coleads"] = [...new Set(c.countries.flatMap((k) => COUNTRY_MAP[k]?.coleads ?? []))];
+  c.deadline = {
+    setDay: s.day,
+    dueDay: s.day + DEFAULT_WINDOW_DAYS,
+    windowNote: "Default window. The requesting Country team can propose a date and the Forecast Owner can negotiate it.",
+    requestedBy: "Default (system)",
+    requestedDays: DEFAULT_WINDOW_DAYS,
+    received: false,
+    remindersSent: [],
+  };
+  log(s, c, { actor: actorStamp("system"), action: `A5 · Countries notified automatically: ${c.countries.join(", ")}`, note: "The Country Assumption Editor Lead role is created for each country, with a local country copy (changes auto-save until submission).", kind: "role", stepId: "A5" });
+}
+
+/** Moves a case to a step, running automatic steps (publish in Athena, archive in SANITY, notify Countries). */
 function goto(s: GovState, c: GovCase, to: string) {
   if (to === "end") {
     c.stepId = null;
@@ -257,19 +309,50 @@ function goto(s: GovState, c: GovCase, to: string) {
   const step = STEP_MAP[to];
   c.stepId = to;
   if (step.kind === "system") {
-    const { delta, summary } = applyPush(c);
-    c.version += 1;
-    c.netSales = round1(c.netSales + delta);
-    c.versions.push({ n: c.version, day: s.day, cycle: c.cycle, netSales: c.netSales, delta, summary });
-    log(s, c, {
-      actor: actorStamp("system"),
-      action: `V${c.version} pushed to SANITY — now the Source of Truth (2031 net sales $${c.netSales.toFixed(1)}M)`,
-      note: summary.length ? summary.join("; ") : "Only the final version is pushed; drafts and intermediate files stay in Athena.",
-      kind: "version",
-      stepId: step.id,
-    });
+    if (step.effect === "publish") {
+      const aligned = c.handshake.global && c.handshake.region;
+      const { delta, summary } = applyPush(c);
+      c.version += 1;
+      c.netSales = round1(c.netSales + delta);
+      c.versions.push({ n: c.version, day: s.day, cycle: c.cycle, netSales: c.netSales, delta, summary, scenarios: versionScenarios(c, c.netSales), aligned });
+      log(s, c, {
+        actor: actorStamp("system"),
+        action: `V${c.version} published in Athena${aligned ? " (aligned by Global and Region)" : ""}: now the Source of Truth (2031 net sales $${c.netSales.toFixed(1)}M)`,
+        note: summary.length ? summary.join("; ") : "Drafts and intermediate files stay in Athena.",
+        kind: "version",
+        stepId: step.id,
+      });
+    } else if (step.effect === "archive") {
+      const v = c.versions[c.versions.length - 1];
+      if (v) {
+        v.archivedDay = s.day;
+        log(s, c, {
+          actor: actorStamp("system"),
+          action: `V${v.n} archived in SANITY with ${v.scenarios.length} scenarios`,
+          note: `${v.scenarios.map((x) => `${x.label} $${x.netSales.toFixed(1)}M`).join("; ")}${v.aligned ? ". Aligned version stored for leadership review." : ""}`,
+          kind: "version",
+          stepId: step.id,
+        });
+      }
+    } else if (step.effect === "notify") {
+      notifyCountries(s, c);
+    }
     goto(s, c, step.actions[0].to);
   }
+}
+
+/** The Forecast Owner role: Global, except regional Generics and AI BD projects where the Region owns it (Q4). */
+export function isOwner(c: GovCase, actor: ActorId) {
+  return c.regionOwned ? actor === "region" : actor === "accountable";
+}
+
+/** Roles an actor holds on a specific case (the Region holds the Forecast Owner role on Region-owned projects). */
+export function rolesOf(c: GovCase, actor: ActorId): RoleId[] {
+  const base = rolesFor(actor, c.lifecycle);
+  if (!c.regionOwned) return base;
+  if (actor === "region") return [...new Set<RoleId>([...base, "forecast-owner"])];
+  if (actor === "accountable") return base.filter((r) => r !== "forecast-owner");
+  return base;
 }
 
 export function stepOf(c: GovCase): FlowStep | null {
@@ -280,10 +363,10 @@ export function stepOf(c: GovCase): FlowStep | null {
 export function canAct(state: GovState, c: GovCase, actor: ActorId): boolean {
   const step = stepOf(c);
   if (!step) return false;
-  if (step.id === "A10") return rolesFor(actor, c.lifecycle).includes("forecast-owner") || rolesFor(actor, c.lifecycle).includes("aor");
+  const roles = rolesOf(c, actor);
+  if (step.id === "A10") return roles.includes("forecast-owner") || roles.includes("aor");
   if (step.also?.includes(actor)) return true;
-  if (step.id === "A7" && state.settings.q8 === "any" && actor === "country-colead") return true;
-  return rolesFor(actor, c.lifecycle).includes(step.role);
+  return roles.includes(step.role);
 }
 
 /** Roles that can act on the current step, for "waiting on ..." messaging. */
@@ -297,7 +380,7 @@ export function waitingOn(state: GovState, c: GovCase): RoleId[] {
     return out;
   }
   const roles: RoleId[] = [step.role];
-  if (step.id === "A7" && state.settings.q8 === "any") roles.push("country-coleads");
+  if (step.id === "A6" || step.id === "A7") roles.push("country-lead");
   return roles;
 }
 
@@ -318,6 +401,8 @@ export function act(state: GovState, forecastId: string, input: ActInput): GovSt
   if (!step || !canAct(s, c, input.actor)) return state;
   const action = step.actions.find((a) => a.id === input.actionId);
   if (!action) return state;
+  // Q8 (still open): by default only the Country Assumption Editor Lead submits to the Assumption Owner & Reviewer.
+  if (step.id === "A7" && action.id === "next" && s.settings.q8 === "lead" && input.actor === "country-colead") return state;
   if (input.autofill) autofill(c, step.id, action.id);
   let note = input.note?.trim() || inp<string>(c, step.id, "note", "").trim() || undefined;
   if (!note && step.id === "A8" && action.id === "reject") note = composeRejectNote(c) || undefined;
@@ -328,26 +413,35 @@ export function act(state: GovState, forecastId: string, input: ActInput): GovSt
 
   log(s, c, { actor: actorStamp(input.actor), action: `${step.id} · ${step.label} — ${action.label}`, note, kind: "step" });
 
+  if (step.id === "I1") {
+    const platform = inp<string>(c, "I1", "platform", "");
+    const source = inp<string>(c, "I1", "source", "");
+    if (platform) c.platform = platform as PlatformId;
+    if (source) c.source = source as SourceId;
+    // Q4: regional Generics and AI BD projects are owned by the Region, not by Global.
+    if (inp<boolean>(c, "I1", "regional", false) && c.platform === "generics-ai" && c.source === "bd") {
+      c.regionOwned = true;
+      c.holders["forecast-owner"] = [`${ACTOR_NAMES.region} (Region)`];
+      log(s, c, { actor: actorStamp("system"), action: "Region is the Forecast Owner for this regional Generics and AI BD project", kind: "role" });
+    }
+  }
   if (step.id === "I2") {
     const owner = inp<string>(c, "I2", "owner", "");
     const co = inp<string>(c, "I2", "coowner", "");
     const backup = inp<string>(c, "I2", "backup", "");
-    if (owner) c.holders["forecast-owner"] = [owner];
+    if (owner && !c.regionOwned) c.holders["forecast-owner"] = [owner];
     if (co) c.holders.coe = [co, ...(backup ? [backup] : [])];
   }
-  if (step.id === "A4") {
-    const days = s.settings.q1 === "fixed" ? FIXED_WINDOW_DAYS : Math.max(1, Math.round(input.days ?? inp<number>(c, "A4", "days", FIXED_WINDOW_DAYS)));
-    c.countries = inp<string[]>(c, "A4", "countries", []);
-    const leads = c.countries.map((k) => COUNTRY_MAP[k]?.lead).filter(Boolean) as string[];
-    c.holders["country-lead"] = leads.length ? leads : [ACTOR_NAMES.country];
-    c.holders["country-coleads"] = [...new Set(c.countries.flatMap((k) => COUNTRY_MAP[k]?.coleads ?? []))];
-    c.deadline = { setDay: s.day, dueDay: s.day + days, windowNote: note ?? "", received: false, remindersSent: [] };
-    log(s, c, { actor: actorStamp("system"), action: "Country Assumption Editor Lead role created by the Forecast Owner", note: `Response due ${formatDay(c.deadline.dueDay)} (${days} days). Reminders at D-3, D-2, D-1.`, kind: "role" });
-  }
-  if (step.id === "A5") {
-    const assign = inp<Record<string, string[]>>(c, "A5", "assign", {});
-    const names = [...new Set(Object.values(assign).flat())];
-    if (names.length) c.holders["country-coleads"] = names;
+  if (step.id === "A6" && c.deadline) {
+    // Q1: the requester (the Country team) proposes the due date.
+    const days = Math.max(1, Math.round(input.days ?? inp<number>(c, "A6", "days", c.deadline.requestedDays)));
+    if (days !== c.deadline.requestedDays || c.deadline.requestedBy.startsWith("Default")) {
+      c.deadline.requestedBy = actorStamp(input.actor);
+      c.deadline.requestedDays = days;
+      c.deadline.dueDay = c.deadline.setDay + days;
+      c.deadline.windowNote = `Proposed by the Country team: ${days} days. The Forecast Owner can modify or negotiate.`;
+      log(s, c, { actor: actorStamp(input.actor), action: `Country team proposes a response date: ${formatDay(c.deadline.dueDay)} (${days} days)`, kind: "deadline" });
+    }
   }
   if (step.id === "A7" && c.deadline) {
     c.deadline.received = true;
@@ -364,7 +458,7 @@ export function confirmHandshake(state: GovState, forecastId: string, input: { a
   const c = s.cases[forecastId];
   if (!c || c.stepId !== "A10") return state;
   if (input.day !== undefined) s.day = input.day;
-  const roles = rolesFor(input.actor, c.lifecycle);
+  const roles = rolesOf(c, input.actor);
   const role: RoleId = input.side === "global" ? "forecast-owner" : "aor";
   if (!roles.includes(role) || !input.note.trim() || c.handshake[input.side]) return state;
   // A version prepared while AI services were degraded needs Global to acknowledge it.
@@ -378,28 +472,21 @@ export function confirmHandshake(state: GovState, forecastId: string, input: { a
     kind: "step",
   });
   if (c.handshake.global && c.handshake.region) {
-    log(s, c, { actor: actorStamp("system"), action: "Handshake complete — both confirmations and rationale recorded", note: "Alignment itself happens offline for now.", kind: "system" });
+    log(s, c, { actor: actorStamp("system"), action: "Handshake complete — aligned: both confirmations and rationale recorded", note: "A common baseline is maintained from both the Global and Regional perspectives. Alignment itself happens offline for now.", kind: "system" });
     goto(s, c, "A12");
   }
   return s;
 }
 
-/** Q5: Global exercises the last say (demo default) or escalates the deadlocked handshake. */
-export function resolveDeadlock(state: GovState, forecastId: string, input: { actor: ActorId; note: string; day?: number }): GovState {
+/** Q5: alignment is required. If Global and Region have not aligned, that is recorded and the handshake stays open. */
+export function recordNotAligned(state: GovState, forecastId: string, input: { actor: ActorId; note: string; day?: number }): GovState {
   const s = cloneState(state);
   const c = s.cases[forecastId];
-  if (!c || c.stepId !== "A10" || input.actor !== "accountable" || !input.note.trim()) return state;
+  if (!c || c.stepId !== "A10" || !input.note.trim()) return state;
+  const roles = rolesOf(c, input.actor);
+  if (!roles.includes("forecast-owner") && !roles.includes("aor")) return state;
   if (input.day !== undefined) s.day = input.day;
-  if (s.settings.q5 === "escalate") {
-    c.handshake.escalated = true;
-    log(s, c, { actor: actorStamp(input.actor), action: "A10 · Handshake not aligned — escalated", note: `${input.note.trim()} (Q5 assumption: escalate. The Governance Board persona is disabled, so this is recorded only.)`, kind: "challenge" });
-    return s;
-  }
-  c.handshake.global = true;
-  c.handshake.region = true;
-  c.handshake.notes.push(`Global (last say): ${input.note.trim()}`);
-  log(s, c, { actor: actorStamp(input.actor), action: "A10 · Global decides — last say (Q5 assumption)", note: input.note.trim(), kind: "challenge" });
-  goto(s, c, "A12");
+  log(s, c, { actor: actorStamp(input.actor), action: "A10 · Alignment not yet reached: continue offline", note: `${input.note.trim()} (Alignment is required before the version is published.)`, kind: "challenge" });
   return s;
 }
 
@@ -439,7 +526,7 @@ export function startCycle(state: GovState, forecastId: string, input: { actor: 
 export function markL3(state: GovState, forecastId: string, input: { actor: ActorId; day?: number }): GovState {
   const s = cloneState(state);
   const c = s.cases[forecastId];
-  if (!c || c.stepId !== null || c.lifecycle !== "beforeL3" || input.actor !== "accountable") return state;
+  if (!c || c.stepId !== null || c.lifecycle !== "beforeL3" || !isOwner(c, input.actor)) return state;
   if (input.day !== undefined) s.day = input.day;
   c.lifecycle = "afterL3";
   c.holders.aor = [`${ACTOR_NAMES.region} (Region)`];
@@ -454,13 +541,33 @@ export function markL3(state: GovState, forecastId: string, input: { actor: Acto
   return s;
 }
 
-export function setArchetype(state: GovState, forecastId: string, archetype: ArchetypeId): GovState {
+export function setProfile(state: GovState, forecastId: string, profile: { platform?: PlatformId; source?: SourceId }): GovState {
   const s = cloneState(state);
   const c = s.cases[forecastId];
-  if (!c || c.archetype === archetype) return state;
-  const from = c.archetype;
-  c.archetype = archetype;
-  log(s, c, { actor: "Demo control", action: `Archetype changed ${from} → ${archetype}`, kind: "archetype" });
+  if (!c) return state;
+  const platform = profile.platform ?? c.platform;
+  const source = profile.source ?? c.source;
+  if (platform === c.platform && source === c.source) return state;
+  log(s, c, { actor: "Demo control", action: `Project profile changed to ${platform} · ${source}`, kind: "profile" });
+  c.platform = platform;
+  c.source = source;
+  return s;
+}
+
+/** Q1: the Forecast Owner can modify or negotiate the due date the Country team proposed. */
+export function overrideDeadline(state: GovState, forecastId: string, input: { actor: ActorId; days: number; note?: string; day?: number }): GovState {
+  const s = cloneState(state);
+  const c = s.cases[forecastId];
+  if (!c || !c.deadline || c.deadline.received || !isOwner(c, input.actor)) return state;
+  if (!(input.days >= 1)) return state;
+  if (input.day !== undefined) s.day = input.day;
+  const d = c.deadline;
+  d.dueDay = d.setDay + Math.round(input.days);
+  d.agreedBy = actorStamp(input.actor);
+  d.windowNote = input.note?.trim() || `Agreed with the Forecast Owner: ${Math.round(input.days)} days.`;
+  d.remindersSent = d.remindersSent.filter((off) => s.day >= d.dueDay - off);
+  if (d.escalation && s.day <= d.dueDay) d.escalation = undefined;
+  log(s, c, { actor: actorStamp(input.actor), action: `Forecast Owner agrees the response date: ${formatDay(d.dueDay)} (${Math.round(input.days)} days)`, note: input.note?.trim() || undefined, kind: "deadline" });
   return s;
 }
 
@@ -499,7 +606,7 @@ export function setDraft(state: GovState, forecastId: string, input: { actor: Ac
 /** A Co-lead edits the shared file for their country. Editing a row clears any earlier review of it. */
 export function setProposal(state: GovState, forecastId: string, input: { actor: ActorId; country: string; assumptionId: string; value: number | null; evidence?: string }): GovState {
   const s = cloneState(state);
-  const c = mutable(s, forecastId, input.actor, "A6");
+  const c = mutable(s, forecastId, input.actor, "A7");
   if (!c || !c.countries.includes(input.country)) return state;
   const map = (c.proposals[input.country] = { ...(c.proposals[input.country] ?? {}) });
   if (input.value === null) delete map[input.assumptionId];
@@ -557,41 +664,48 @@ export function setAiMode(state: GovState, mode: "normal" | "degraded"): GovStat
 
 // ---------- Case log (Before L-3 region input requests) ----------
 
+/** Markets with no regional structure deal with Global directly (query Q9). */
+export const DIRECT_MARKETS = ["United States", "Canada"];
+
 export function requestRegionInput(state: GovState, forecastId: string, input: { actor: ActorId; product: string; region: string; feedbackRequest: string; day?: number }): GovState {
-  if (input.actor !== "accountable") return state;
   const s = cloneState(state);
   const c = s.cases[forecastId];
-  if (!c || c.lifecycle === "afterL3") return state;
+  if (!c || c.lifecycle === "afterL3" || !isOwner(c, input.actor)) return state;
   if (input.day !== undefined) s.day = input.day;
   s.seq += 1;
+  const direct = DIRECT_MARKETS.some((m) => input.region.startsWith(m));
   s.caseLog.push({
     id: `CL-${String(s.caseLog.length + 1).padStart(3, "0")}`,
     forecastId,
-    archetype: c.archetype,
+    platform: c.platform,
+    source: c.source,
     product: input.product,
     region: input.region,
+    direct,
     dateShared: s.day,
-    initiatedBy: ACTOR_NAMES.accountable,
+    initiatedBy: ACTOR_NAMES[input.actor],
     feedback: "",
     impact: "",
     status: "WIP",
   });
-  const step = c.lifecycle === "initial" ? "I8" : "B10";
-  log(s, c, { actor: actorStamp(input.actor), action: `${step} · Region assumption input requested (case by case)`, note: input.feedbackRequest.trim() || undefined, kind: "case-log", stepId: step });
+  const step = c.lifecycle === "initial" ? "I9" : "B10";
+  log(s, c, { actor: actorStamp(input.actor), action: `${step} · ${direct ? "Country" : "Region"} input requested (case by case)`, note: input.feedbackRequest.trim() || undefined, kind: "case-log", stepId: step });
   return s;
 }
 
+/** Region responds, or the Country directly for markets without a regional structure (query Q9). */
 export function closeCaseLog(state: GovState, caseId: string, input: { actor: ActorId; feedback: string; impact: string; day?: number }): GovState {
-  if (input.actor !== "region") return state;
   const s = cloneState(state);
   const row = s.caseLog.find((r) => r.id === caseId);
   if (!row || row.status === "Closed" || !input.feedback.trim()) return state;
+  const allowed: ActorId[] = row.direct ? ["country", "country-colead"] : ["region"];
+  if (!allowed.includes(input.actor)) return state;
   if (input.day !== undefined) s.day = input.day;
   row.feedback = input.feedback.trim();
   row.impact = input.impact.trim() || "None";
   row.status = "Closed";
   const c = s.cases[row.forecastId];
-  if (c) log(s, c, { actor: actorStamp(input.actor), action: `Region input provided (${row.id})`, note: row.feedback, kind: "case-log", stepId: c.lifecycle === "initial" ? "I8" : "B10" });
+  if (c) log(s, c, { actor: actorStamp(input.actor), action: `${row.direct ? "Country" : "Region"} input provided (${row.id})`, note: row.feedback, kind: "case-log", stepId: c.lifecycle === "initial" ? "I9" : "B10" });
   return s;
 }
 
@@ -647,14 +761,14 @@ export function tasksFor(state: GovState, actor: ActorId): GovTask[] {
     const step = stepOf(c);
     if (step) {
       if (step.id === "A10") {
-        const roles = rolesFor(actor, c.lifecycle);
+        const roles = rolesOf(c, actor);
         if (roles.includes("forecast-owner") && !c.handshake.global) tasks.push({ forecastId: c.forecastId, stepId: "A10", phase: c.phase, title: "A10 · Global confirms", hint: "Handshake: record Global's confirmation and rationale", tone: "action" });
         if (roles.includes("aor") && !c.handshake.region) tasks.push({ forecastId: c.forecastId, stepId: "A11", phase: c.phase, title: "A11 · Region confirms", hint: "Handshake: record Region's confirmation and rationale", tone: "action" });
       } else if (canAct(state, c, actor)) {
         tasks.push({ forecastId: c.forecastId, stepId: step.id, phase: c.phase, title: `${step.id} · ${step.label}`, hint: step.detail, tone: "action" });
       }
     } else if (c.lifecycle !== "initial") {
-      if (actor === "accountable" && c.lifecycle === "beforeL3") tasks.push({ forecastId: c.forecastId, stepId: null, phase: c.lifecycle, title: "Mark L-3 reached or start an update cycle", hint: "No cycle in progress", tone: "start" });
+      if (isOwner(c, actor) && c.lifecycle === "beforeL3") tasks.push({ forecastId: c.forecastId, stepId: null, phase: c.lifecycle, title: "Mark L-3 reached or start an update cycle", hint: "No cycle in progress", tone: "start" });
       else if (["accountable", "stakeholders", "region"].includes(actor)) tasks.push({ forecastId: c.forecastId, stepId: null, phase: c.lifecycle, title: "Request a forecast update", hint: "No cycle in progress (authorised request)", tone: "start" });
     }
   }

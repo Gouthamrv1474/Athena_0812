@@ -16,7 +16,7 @@ import { AudienceView, ChallengeBox, ForecastStrip, HandoffCard, IdleView, Recor
 import { TriangleAlert } from "lucide-react";
 import { getForecast } from "@/lib/forecast-data";
 import { canAct } from "@/lib/governance/engine";
-import { archetypeLabel } from "@/lib/governance/archetypes";
+import { profileLabel } from "@/lib/governance/archetypes";
 import { doneSteps } from "@/lib/governance/progress";
 import { PHASES } from "@/lib/governance/flow";
 
@@ -35,12 +35,18 @@ function CaseLogCard({ forecastId }: { forecastId: string }) {
     <Card>
       <CardHeader className="pb-2">
         <CardTitle>Region input — case log</CardTitle>
-        <CardDescription>Before L-3 only, and only when Global asks (I8 / B10). Archetype: {archetypeLabel(c.archetype)}.</CardDescription>
+        <CardDescription>Before L-3 only, and only when Global asks (I9 / B10). {profileLabel(c)}.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         {actor === "accountable" && c.lifecycle !== "afterL3" && (
           <div className="grid gap-2 sm:grid-cols-[1fr_1.5fr_auto] sm:items-end">
-            <label className="space-y-1 text-xs font-medium text-navy-800">Region / Country<input className={inputClass} value={region} onChange={(e) => setRegion(e.target.value)} /></label>
+            <label className="space-y-1 text-xs font-medium text-navy-800">Region / Country
+              <select className={inputClass} value={region} onChange={(e) => setRegion(e.target.value)}>
+                <option value="Western & Central Europe">Western &amp; Central Europe (Region)</option>
+                <option value="United States">United States (no regional structure: direct to Global)</option>
+                <option value="Canada">Canada (no regional structure: direct to Global)</option>
+              </select>
+            </label>
             <label className="space-y-1 text-xs font-medium text-navy-800">What input is needed<input className={inputClass} value={request} onChange={(e) => setRequest(e.target.value)} placeholder="Assumption Global wants Region's view on" /></label>
             <Button disabled={!region.trim()} onClick={() => { requestRegionInput(forecastId, f?.product ?? forecastId, region, request); setRequest(""); }}>Request region input</Button>
           </div>

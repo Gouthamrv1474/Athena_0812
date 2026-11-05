@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { inputClass } from "@/components/forecast/section";
 import { useGovernance, type Handoff } from "../governance-store";
 import { RangeChart } from "../screens/shared";
+import { Pill } from "../screens/kit";
 import { getForecast, YEARS } from "@/lib/forecast-data";
 import { ASSUMPTION_MAP, COUNTRIES, COUNTRY_MAP, SCENARIOS, fmtImpact } from "@/lib/governance/assumptions";
 import { ACTIVE_ACTORS, ACTOR_LABELS, ACTOR_NAMES, canAct, formatDay, type GovCase } from "@/lib/governance/engine";
@@ -15,7 +16,7 @@ import { PHASES, ROLES, STEP_MAP } from "@/lib/governance/flow";
 import { STEP_GUIDE } from "@/lib/governance/step-guide";
 import { initials } from "./actor-picker";
 import { cn } from "@/lib/utils";
-import { ARCHETYPES, type ArchetypeId } from "@/lib/governance/archetypes";
+import { PLATFORMS, SOURCES, type PlatformId, type SourceId } from "@/lib/governance/archetypes";
 import { DemoClock } from "../journey-panels";
 
 function humanize(key: string) {
@@ -45,7 +46,7 @@ function inputRows(c: GovCase, stepId: string) {
 // ---------- Forecast strip ----------
 
 export function ForecastStrip({ c, audience = false }: { c: GovCase; audience?: boolean }) {
-  const { setArchetype } = useGovernance();
+  const { setProfile } = useGovernance();
   const f = getForecast(c.forecastId);
   const d = c.deadline;
   return (
@@ -57,12 +58,21 @@ export function ForecastStrip({ c, audience = false }: { c: GovCase; audience?: 
       <Stat label="Source of Truth" value={c.version > 0 ? `V${c.version}` : "None yet"} sub={c.version > 0 ? `$${c.netSales.toFixed(1)}M 2031 net sales` : "Not pushed to SANITY"} />
       {!audience && <Stat label="Lifecycle" value={PHASES[c.lifecycle].short} sub={c.cycle > 0 ? `Update cycle ${c.cycle}` : "Initial creation"} />}
       {!audience && d && <Stat label="Country deadline" value={d.received ? "Received" : formatDay(d.dueDay)} sub={d.escalation ? "Escalated" : d.received ? "Input in" : `${d.remindersSent.length} reminder(s) sent`} />}
-      <label className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground">
-        Archetype
-        <select value={c.archetype} onChange={(e) => setArchetype(c.forecastId, e.target.value as ArchetypeId)} className="h-7 rounded-lg border bg-card px-2 text-xs font-medium text-navy-900 outline-none">
-          {ARCHETYPES.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
-        </select>
-      </label>
+      <div className="ml-auto flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+        <label className="flex items-center gap-1.5">
+          CCO Platform
+          <select value={c.platform} onChange={(e) => setProfile(c.forecastId, { platform: e.target.value as PlatformId })} className="h-7 rounded-lg border bg-card px-2 text-xs font-medium text-navy-900 outline-none">
+            {PLATFORMS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+          </select>
+        </label>
+        <label className="flex items-center gap-1.5">
+          Product Source
+          <select value={c.source} onChange={(e) => setProfile(c.forecastId, { source: e.target.value as SourceId })} className="h-7 rounded-lg border bg-card px-2 text-xs font-medium text-navy-900 outline-none">
+            {SOURCES.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
+          </select>
+        </label>
+        {c.regionOwned && <Pill tone="warn">Region-owned</Pill>}
+      </div>
     </div>
   );
 }
@@ -251,7 +261,7 @@ export function AudienceView({ c }: { c: GovCase }) {
         <Eye className="mt-0.5 size-5 text-muted-foreground" />
         <div>
           <p className="font-semibold text-navy-900">Published forecast — read only</p>
-          <p className="text-muted-foreground">You see the current Source of Truth only, never an in-progress draft. You cannot edit, comment or approve. Access is granted by the Forecast Owner.</p>
+          <p className="text-muted-foreground">You see the current Source of Truth only (stored in SANITY with its scenarios), never an in-progress draft. You cannot edit, comment or approve. Access is granted by the Forecast Owner.</p>
         </div>
       </div>
       {c.version === 0 ? (
@@ -305,12 +315,12 @@ export function AudienceView({ c }: { c: GovCase }) {
 
 const STAGES = [
   { id: "request", label: "Request submitted", steps: ["A1", "B1"] },
-  { id: "decision", label: "Owner decision", steps: ["A1b", "B2"] },
-  { id: "update", label: "Baseline and update", steps: ["A3", "B4", "B5"] },
-  { id: "countries", label: "Countries update assumptions", steps: ["A4", "A5", "A6", "A7"] },
+  { id: "decision", label: "Owner decision", steps: ["A2", "B2"] },
+  { id: "update", label: "Baseline and update", steps: ["A4", "B4", "B5"] },
+  { id: "countries", label: "Countries update assumptions", steps: ["A5", "A6", "A7"] },
   { id: "review", label: "Region review and QA", steps: ["A8", "A9", "B6", "B7"] },
   { id: "handshake", label: "Global and Region confirm", steps: ["A10"] },
-  { id: "published", label: "Published and notified", steps: ["A13"] },
+  { id: "published", label: "Published, notified and archived", steps: ["A13"] },
 ];
 
 export function StakeholderView({ c }: { c: GovCase }) {

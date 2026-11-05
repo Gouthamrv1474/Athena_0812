@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useGovernance } from "./governance-store";
-import { deadlineDelayDays, formatDay, stepOf, type AuditKind, type GovCase } from "@/lib/governance/engine";
+import { deadlineDelayDays, formatDay, isOwner, stepOf, type AuditKind, type GovCase } from "@/lib/governance/engine";
 import { LANE_ORDER, PHASES, ROLES } from "@/lib/governance/flow";
 import { cn } from "@/lib/utils";
 
@@ -30,23 +30,25 @@ export function DemoClock() {
 export function VersionChain({ c, hideDraft = false }: { c: GovCase; hideDraft?: boolean }) {
   return (
     <Card>
-      <CardHeader className="pb-2"><CardTitle>Versions &amp; SANITY</CardTitle><CardDescription>Only final versions are pushed to SANITY. The latest is the Source of Truth.</CardDescription></CardHeader>
+      <CardHeader className="pb-2"><CardTitle>Versions &amp; SANITY</CardTitle><CardDescription>Published in Athena, then archived in SANITY with their scenarios. The latest is the Source of Truth.</CardDescription></CardHeader>
       <CardContent className="space-y-2">
         {c.versions.length === 0 && <p className="text-xs text-muted-foreground">Nothing pushed to SANITY yet.</p>}
         <ol className="space-y-1.5">
           {[...c.versions].reverse().map((v) => {
             const latest = v.n === c.version;
             return (
-              <li key={v.n} className={cn("flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs", latest ? "border-emerald-400 bg-emerald-50 text-emerald-900" : "bg-muted/40 text-muted-foreground")}>
+              <li key={v.n} className={cn("flex flex-wrap items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs", latest ? "border-emerald-400 bg-emerald-50 text-emerald-900" : "bg-muted/40 text-muted-foreground")}>
                 <span className="font-semibold">V{v.n}</span>
                 <span className="tabular-nums">${v.netSales.toFixed(1)}M</span>
                 {v.n > 1 && <span className={cn("tabular-nums", v.delta < 0 ? "text-red-700" : "text-emerald-700")}>{v.delta > 0 ? "+" : ""}{v.delta.toFixed(1)}</span>}
+                {v.aligned && <span title="Aligned by Global and Region" className="rounded bg-emerald-200 px-1 text-[10px] font-semibold text-emerald-900">Aligned</span>}
                 <span className="ml-auto">{formatDay(v.day)}{latest && " · Source of Truth"}</span>
+                {v.archivedDay !== undefined && <span className="basis-full text-[10px] text-muted-foreground" title={v.scenarios.map((x) => `${x.label} $${x.netSales.toFixed(1)}M`).join(" · ")}>Archived in SANITY with {v.scenarios.length} scenarios: {v.scenarios.map((x) => x.label.split(" (")[0]).join(", ")}</span>}
               </li>
             );
           })}
         </ol>
-        {c.stepId && !hideDraft && <p className="rounded-lg border border-dashed px-2.5 py-1.5 text-xs text-muted-foreground">V{c.version + 1} draft · stays in Athena until approved</p>}
+        {c.stepId && !hideDraft && <p className="rounded-lg border border-dashed px-2.5 py-1.5 text-xs text-muted-foreground">V{c.version + 1} draft · stays in Athena until approved and published</p>}
       </CardContent>
     </Card>
   );
@@ -86,17 +88,20 @@ export function DeadlinePanel({ c }: { c: GovCase }) {
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2"><Megaphone className="size-4 text-gold-600" /> Global–Country interaction</CardTitle>
-        <CardDescription>Owner sets the response due date; automated reminders at D-3, D-2, D-1; escalation on D+1.</CardDescription>
+        <CardDescription>The requester proposes the response date and the Forecast Owner can negotiate it. Reminders at D-3, D-2, D-1; escalation on D+1.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3 text-xs">
         {!d ? (
-          <p className="text-muted-foreground">No request open. The due date is set when the Forecast Owner notifies Countries (A4).</p>
+          <p className="text-muted-foreground">No request open. Countries are notified automatically after the central baseline (A5), with a default response window the Country team can change.</p>
         ) : (
           <>
             <div className="grid grid-cols-2 gap-2">
-              <Fact label="Time window comment" value={d.windowNote || "—"} />
+              <Fact label="Proposed by" value={d.requestedBy.split(" · ")[0]} />
               <Fact label="Response due" value={formatDay(d.dueDay)} />
+              <Fact label="Agreed by" value={d.agreedBy ? d.agreedBy.split(" · ")[0] : "Not negotiated"} />
+              <Fact label="Note" value={d.windowNote || "—"} />
             </div>
+            <OwnerDeadline c={c} />
             <div className="flex flex-wrap gap-1.5">
               {[3, 2, 1].map((off) => {
                 const sent = d.remindersSent.includes(off);
@@ -133,6 +138,23 @@ export function DeadlinePanel({ c }: { c: GovCase }) {
   );
 }
 
+function OwnerDeadline({ c }: { c: GovCase }) {
+  const { actor, overrideDeadline } = useGovernance();
+  const [days, setDays] = React.useState("");
+  const [note, setNote] = React.useState("");
+  if (!c.deadline || c.deadline.received || !isOwner(c, actor)) return null;
+  return (
+    <div className="space-y-1.5 rounded-lg border border-dashed p-2.5">
+      <p className="font-semibold text-navy-900">Forecast Owner: modify or negotiate the date</p>
+      <div className="flex gap-1.5">
+        <input className="h-8 w-20 rounded-lg border border-input bg-card px-2 text-sm" type="number" min={1} placeholder="days" value={days} onChange={(e) => setDays(e.target.value)} />
+        <input className="h-8 flex-1 rounded-lg border border-input bg-card px-2 text-sm" placeholder="Reason (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
+        <Button size="sm" disabled={!(Number(days) >= 1)} onClick={() => { overrideDeadline(c.forecastId, Number(days), note); setDays(""); setNote(""); }}>Agree</Button>
+      </div>
+    </div>
+  );
+}
+
 function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg bg-muted/40 p-2">
@@ -152,7 +174,7 @@ const KIND_STYLE: Record<AuditKind, string> = {
   deadline: "bg-amber-500",
   challenge: "bg-purple-500",
   "case-log": "bg-orange-400",
-  archetype: "bg-slate-300",
+  profile: "bg-slate-300",
 };
 
 export function AuditTrail({ c }: { c: GovCase }) {

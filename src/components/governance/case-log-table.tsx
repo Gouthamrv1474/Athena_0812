@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useGovernance } from "./governance-store";
-import { archetypeLabel } from "@/lib/governance/archetypes";
+import { platformLabel, sourceLabel } from "@/lib/governance/archetypes";
 import { formatDay } from "@/lib/governance/engine";
 import { inputClass } from "@/components/forecast/section";
 
@@ -27,7 +27,8 @@ export function CaseLogTable({ forecastId }: { forecastId?: string }) {
         <TableHeader>
           <TableRow>
             <TableHead>Case ID</TableHead>
-            <TableHead>Archetype</TableHead>
+            <TableHead>CCO Platform</TableHead>
+            <TableHead>Product Source</TableHead>
             <TableHead>Product</TableHead>
             <TableHead>Region / Country</TableHead>
             <TableHead>Date shared</TableHead>
@@ -42,7 +43,8 @@ export function CaseLogTable({ forecastId }: { forecastId?: string }) {
             <React.Fragment key={r.id}>
               <TableRow>
                 <TableCell className="font-medium">{r.id}</TableCell>
-                <TableCell>{archetypeLabel(r.archetype)}</TableCell>
+                <TableCell>{platformLabel(r.platform)}</TableCell>
+                <TableCell>{sourceLabel(r.source)}</TableCell>
                 <TableCell>{r.product}</TableCell>
                 <TableCell>{r.region}</TableCell>
                 <TableCell>{formatDay(r.dateShared)}</TableCell>
@@ -51,7 +53,7 @@ export function CaseLogTable({ forecastId }: { forecastId?: string }) {
                 <TableCell className="max-w-[180px] whitespace-normal text-xs">{r.impact || "—"}</TableCell>
                 <TableCell>
                   {r.status === "WIP" ? (
-                    actor === "region" ? (
+                    (r.direct ? actor === "country" || actor === "country-colead" : actor === "region") ? (
                       <Button size="xs" onClick={() => setOpenId(openId === r.id ? null : r.id)}>Respond</Button>
                     ) : (
                       <Badge variant="outline">WIP</Badge>
@@ -63,7 +65,7 @@ export function CaseLogTable({ forecastId }: { forecastId?: string }) {
               </TableRow>
               {openId === r.id && (
                 <TableRow>
-                  <TableCell colSpan={9} className="whitespace-normal bg-muted/40">
+                  <TableCell colSpan={10} className="whitespace-normal bg-muted/40">
                     <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
                       <label className="space-y-1 text-xs font-medium text-navy-800">
                         Feedback
@@ -85,7 +87,7 @@ export function CaseLogTable({ forecastId }: { forecastId?: string }) {
                         Provide input &amp; close
                       </Button>
                     </div>
-                    <p className="mt-2 text-xs text-muted-foreground">Region Assumption Input / Editor has no approval role: this input goes to the CoE, it is not an approval.</p>
+                    <p className="mt-2 text-xs text-muted-foreground">Region Assumption Input / Editor has no approval role: this input goes to the CoE, it is not an approval. For markets without a regional structure (US, Canada) the Country responds directly to Global.</p>
                   </TableCell>
                 </TableRow>
               )}
