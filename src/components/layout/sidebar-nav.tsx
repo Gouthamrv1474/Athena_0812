@@ -22,7 +22,7 @@ const WORKSPACE: Item[] = [
   { label: "Personas", href: "/persona", icon: Users, match: "/persona" },
 ];
 const ANALYSE: Item[] = [
-  { label: "Scenario planning", icon: BarChart3 },
+  { label: "Scenario comparison", href: "/scenario-comparison", icon: BarChart3 },
   { label: "Simulator", icon: SlidersHorizontal },
   { label: "Key insights", icon: Lightbulb },
 ];
