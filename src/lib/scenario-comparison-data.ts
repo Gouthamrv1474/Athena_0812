@@ -149,14 +149,17 @@ export function forecastVersion(id: string) {
   return FORECAST_VERSIONS.find((version) => version.id === id) ?? FORECAST_VERSIONS[0];
 }
 
-export type InputStepId = "market" | "demand" | "price";
-export type AssumptionUnit = "percent" | "number" | "months";
+export type InputStepId = "market" | "events" | "segment" | "launch" | "demand" | "price";
+export type AssumptionUnit = "percent" | "number" | "months" | "mg" | "days" | "currency" | "text";
 
-/** Same families as the forecast input screens. */
+/** Same steps as the forecast input screens. */
 export const INPUT_FLOW: { id: InputStepId; label: string; detail: string }[] = [
   { id: "market", label: "Market Estimation", detail: "DX rate, TX rate, eligibility, dosage, DOT, and compliance" },
+  { id: "events", label: "Market Events", detail: "Event name, start date, TTP, and impact" },
+  { id: "segment", label: "Market Segmentation", detail: "Product type and payer mix" },
+  { id: "launch", label: "Launch Details", detail: "LoE date, Sandoz launch date, OoE, and competition" },
   { id: "demand", label: "Demand Estimation", detail: "GX/Bio penetration and Sandoz share" },
-  { id: "price", label: "Price Inputs", detail: "Cost Plus Approach" },
+  { id: "price", label: "Revenue Estimation", detail: "Cost Plus Approach" },
 ];
 
 export type AssumptionCompareRow = {
@@ -169,13 +172,19 @@ export type AssumptionCompareRow = {
   period: string;
   where: string;
   base: number;
+  baseLabel?: string;
   unit: AssumptionUnit;
   cases: Record<string, number>;
+  caseLabels?: Record<string, string>;
+  rationale: string;
+  suggestedBy: string;
 };
 
 export const ASSUMPTION_YEARS = [2026, 2027, 2028];
 
-function scenarioValues(base: number, updates: Partial<Record<"low" | "high" | "base-v31" | "base-v32" | "early-access", number>>) {
+type CaseKey = "low" | "high" | "base-v31" | "base-v32" | "early-access";
+
+function scenarioValues(base: number, updates: Partial<Record<CaseKey, number>>) {
   return {
     low: updates.low ?? base,
     high: updates.high ?? base,
@@ -185,62 +194,102 @@ function scenarioValues(base: number, updates: Partial<Record<"low" | "high" | "
   };
 }
 
-function inputRow(
-  id: string,
-  stepId: InputStepId,
-  assumption: string,
-  detail: string,
+const ASSUMPTION_CATALOG: {
+  key: string;
+  stepId: InputStepId;
+  assumption: string;
+  detail: string;
+  unit: AssumptionUnit;
+  base: number;
+  baseLabel?: string;
+}[] = [
+  { key: "dx", stepId: "market", assumption: "DX Rate", detail: "Market Estimation", unit: "percent", base: 90 },
+  { key: "tx", stepId: "market", assumption: "TX Rate", detail: "Market Estimation", unit: "percent", base: 70 },
+  { key: "eligibility", stepId: "market", assumption: "Eligibility %", detail: "Market Estimation", unit: "percent", base: 90 },
+  { key: "dosage", stepId: "market", assumption: "Dosage (In Mg)", detail: "Market Estimation", unit: "mg", base: 300 },
+  { key: "dot", stepId: "market", assumption: "DOT (# of days)", detail: "Market Estimation", unit: "days", base: 365 },
+  { key: "compliance", stepId: "market", assumption: "Compliance (%)", detail: "Market Estimation", unit: "percent", base: 90 },
+  { key: "event", stepId: "events", assumption: "Event Name", detail: "Market event", unit: "text", base: 0, baseLabel: "Class share shift" },
+  { key: "start", stepId: "events", assumption: "Start Date", detail: "Market event", unit: "text", base: 0, baseLabel: "30-01-2026" },
+  { key: "ttp", stepId: "events", assumption: "TTP", detail: "Market event", unit: "months", base: 12 },
+  { key: "impact", stepId: "events", assumption: "Impact", detail: "Market event", unit: "percent", base: 60 },
+  { key: "retail", stepId: "segment", assumption: "Retail", detail: "Product type", unit: "percent", base: 35 },
+  { key: "hospital", stepId: "segment", assumption: "Hospital", detail: "Product type", unit: "percent", base: 35 },
+  { key: "public", stepId: "segment", assumption: "Public", detail: "Payer", unit: "percent", base: 35 },
+  { key: "private", stepId: "segment", assumption: "Private or Medicare", detail: "Payer", unit: "percent", base: 35 },
+  { key: "medicaid", stepId: "segment", assumption: "Medicaid", detail: "Payer", unit: "percent", base: 35 },
+  { key: "loe", stepId: "launch", assumption: "LoE Date", detail: "Launch", unit: "text", base: 0, baseLabel: "30-01-2032" },
+  { key: "sandoz-launch", stepId: "launch", assumption: "Sandoz Launch Date", detail: "Launch", unit: "text", base: 0, baseLabel: "30-06-2026" },
+  { key: "ooe", stepId: "launch", assumption: "OoE", detail: "Launch", unit: "percent", base: 35 },
+  { key: "competition", stepId: "launch", assumption: "Competition Scenario", detail: "Launch", unit: "percent", base: 35 },
+  { key: "penetration", stepId: "demand", assumption: "GX/Bio Penetration", detail: "Demand", unit: "percent", base: 35 },
+  { key: "share", stepId: "demand", assumption: "Sandoz Share", detail: "Demand", unit: "percent", base: 35 },
+  { key: "tpc", stepId: "price", assumption: "Sandoz TPC", detail: "Cost Plus", unit: "currency", base: 1000 },
+  { key: "gm", stepId: "price", assumption: "GM Target (%)", detail: "Cost Plus", unit: "percent", base: 35 },
+];
+
+function catalogRows(
   country: string,
+  countryKey: string,
   year: number,
-  where: string,
-  base: number,
-  unit: AssumptionUnit,
-  updates: Partial<Record<"low" | "high" | "base-v31" | "base-v32" | "early-access", number>>,
-): AssumptionCompareRow {
-  return {
-    id,
-    stepId,
-    assumption,
-    detail,
-    country,
-    year,
-    period: String(year),
-    where,
-    base,
-    unit,
-    cases: scenarioValues(base, updates),
-  };
+  edits: Record<string, { values?: Partial<Record<CaseKey, number>>; labels?: Partial<Record<CaseKey, string>>; rationale: string; suggestedBy: string }>,
+): AssumptionCompareRow[] {
+  return ASSUMPTION_CATALOG.map((item) => {
+    const edit = edits[item.key];
+    const baseLabel = item.unit === "text" ? (item.key === "start" ? `30-01-${year}` : item.key === "sandoz-launch" ? `30-06-${year}` : item.baseLabel) : undefined;
+    return {
+      id: `${countryKey}-${year}-${item.key}`,
+      stepId: item.stepId,
+      assumption: item.assumption,
+      detail: item.detail,
+      country,
+      year,
+      period: String(year),
+      where: String(year),
+      base: item.base,
+      baseLabel,
+      unit: item.unit,
+      cases: scenarioValues(item.base, edit?.values ?? {}),
+      caseLabels: edit?.labels,
+      rationale: edit?.rationale ?? "",
+      suggestedBy: edit?.suggestedBy ?? "",
+    };
+  });
 }
 
-/** Only the scenarios named in `updates` differ from Base case. The list shows those rows. */
+const analyst = "Emily Carter";
+const globalTeam = "Michael Hayes";
+const countryForecaster = "Daniel Brooks";
+
+/** Every input from the forecast screens. Only edited rows carry a rationale and a name. */
 export const ASSUMPTION_ROWS: AssumptionCompareRow[] = [
-  inputRow("us-2026-dx", "market", "DX Rate", "Market Estimation", "United States", 2026, "2026", 48, "percent", { high: 55 }),
-  inputRow("us-2026-tx", "market", "TX Rate", "Market Estimation", "United States", 2026, "2026", 72, "percent", { high: 78 }),
-  inputRow("us-2026-eligibility", "market", "Eligibility %", "Market Estimation", "United States", 2026, "2026", 80, "percent", { high: 86 }),
-  inputRow("us-2026-compliance", "market", "Compliance (%)", "Market Estimation", "United States", 2026, "2026", 85, "percent", { low: 78 }),
-  inputRow("us-2026-dot", "market", "DOT (# of days)", "Market Estimation", "United States", 2026, "2026", 28, "number", { low: 21 }),
-  inputRow("us-2026-dosage", "market", "Dosage (In Mg)", "Market Estimation", "United States", 2026, "2026", 45, "number", { "base-v31": 48 }),
-  inputRow("us-2026-pen-oral", "demand", "SKU 1 - 10mg Oral · GX/Bio Penetration", "Demand", "United States", 2026, "SKU 1 - 10mg Oral", 36, "percent", { high: 44, low: 30 }),
-  inputRow("us-2026-share-oral", "demand", "SKU 1 - 10mg Oral · Sandoz Share", "Demand", "United States", 2026, "SKU 1 - 10mg Oral", 24, "percent", { high: 31 }),
-  inputRow("us-2026-pen-vial", "demand", "SKU 2 - 25mg Vial · GX/Bio Penetration", "Demand", "United States", 2026, "SKU 2 - 25mg Vial", 31, "percent", { high: 39, "early-access": 40 }),
-  inputRow("us-2026-share-vial", "demand", "SKU 2 - 25mg Vial · Sandoz Share", "Demand", "United States", 2026, "SKU 2 - 25mg Vial", 19, "percent", { low: 14 }),
-  inputRow("us-2026-tpc-oral", "price", "SKU 1 - 10mg Oral · Sandoz TPC", "Cost Plus", "United States", 2026, "SKU 1 - 10mg Oral", 100, "number", { high: 108, "base-v32": 96 }),
-  inputRow("us-2026-gm-oral", "price", "SKU 1 - 10mg Oral · GM Target (%)", "Cost Plus", "United States", 2026, "SKU 1 - 10mg Oral", 62, "percent", { high: 68, low: 56 }),
-  inputRow("us-2026-tpc-vial", "price", "SKU 2 - 25mg Vial · Sandoz TPC", "Cost Plus", "United States", 2026, "SKU 2 - 25mg Vial", 100, "number", { high: 106, low: 92 }),
-  inputRow("us-2027-dx", "market", "DX Rate", "Market Estimation", "United States", 2027, "2027", 50, "percent", { high: 57 }),
-  inputRow("us-2027-share-oral", "demand", "SKU 1 - 10mg Oral · Sandoz Share", "Demand", "United States", 2027, "SKU 1 - 10mg Oral", 26, "percent", { high: 32 }),
-  inputRow("us-2027-pen-prefilled", "demand", "SKU 3 - 50mg Prefilled · GX/Bio Penetration", "Demand", "United States", 2027, "SKU 3 - 50mg Prefilled", 27, "percent", { high: 34 }),
-  inputRow("us-2027-tpc-vial", "price", "SKU 2 - 25mg Vial · Sandoz TPC", "Cost Plus", "United States", 2027, "SKU 2 - 25mg Vial", 100, "number", { low: 90 }),
-  inputRow("us-2027-gm-oral", "price", "SKU 1 - 10mg Oral · GM Target (%)", "Cost Plus", "United States", 2027, "SKU 1 - 10mg Oral", 62, "percent", { low: 56, "early-access": 66 }),
-  inputRow("us-2028-eligibility", "market", "Eligibility %", "Market Estimation", "United States", 2028, "2028", 82, "percent", { high: 88 }),
-  inputRow("us-2028-pen-infusion", "demand", "SKU 4 - 100mg Infusion · GX/Bio Penetration", "Demand", "United States", 2028, "SKU 4 - 100mg Infusion", 18, "percent", { high: 25 }),
-  inputRow("us-2028-compliance", "market", "Compliance (%)", "Market Estimation", "United States", 2028, "2028", 86, "percent", { low: 80 }),
-  inputRow("de-2026-dx", "market", "DX Rate", "Market Estimation", "Germany", 2026, "2026", 44, "percent", { high: 50 }),
-  inputRow("de-2026-share-oral", "demand", "SKU 1 - 10mg Oral · Sandoz Share", "Demand", "Germany", 2026, "SKU 1 - 10mg Oral", 20, "percent", { high: 26, low: 15 }),
-  inputRow("de-2027-gm-oral", "price", "SKU 1 - 10mg Oral · GM Target (%)", "Cost Plus", "Germany", 2027, "SKU 1 - 10mg Oral", 58, "percent", { low: 52 }),
-  inputRow("jp-2026-compliance", "market", "Compliance (%)", "Market Estimation", "Japan", 2026, "2026", 88, "percent", { high: 92 }),
-  inputRow("jp-2026-tpc-oral", "price", "SKU 1 - 10mg Oral · Sandoz TPC", "Cost Plus", "Japan", 2026, "SKU 1 - 10mg Oral", 100, "number", { low: 91 }),
-  inputRow("jp-2028-pen-oral", "demand", "SKU 1 - 10mg Oral · GX/Bio Penetration", "Demand", "Japan", 2028, "SKU 1 - 10mg Oral", 29, "percent", { "early-access": 35 }),
+  ...catalogRows("United States", "us", 2026, {
+    dot: { values: { low: 300 }, rationale: "Low case shortens days of therapy.", suggestedBy: analyst },
+    compliance: { values: { low: 82 }, rationale: "Lower persistence assumed in the low case.", suggestedBy: analyst },
+    ttp: { values: { high: 9 }, rationale: "Faster time to peak after the tender.", suggestedBy: globalTeam },
+    impact: { values: { high: 70, low: 50 }, rationale: "Event impact revised for the high and low cases.", suggestedBy: globalTeam },
+    start: { labels: { high: "30-06-2026" }, rationale: "Event start moved later in the high case.", suggestedBy: globalTeam },
+    share: { values: { high: 42, low: 28 }, rationale: "Sandoz share follows the uptake case.", suggestedBy: countryForecaster },
+    tpc: { values: { high: 1080, low: 920 }, rationale: "Transfer price updated for the case.", suggestedBy: countryForecaster },
+  }),
+  ...catalogRows("United States", "us", 2027, {
+    dx: { values: { high: 95 }, rationale: "Higher diagnosis rate from expanded screening.", suggestedBy: analyst },
+    eligibility: { values: { low: 80 }, rationale: "Tighter eligibility in the low case.", suggestedBy: countryForecaster },
+    retail: { values: { high: 42 }, rationale: "More volume routed through retail.", suggestedBy: globalTeam },
+    penetration: { values: { high: 44, low: 30 }, rationale: "Biosimilar penetration follows the scenario curve.", suggestedBy: countryForecaster },
+    gm: { values: { high: 40 }, rationale: "Margin target raised with the price case.", suggestedBy: globalTeam },
+  }),
+  ...catalogRows("United States", "us", 2028, {
+    dosage: { values: { high: 360 }, rationale: "Higher average dose in the high case.", suggestedBy: analyst },
+    hospital: { values: { low: 28 }, rationale: "Hospital mix reduced in the low case.", suggestedBy: countryForecaster },
+    loe: { labels: { high: "30-06-2033" }, rationale: "Loss of exclusivity moved out.", suggestedBy: globalTeam },
+    competition: { values: { low: 25 }, rationale: "Fewer competitor packs in the low case.", suggestedBy: countryForecaster },
+    share: { values: { high: 40 }, rationale: "Share holds higher after launch.", suggestedBy: analyst },
+  }),
+  ...catalogRows("Germany", "de", 2026, {
+    dx: { values: { high: 95 }, rationale: "Higher diagnosis rate in the German high case.", suggestedBy: countryForecaster },
+    share: { values: { low: 28 }, rationale: "Lower Sandoz share in the German low case.", suggestedBy: analyst },
+  }),
 ];
 
 export function assumptionsForVersion(_versionId: string) {
@@ -535,30 +584,37 @@ function bridgeStep(id: string, label: string, dimension: BridgeDimension, curso
   };
 }
 
-/** Base case total, then each scenario dimension, then the selected case total. Steps sum to the gap. */
-export function buildCaseBridge(points: ComparisonPoint[], caseId: string, caseName: string): BridgeBar[] {
-  let base = 0;
+/** First selected scenario, then each dimension of the gap, then the second selected scenario. Steps sum to the gap. */
+export function buildCaseBridge(
+  points: ComparisonPoint[],
+  fromId: string,
+  fromName: string,
+  toId: string,
+  toName: string,
+): BridgeBar[] {
+  let start = 0;
   let end = 0;
   for (const point of points) {
-    const scenarioValue = point.cases[caseId];
-    if (point.base == null || scenarioValue == null) continue;
-    base += point.base;
-    end += scenarioValue;
+    const fromValue = point.cases[fromId];
+    const toValue = point.cases[toId];
+    if (fromValue == null || toValue == null) continue;
+    start += fromValue;
+    end += toValue;
   }
-  const delta = end - base;
-  const shares = CASE_BRIDGE_SHARE[caseId] ?? { share: 1 };
+  const delta = end - start;
+  const shares = CASE_BRIDGE_SHARE[toId] ?? { share: 1 };
   const steps = BRIDGE_STEPS.map((step) => ({ ...step, value: delta * (shares[step.id] ?? 0) }));
   const drift = delta - steps.reduce((sum, step) => sum + step.value, 0);
   const host = steps.reduce((best, step) => (Math.abs(step.value) > Math.abs(best.value) ? step : best));
   if (host) host.value += drift;
 
-  const bars: BridgeBar[] = [bridgeAnchor("base", "Base case", base, "start")];
-  let cursor = base;
+  const bars: BridgeBar[] = [bridgeAnchor(`from-${fromId}`, fromName, start, "start")];
+  let cursor = start;
   for (const step of steps) {
     bars.push(bridgeStep(step.id, step.label, step.dimension, cursor, step.value));
     cursor += step.value;
   }
-  bars.push(bridgeAnchor(caseId, caseName, end, "end"));
+  bars.push(bridgeAnchor(`to-${toId}`, toName, end, "end"));
   return bars;
 }
 

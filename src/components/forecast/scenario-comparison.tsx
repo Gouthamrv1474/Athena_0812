@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, Line, LineChart, Tooltip, XAxis, YAxis } from "recharts";
 import { ChevronDown, Maximize2, Minimize2, X } from "lucide-react";
@@ -73,13 +73,13 @@ const CASE_DEFAULTS = {
 
 const CHART_DEFAULT: PanelState = {
   kpi: "net-sales",
-  country: "br",
+  country: "us",
   slice: "all",
   grain: "year",
   mode: "ini",
   start: FY_MIN,
   end: FY_MAX,
-  scenarioIds: FORECAST_CASES.map((item) => item.id),
+  scenarioIds: FORECAST_CASES.slice(0, 2).map((item) => item.id),
   ...CASE_DEFAULTS,
 };
 
@@ -405,11 +405,18 @@ function ComparisonTooltip({
   );
 }
 
+const SCENARIO_LIMIT = 2;
+
+const OUTCOME_KPIS: { id: KpiId; name: string }[] = [
+  { id: "net-sales", name: "Net sales" },
+  { id: "volume", name: "Volume" },
+];
+
 function ScenarioMultiSelect({ value, onChange }: { value: string[]; onChange: (next: string[]) => void }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
-  const selected = FORECAST_CASES.filter((item) => value.includes(item.id));
-  const allSelected = selected.length === FORECAST_CASES.length;
+  const selected = FORECAST_CASES.filter((item) => value.includes(item.id)).slice(0, SCENARIO_LIMIT);
+  const atLimit = selected.length >= SCENARIO_LIMIT;
 
   useEffect(() => {
     if (!open) return;
@@ -427,16 +434,23 @@ function ScenarioMultiSelect({ value, onChange }: { value: string[]; onChange: (
     };
   }, [open]);
 
-  const summary = selected.length === 0 ? "Select a scenario" : allSelected ? "All scenarios" : selected.map((item) => item.name).join(", ");
+  const summary = selected.length === 0 ? "Select a scenario" : selected.map((item) => item.name).join(", ");
 
-  const toggle = (id: string) => onChange(value.includes(id) ? value.filter((item) => item !== id) : [...value, id]);
+  const toggle = (id: string) => {
+    if (value.includes(id)) {
+      onChange(value.filter((item) => item !== id));
+      return;
+    }
+    if (value.length >= SCENARIO_LIMIT) return;
+    onChange([...value, id]);
+  };
 
   return (
     <div ref={rootRef} className={cn("relative block min-w-0", open && "z-40")}>
-      <span className="mb-1.5 block text-xs font-semibold text-[#004090]">Scenario</span>
+      <span className="mb-1.5 block text-xs font-semibold text-[#004090]">Approved scenario</span>
       <button
         type="button"
-        aria-label="Scenario"
+        aria-label="Approved scenario"
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
@@ -447,7 +461,7 @@ function ScenarioMultiSelect({ value, onChange }: { value: string[]; onChange: (
       >
         <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[#003060]">{summary}</span>
         <span className="rounded-full bg-[#D8A83C] px-2 py-0.5 text-[11px] font-bold text-[#003060]">
-          {selected.length}/{FORECAST_CASES.length}
+          {selected.length}/{SCENARIO_LIMIT}
         </span>
         <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-full", open ? "bg-[#D8A83C] text-[#003060]" : "bg-[#004090] text-white")}>
           <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
@@ -455,23 +469,13 @@ function ScenarioMultiSelect({ value, onChange }: { value: string[]; onChange: (
       </button>
       {open ? (
         <ul className="absolute z-30 mt-2 max-h-72 w-full overflow-auto rounded-xl border border-[#C5D4E8] bg-white py-1.5 shadow-xl">
-          <li>
-            <label className="mx-1.5 flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-sm font-medium text-[#003060] hover:bg-[#F8F1E3]">
-              <input
-                type="checkbox"
-                className="size-4 accent-[#004090]"
-                checked={allSelected}
-                onChange={() => onChange(allSelected ? [] : FORECAST_CASES.map((item) => item.id))}
-              />
-              Select all
-            </label>
-          </li>
           {FORECAST_CASES.map((item) => {
             const checked = value.includes(item.id);
+            const locked = !checked && atLimit;
             return (
               <li key={item.id}>
-                <label className={cn("mx-1.5 flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-sm text-[#003060]", checked ? "bg-[#E8F1FA] font-semibold" : "hover:bg-[#F8F1E3]")}>
-                  <input type="checkbox" className="size-4 accent-[#004090]" checked={checked} onChange={() => toggle(item.id)} />
+                <label className={cn("mx-1.5 flex items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-sm text-[#003060]", locked ? "cursor-not-allowed opacity-40" : "cursor-pointer", checked ? "bg-[#E8F1FA] font-semibold" : !locked && "hover:bg-[#F8F1E3]")}>
+                  <input type="checkbox" className="size-4 accent-[#004090]" checked={checked} disabled={locked} onChange={() => toggle(item.id)} />
                   <span className="size-2.5 shrink-0 rounded-full" style={{ background: item.color }} />
                   <span className="min-w-0 flex-1 truncate">{item.name}</span>
                 </label>
@@ -480,6 +484,7 @@ function ScenarioMultiSelect({ value, onChange }: { value: string[]; onChange: (
           })}
         </ul>
       ) : null}
+      <p className="mt-1.5 text-[11px] leading-[1.3] text-[#5C6B7A]">Approved by the global team. Select 2 scenarios to compare.</p>
     </div>
   );
 }
@@ -611,6 +616,30 @@ function YearTick({
   );
 }
 
+function scenarioShift(row: AssumptionCompareRow | undefined, scenarioId: string) {
+  if (!row || !assumptionChanged(row, scenarioId)) return null;
+  if (row.unit === "text") return { kind: "text" as const };
+  const next = row.cases[scenarioId] ?? row.base;
+  return {
+    kind: "number" as const,
+    gap: assumptionGap(row.base, next, row.unit),
+    ratio: row.base === 0 ? 0 : (next - row.base) / row.base,
+  };
+}
+
+function ChangeBar({ ratio, label }: { ratio: number; label: string }) {
+  const positive = ratio >= 0;
+  const fill = Math.max(16, Math.min(100, Math.abs(ratio) / 0.25 * 100));
+  return (
+    <div className="flex items-center justify-end gap-2">
+      <span className="h-1.5 w-16 overflow-hidden rounded-full bg-[#E6EDF3]">
+        <span className="block h-full rounded-full" style={{ width: `${fill}%`, background: positive ? "#007080" : "#E06A3A" }} />
+      </span>
+      <span className={cn("font-semibold tabular", positive ? "text-[#005860]" : "text-[#8C3A28]")}>{label}</span>
+    </div>
+  );
+}
+
 function varianceTone(value: string) {
   const text = value.trim();
   if (text.startsWith("+")) return "bg-[#E3F3F4] text-[#005860]";
@@ -621,6 +650,9 @@ function varianceTone(value: string) {
 function formatAssumptionValue(value: number, unit: AssumptionCompareRow["unit"]) {
   if (unit === "percent") return `${value}%`;
   if (unit === "months") return `${value} mo`;
+  if (unit === "days") return `${value} days`;
+  if (unit === "mg") return `${value} mg`;
+  if (unit === "currency") return `$${value.toLocaleString("en-US")}`;
   return String(value);
 }
 
@@ -628,9 +660,30 @@ function assumptionGap(base: number, next: number, unit: AssumptionCompareRow["u
   const delta = next - base;
   const sign = delta > 0 ? "+" : delta < 0 ? "−" : "";
   const abs = Math.abs(delta);
-  const amount = unit === "percent" ? `${sign}${abs}%` : unit === "months" ? `${sign}${abs} mo` : `${sign}${abs}`;
+  const amount = unit === "percent"
+    ? `${sign}${abs}%`
+    : unit === "months"
+      ? `${sign}${abs} mo`
+      : unit === "days"
+        ? `${sign}${abs} days`
+        : unit === "mg"
+          ? `${sign}${abs} mg`
+          : unit === "currency"
+            ? `${sign}$${abs.toLocaleString("en-US")}`
+            : `${sign}${abs}`;
   const percent = base === 0 ? null : formatPercent(delta / base);
   return { amount, percent };
+}
+
+function assumptionText(row: AssumptionCompareRow, caseId?: string) {
+  if (row.unit !== "text") return formatAssumptionValue(caseId ? (row.cases[caseId] ?? row.base) : row.base, row.unit);
+  if (!caseId) return row.baseLabel ?? "";
+  return row.caseLabels?.[caseId] ?? row.baseLabel ?? "";
+}
+
+function assumptionChanged(row: AssumptionCompareRow, caseId: string) {
+  if (row.unit === "text") return (row.caseLabels?.[caseId] ?? row.baseLabel ?? "") !== (row.baseLabel ?? "");
+  return (row.cases[caseId] ?? row.base) !== row.base;
 }
 
 function assumptionVisible(row: AssumptionCompareRow, countryId: string, skuId: string) {
@@ -649,138 +702,59 @@ function assumptionVisible(row: AssumptionCompareRow, countryId: string, skuId: 
 
 function AssumptionVariance({
   rows,
-  caseId,
+  scenarioIds,
   countryId,
   skuId,
-  year,
+  yearStart,
+  yearEnd,
   onYearChange,
 }: {
   rows: AssumptionCompareRow[];
-  caseId: string;
+  scenarioIds: string[];
   countryId: string;
   skuId: string;
-  year: number;
-  onYearChange: (year: number) => void;
+  yearStart: number;
+  yearEnd: number;
+  onYearChange: (start: number, end: number) => void;
 }) {
-  const scenario = FORECAST_CASES.find((item) => item.id === caseId) ?? FORECAST_CASES[0];
-  const scenarios = [scenario];
-  const [open, setOpen] = useState(false);
-  const [selected, setSelected] = useState<string[]>([]);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const updatedRows = rows.filter((row) => row.year === year && assumptionVisible(row, countryId, skuId) && row.cases[scenario.id] !== row.base);
-  const updatedKey = updatedRows.map((row) => row.id).join("|");
-
-  useEffect(() => {
-    setSelected(updatedKey ? updatedKey.split("|") : []);
-    setOpen(false);
-  }, [updatedKey]);
-
-  useEffect(() => {
-    if (!open) return;
-    const close = (event: MouseEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, [open]);
-
-  const scopedRows = updatedRows;
-  const groups = INPUT_FLOW.map((step, index) => ({
+  const scenarios = FORECAST_CASES.filter((item) => scenarioIds.includes(item.id)).slice(0, SCENARIO_LIMIT);
+  const scopedRows = rows.filter((row) => row.year >= yearStart && row.year <= yearEnd && assumptionVisible(row, countryId, skuId));
+  const steps = INPUT_FLOW.map((step, index) => ({
     ...step,
     index,
     rows: scopedRows.filter((row) => row.stepId === step.id),
   })).filter((group) => group.rows.length > 0);
-  const groupSelected = (ids: string[]) => ids.length > 0 && ids.every((id) => selected.includes(id));
-  const selectedGroups = groups.filter((group) => groupSelected(group.rows.map((row) => row.id)));
-  const allSelected = groups.length > 0 && selectedGroups.length === groups.length;
-  const visibleRows = scopedRows.filter((row) => selected.includes(row.id));
-  const steps = groups
-    .map((group) => ({ ...group, rows: group.rows.filter((row) => selected.includes(row.id)) }))
-    .filter((group) => group.rows.length > 0);
-
-  const toggleGroup = (ids: string[]) => {
-    setSelected((current) => (groupSelected(ids) ? current.filter((id) => !ids.includes(id)) : [...new Set([...current, ...ids])]));
-  };
-
-  const summary = "Updated assumption";
 
   return (
     <section className="m-4 rounded-xl border p-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold text-navy-800">Assumption analysis</h2>
-          <p className="mt-1 text-xs leading-[1.3] text-[#5C6B7A]">Market estimation, demand, and price compared with Base case.</p>
+          <p className="mt-1 text-xs leading-[1.3] text-[#5C6B7A]">Each assumption lists Base case and the selected scenarios. An updated year is highlighted, and the rationale sits under that assumption.</p>
         </div>
         <div className="flex flex-wrap items-end justify-end gap-3">
-        <div className="w-40">
+        <div className="w-36">
           <FilterSelect
-            label="Year"
-            value={String(year)}
-            options={ASSUMPTION_YEARS.map((item) => ({ id: String(item), name: String(item) }))}
-            onChange={(next) => onYearChange(Number(next))}
+            label="From"
+            value={String(yearStart)}
+            options={ASSUMPTION_YEARS.filter((item) => item <= yearEnd).map((item) => ({ id: String(item), name: String(item) }))}
+            onChange={(next) => onYearChange(Number(next), yearEnd)}
           />
         </div>
-        <div ref={rootRef} className={cn("relative w-64", open && "z-40")}>
-          <span className="mb-1.5 block text-xs font-semibold text-[#004090]">Assumptions</span>
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-haspopup="listbox"
-            aria-label="Updated assumption"
-            onClick={() => setOpen((current) => !current)}
-            className={cn(
-              "flex h-12 w-full items-center gap-2.5 rounded-xl border-2 bg-white px-3 text-left shadow-sm outline-none transition-colors",
-              open ? "border-[#004090] ring-4 ring-[#004090]/10" : "border-[#C5D4E8] hover:border-[#004090]",
-            )}
-          >
-            <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[#003060]">{summary}</span>
-            <span className="shrink-0 text-xs font-semibold tabular text-[#004090]">{selectedGroups.length}/{groups.length}</span>
-            <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-full transition-colors", open ? "bg-[#D8A83C] text-[#003060]" : "bg-[#004090] text-white")}>
-              <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
-            </span>
-          </button>
-          {open ? (
-            <ul className="absolute right-0 z-30 mt-2 max-h-72 w-full overflow-auto rounded-xl border border-[#C5D4E8] bg-white py-1.5 shadow-xl">
-              <li>
-                <label className="mx-1.5 flex w-[calc(100%-0.75rem)] cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-sm font-medium text-[#003060] hover:bg-[#F8F1E3]">
-                  <input
-                    type="checkbox"
-                    className="size-4 accent-[#004090]"
-                    checked={allSelected}
-                    onChange={() => setSelected(allSelected ? [] : scopedRows.map((row) => row.id))}
-                  />
-                  Select all
-                </label>
-              </li>
-              {groups.map((group) => {
-                const ids = group.rows.map((row) => row.id);
-                const checked = groupSelected(ids);
-                return (
-                  <li key={group.id}>
-                    <label className={cn("mx-1.5 flex w-[calc(100%-0.75rem)] cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-sm text-[#003060]", checked ? "bg-[#E8F1FA] font-semibold" : "hover:bg-[#F8F1E3]")}>
-                      <input
-                        type="checkbox"
-                        className="size-4 accent-[#004090]"
-                        checked={checked}
-                        onChange={() => toggleGroup(ids)}
-                      />
-                      <span className="min-w-0 flex-1 truncate">{group.label}</span>
-                      <span className="shrink-0 text-xs font-semibold tabular text-[#004090]">{group.rows.length}</span>
-                    </label>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : null}
+        <div className="w-36">
+          <FilterSelect
+            label="To"
+            value={String(yearEnd)}
+            options={ASSUMPTION_YEARS.filter((item) => item >= yearStart).map((item) => ({ id: String(item), name: String(item) }))}
+            onChange={(next) => onYearChange(yearStart, Number(next))}
+          />
         </div>
         </div>
       </div>
       {scenarios.length === 0 ? (
         <p className="mt-4 text-sm text-navy-800">Select at least one scenario to compare with Base case.</p>
       ) : scopedRows.length === 0 ? (
-        <p className="mt-4 text-sm text-navy-800">No assumptions updated for {scenario.name} in {year}.</p>
-      ) : visibleRows.length === 0 ? (
-        <p className="mt-4 text-sm text-navy-800">Select at least one changed assumption.</p>
+        <p className="mt-4 text-sm text-navy-800">No assumptions for the selected country in {yearStart}–{yearEnd}.</p>
       ) : (
         <div className="mt-4 space-y-4">
           {steps.map((step) => (
@@ -791,38 +765,95 @@ function AssumptionVariance({
                 </h3>
                 <span className="rounded-full bg-[#F4F8FC] px-2.5 py-1 text-[11px] font-semibold text-[#004090]">{step.detail}</span>
               </div>
-              <div className="mt-2 overflow-auto rounded-lg border">
-                <table className="w-full text-center text-xs">
+              <div className="mt-2 overflow-auto rounded-lg border border-[#D6E3F0]">
+                <table className="w-full text-xs">
                   <thead>
                     <tr className="bg-[#004090] text-white">
-                      <th className="px-3 py-2.5 text-center text-xs font-semibold whitespace-nowrap">Assumption</th>
-                      <th className="px-3 py-2.5 text-center text-xs font-semibold whitespace-nowrap">Base case</th>
-                      {scenarios.flatMap((item) => [
-                        <th key={`${item.id}-value`} className="px-3 py-2.5 text-center text-xs font-semibold whitespace-nowrap">{item.name}</th>,
-                        <th key={`${item.id}-variance`} className="px-3 py-2.5 text-center text-xs font-semibold whitespace-nowrap">Variance</th>,
-                      ])}
+                      <th className="px-3 py-2.5 text-left text-xs font-semibold whitespace-nowrap">Assumption</th>
+                      <th className="px-3 py-2.5 text-left text-xs font-semibold whitespace-nowrap">Scenario</th>
+                      {Array.from({ length: yearEnd - yearStart + 1 }, (_, index) => yearStart + index).map((year) => (
+                        <th key={year} className="px-3 py-2.5 text-center text-xs font-semibold whitespace-nowrap">{year}</th>
+                      ))}
+                      <th className="px-3 py-2.5 text-right text-xs font-semibold whitespace-nowrap">Visual delta envelope</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {step.rows.map((row, index) => (
-                        <tr key={row.id} className={cn("border-t align-middle", index % 2 === 1 && "bg-navy-50/70")}>
-                          <td className="px-3 py-2.5 whitespace-nowrap text-center font-bold text-black">{row.assumption}</td>
-                          <td className="px-3 py-2.5 text-center tabular text-muted-foreground">{formatAssumptionValue(row.base, row.unit)}</td>
-                          {scenarios.flatMap((scenario) => {
-                            const next = row.cases[scenario.id] ?? row.base;
-                            const gap = assumptionGap(row.base, next, row.unit);
-                            return [
-                              <td key={`${scenario.id}-value`} className="px-3 py-2.5 text-center font-semibold tabular" style={{ color: scenario.color }}>{formatAssumptionValue(next, row.unit)}</td>,
-                              <td key={`${scenario.id}-variance`} className="px-3 py-2.5 text-center">
-                                <span className={cn("inline-flex rounded-full px-2 py-0.5 font-semibold tabular", varianceTone(gap.amount))}>
-                                  {gap.amount}
-                                  {gap.percent ? <span className="ml-1 font-medium">({gap.percent})</span> : null}
-                                </span>
-                              </td>,
-                            ];
+                    {[...new Set(step.rows.map((row) => row.assumption))].map((name) => {
+                      const years = Array.from({ length: yearEnd - yearStart + 1 }, (_, offset) => yearStart + offset);
+                      const at = (year: number) => step.rows.find((row) => row.assumption === name && row.year === year);
+                      const notes = years.flatMap((year) => {
+                        const row = at(year);
+                        if (!row || !scenarios.some((item) => assumptionChanged(row, item.id))) return [];
+                        return [{ year, rationale: row.rationale, suggestedBy: row.suggestedBy }];
+                      });
+                      const tracks = [{ id: "base", name: "Base case", color: "#5C6B7A" }, ...scenarios];
+                      return (
+                        <Fragment key={name}>
+                          {tracks.map((track, trackIndex) => {
+                            const latest = track.id === "base" ? null : years.map((year) => scenarioShift(at(year), track.id)).filter((item) => item != null).at(-1) ?? null;
+                            const updated = latest != null;
+                            return (
+                              <tr key={track.id} className="border-t border-[#E6EDF3] align-middle">
+                                {trackIndex === 0 ? (
+                                  <td rowSpan={tracks.length + (notes.length ? 1 : 0)} className="border-r border-[#E6EDF3] bg-white px-3 py-3 text-left align-middle text-sm font-bold whitespace-nowrap text-[#003060]">{name}</td>
+                                ) : null}
+                                <td className="px-3 py-2.5 text-left whitespace-nowrap">
+                                  <span className="inline-flex items-center gap-2 font-semibold" style={{ color: track.color }}>
+                                    <span className="size-2.5 shrink-0 rounded-full" style={{ background: track.color }} />
+                                    {track.name}
+                                    {updated ? <span className="rounded-full bg-[#FFF1C9] px-1.5 py-0.5 text-[10px] font-bold tracking-normal text-[#7A5B00]">Updated</span> : null}
+                                  </span>
+                                </td>
+                                {years.map((year) => {
+                                  const row = at(year);
+                                  const shift = track.id === "base" ? null : scenarioShift(row, track.id);
+                                  if (!row) return <td key={year} className="px-3 py-2.5 text-center text-[#8AA4C0]">—</td>;
+                                  if (!shift) {
+                                    return <td key={year} className="px-3 py-2.5 text-center font-medium tabular text-[#3D4C5C]">{assumptionText(row, track.id === "base" ? undefined : track.id)}</td>;
+                                  }
+                                  return (
+                                    <td key={year} className="bg-[#FFF6D8] px-3 py-2 text-center">
+                                      <div className="font-bold tabular" style={{ color: track.color }}>{assumptionText(row, track.id)}</div>
+                                      {shift.kind === "text" ? (
+                                        <div className="text-[11px] font-semibold text-[#7A5B00]">Updated</div>
+                                      ) : (
+                                        <div className={cn("text-[11px] font-semibold tabular", shift.ratio >= 0 ? "text-[#005860]" : "text-[#8C3A28]")}>
+                                          {shift.gap.amount}{shift.gap.percent ? ` (${shift.gap.percent})` : ""}
+                                        </div>
+                                      )}
+                                    </td>
+                                  );
+                                })}
+                                <td className="px-3 py-2.5 text-right">
+                                  {track.id === "base" ? (
+                                    <span className="text-[11px] font-medium text-[#8AA4C0]">Base case</span>
+                                  ) : latest == null ? (
+                                    <span className="text-[#8AA4C0]">—</span>
+                                  ) : latest.kind === "text" ? (
+                                    <span className="font-semibold text-[#7A5B00]">Updated</span>
+                                  ) : (
+                                    <ChangeBar ratio={latest.ratio} label={latest.gap.percent ?? latest.gap.amount} />
+                                  )}
+                                </td>
+                              </tr>
+                            );
                           })}
-                        </tr>
-                    ))}
+                          {notes.length ? (
+                            <tr className="border-t border-[#E6EDF3]">
+                              <td colSpan={years.length + 2} className="bg-[#F8F1E3] px-3 py-2.5 text-left text-[#003060]">
+                                {notes.map((note) => (
+                                  <p key={note.year} className="leading-[1.4]">
+                                    <span className="font-bold">Rationale · {note.year}.</span> {note.rationale}
+                                    <span className="mx-1.5 text-[#8AA4C0]">·</span>
+                                    <span className="font-bold">Suggested by</span> {note.suggestedBy}
+                                  </p>
+                                ))}
+                              </td>
+                            </tr>
+                          ) : null}
+                        </Fragment>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -834,20 +865,19 @@ function AssumptionVariance({
   );
 }
 
-type CompareView = "net-sales" | "volume" | "assumptions" | "evolution";
+type CompareView = "outcome" | "assumptions" | "evolution";
 
 const COMPARE_VIEWS: { id: CompareView; name: string }[] = [
-  { id: "net-sales", name: "Net Sales Overview" },
-  { id: "volume", name: "Volume Overview" },
+  { id: "outcome", name: "KPI Analysis" },
   { id: "assumptions", name: "Assumption Analysis" },
   { id: "evolution", name: "Forecast Evolution Analysis" },
 ];
 
-function lockedPanelState(state: PanelState, view: CompareView): PanelState {
-  if (view !== "net-sales" && view !== "volume") return state;
-  const control = sliceControl(view);
+function lockedPanelState(state: PanelState): PanelState {
+  const kpi = state.kpi === "volume" ? "volume" : "net-sales";
+  const control = sliceControl(kpi);
   const slice = control.options.some((option) => option.id === state.slice) ? state.slice : control.options[0].id;
-  return { ...state, kpi: view, slice };
+  return { ...state, kpi, slice };
 }
 
 function ViewTabs({ value, onChange }: { value: CompareView; onChange: (next: CompareView) => void }) {
@@ -962,18 +992,32 @@ function CaseBridge({ bars, peak, ticks, axis }: { bars: BridgeBar[]; peak: numb
 
 function ForecastEvolution({
   state,
-  caseId,
-  year,
+  scenarioIds,
+  startYear,
+  endYear,
   onYearChange,
 }: {
   state: PanelState;
-  caseId: string;
-  year: number;
-  onYearChange: (year: number) => void;
+  scenarioIds: string[];
+  startYear: number;
+  endYear: number;
+  onYearChange: (start: number, end: number) => void;
 }) {
-  const selected = FORECAST_CASES.find((item) => item.id === caseId) ?? FORECAST_CASES[0];
+  const selected = FORECAST_CASES.filter((item) => scenarioIds.includes(item.id)).slice(0, SCENARIO_LIMIT);
+  const from = selected[0];
+  const to = selected[1];
   const kpi = kpiOption("net-sales");
-  const years = Array.from({ length: FY_MAX - FY_MIN + 1 }, (_, index) => FY_MIN + index);
+  const rangeLabel = startYear === endYear ? `FY ${startYear}` : `FY ${startYear}–FY ${endYear}`;
+  if (!from || !to) {
+    return (
+      <section className="flex min-w-0 flex-col rounded-xl border bg-card p-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <p className="text-sm text-[#5C6B7A]">Select 2 scenarios to compare.</p>
+          <TimeRange start={startYear} end={endYear} onChange={onYearChange} />
+        </div>
+      </section>
+    );
+  }
   const points = buildComparisonSeries({
     kpi: "net-sales",
     countryId: state.country,
@@ -981,10 +1025,10 @@ function ForecastEvolution({
     sliceId: state.slice,
     grain: "year",
     mode: "ini",
-    startYear: year,
-    endYear: year,
+    startYear,
+    endYear,
   });
-  const bars = buildCaseBridge(points, selected.id, selected.name);
+  const bars = buildCaseBridge(points, from.id, from.name, to.id, to.name);
   const edges = bars.flatMap((bar) => [bar.hidden, bar.hidden + bar.amount]);
   const peak = axisMax([Math.max(0, ...edges) * 1.14], kpi.axis);
   const ticks = axisTicks(peak, kpi.axis);
@@ -994,21 +1038,14 @@ function ForecastEvolution({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="pb-3">
           <h2 className="text-sm font-semibold text-navy-800">
-            <span className="mr-2 inline-block size-2.5 rounded-full align-middle" style={{ background: selected.color }} />
-            Base case vs {selected.name}
+            <span className="mr-2 inline-block size-2.5 rounded-full align-middle" style={{ background: from.color }} />
+            {from.name} vs {to.name}
           </h2>
           <p className="mt-1 max-w-xl text-xs leading-[1.3] text-[#5C6B7A]">
-            The middle bars are how this scenario differs from Base case: the number, the timing, or the shape of the curve. They add up to the bar on the right.
+            Net sales added across {rangeLabel}. The middle bars are how {to.name} differs from {from.name}. They add up to the bar on the right.
           </p>
         </div>
-        <div className="w-36">
-          <FilterSelect
-            label="Year"
-            value={String(year)}
-            options={years.map((item) => ({ id: String(item), name: `FY ${item}` }))}
-            onChange={(next) => onYearChange(Number(next))}
-          />
-        </div>
+        <TimeRange start={startYear} end={endYear} onChange={onYearChange} />
       </div>
       <CaseBridge bars={bars} peak={peak} ticks={ticks} axis={kpi.axis} />
       <div className="mt-1 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-xs leading-snug text-[#003060]">
@@ -1024,18 +1061,28 @@ export function ScenarioComparison() {
   const router = useRouter();
   const [fullscreen, setFullscreen] = useState(false);
   const [chart, setChart] = useState<PanelState>(CHART_DEFAULT);
-  const [caseId, setCaseId] = useState("low");
-  const [assumptionYear, setAssumptionYear] = useState(2026);
-  const [evolutionYear, setEvolutionYear] = useState(2029);
-  const [view, setView] = useState<CompareView>("net-sales");
+  const [evolutionIds, setEvolutionIds] = useState<string[]>(FORECAST_CASES.slice(0, 2).map((item) => item.id));
+  const [assumptionStart, setAssumptionStart] = useState(2026);
+  const [assumptionEnd, setAssumptionEnd] = useState(2028);
+  const [evolutionStart, setEvolutionStart] = useState(2027);
+  const [evolutionEnd, setEvolutionEnd] = useState(2031);
+  const [view, setView] = useState<CompareView>("outcome");
   const version = forecastVersion("v3");
   const assumptionRows = assumptionsForVersion("v3");
-  const singleScenario = view === "assumptions" || view === "evolution";
+
+  useEffect(() => {
+    setChart((current) => {
+      const scenarioIds = FORECAST_CASES.map((item) => item.id).filter((id) => current.scenarioIds.includes(id)).slice(0, SCENARIO_LIMIT);
+      if (scenarioIds.length === current.scenarioIds.length && scenarioIds.every((id, index) => id === current.scenarioIds[index])) return current;
+      return { ...current, scenarioIds };
+    });
+  }, []);
 
   const updateChart = (next: PanelState) => {
     const control = sliceControl(next.kpi);
     const slice = control.options.some((option) => option.id === next.slice) ? next.slice : control.options[0].id;
-    setChart({ ...next, slice });
+    const scenarioIds = FORECAST_CASES.map((item) => item.id).filter((id) => next.scenarioIds.includes(id)).slice(0, SCENARIO_LIMIT);
+    setChart({ ...next, slice, scenarioIds });
   };
 
   return (
@@ -1076,32 +1123,57 @@ export function ScenarioComparison() {
         <ViewTabs value={view} onChange={setView} />
 
         <div className="px-5 pt-4">
-          <div className="grid gap-4 rounded-xl border border-[#D6E3F0] bg-[#F4F8FC] p-3 sm:grid-cols-3">
+          <div className={cn("grid gap-4 rounded-xl border border-[#D6E3F0] bg-[#F4F8FC] p-3", view === "outcome" ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3")}>
             <FilterSelect label="Country" value={chart.country} options={COUNTRY_OPTIONS} onChange={(country) => updateChart({ ...chart, country })} />
             <FilterSelect label="SKU" value={chart.slice} options={SKUS} onChange={(slice) => updateChart({ ...chart, slice })} />
-            {singleScenario ? (
+            {view === "outcome" ? (
               <FilterSelect
-                label="Scenario"
-                value={caseId}
-                options={FORECAST_CASES.map((item) => ({ id: item.id, name: item.name }))}
-                onChange={setCaseId}
+                label="KPI"
+                value={chart.kpi === "volume" ? "volume" : "net-sales"}
+                options={OUTCOME_KPIS}
+                onChange={(kpi) => updateChart({ ...chart, kpi: kpi as KpiId })}
               />
-            ) : (
-              <ScenarioMultiSelect value={chart.scenarioIds} onChange={(scenarioIds) => updateChart({ ...chart, scenarioIds })} />
-            )}
+            ) : null}
+            <ScenarioMultiSelect
+              value={view === "evolution" ? evolutionIds : chart.scenarioIds}
+              onChange={(scenarioIds) => {
+                if (view === "evolution") setEvolutionIds(scenarioIds);
+                else updateChart({ ...chart, scenarioIds });
+              }}
+            />
           </div>
         </div>
 
         {view === "assumptions" ? (
-          <AssumptionVariance rows={assumptionRows} caseId={caseId} countryId={chart.country} skuId={chart.slice} year={assumptionYear} onYearChange={setAssumptionYear} />
+          <AssumptionVariance
+            rows={assumptionRows}
+            scenarioIds={chart.scenarioIds}
+            countryId={chart.country}
+            skuId={chart.slice}
+            yearStart={assumptionStart}
+            yearEnd={assumptionEnd}
+            onYearChange={(start, end) => {
+              setAssumptionStart(start);
+              setAssumptionEnd(end);
+            }}
+          />
         ) : view === "evolution" ? (
           <div className="p-4">
-            <ForecastEvolution state={lockedPanelState(chart, "net-sales")} caseId={caseId} year={evolutionYear} onYearChange={setEvolutionYear} />
+            <ForecastEvolution
+              state={lockedPanelState(chart)}
+              scenarioIds={evolutionIds}
+              startYear={evolutionStart}
+              endYear={evolutionEnd}
+              onYearChange={(start, end) => {
+                setEvolutionStart(start);
+                setEvolutionEnd(end);
+              }}
+            />
           </div>
         ) : (
         <div className="p-4">
           <ComparisonPanel
-            state={lockedPanelState(chart, view)}
+            state={lockedPanelState(chart)}
             onChange={updateChart}
             draftScale={version.scale}
           />
