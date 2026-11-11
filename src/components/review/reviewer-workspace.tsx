@@ -13,7 +13,7 @@ import { EventCard } from "./event-review";
 import { AuditTrail } from "./audit-trail";
 import { cn } from "@/lib/utils";
 import { formatTimestamp } from "@/lib/display";
-import { setReviewIdentity, useReviewIdentity } from "@/lib/review-identity";
+import { setReviewIdentity, useReviewIdentity, REVIEW_STORAGE_KEY } from "@/lib/review-identity";
 import {
   REVIEW_FORECASTS, REVIEW_GROUP_DESCRIPTIONS, REVIEW_MODULES, REVIEW_USERS, initialReviewVersions,
   recordReviewDecision, addReviewContribution, submitReviewVersion,
@@ -22,7 +22,7 @@ import {
 } from "@/lib/review-data";
 
 // Prototype storage: this browser only. A new key keeps earlier example data untouched.
-const STORAGE_KEY = "athena-review-forecast-scope-v2";
+const STORAGE_KEY = REVIEW_STORAGE_KEY;
 const INITIAL_VERSIONS = initialReviewVersions();
 const INITIAL = JSON.stringify(INITIAL_VERSIONS);
 const serverSnapshot = () => INITIAL;

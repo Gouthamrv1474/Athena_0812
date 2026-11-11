@@ -2,12 +2,9 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { GovernanceNav } from "@/components/governance/governance-nav";
-import { TourProvider } from "@/components/tour/tour-context";
-import { TourPanel } from "@/components/tour/tour-panel";
 
 export default function GovernanceLayout({ children }: { children: React.ReactNode }) {
   return (
-    <TourProvider>
     <AppShell>
       <div className="mx-auto max-w-[1400px] space-y-6 pb-12">
         <div>
@@ -23,7 +20,5 @@ export default function GovernanceLayout({ children }: { children: React.ReactNo
         {children}
       </div>
     </AppShell>
-    <TourPanel />
-    </TourProvider>
   );
 }

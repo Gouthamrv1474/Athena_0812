@@ -5,7 +5,7 @@ Analysis and rationale: [ANALYSIS.md](ANALYSIS.md)
 
 **Goal.** One application, one URL, one Sandoz-styled shell containing: governance flow (existing), the new 9-step forecast flow, scenario comparison, and review.
 
-**Status:** `Phases 1-3 done (all three branches merged and restyled); Phase 4 (demos hub, tours, unify) next` (D1 to D5 accepted as recommended, 2026-11-11; demo architecture below added the same day)
+**Status:** `Phases 1-3 done; Phase 4 demo architecture done (hub, multi-tour, end-to-end); polish + manual checks open` (D1 to D5 accepted as recommended, 2026-11-11; demo architecture below added the same day)
 
 ## Product intent: one app, many demos
 The three modules were built and delivered separately, so each must keep working **on its own, with its own guided walkthrough**, and also **compose into one end-to-end story** in the same app and the same URL. Concretely:
@@ -95,18 +95,26 @@ Conflicts were `next.config.ts` only.
 - [ ] **Manual check by owner:** walk `/forecast/sdz-ustekinumab/scope` through all 9 steps and Outputs; `/forecast/new/scope` -> Create Forecast; old URL `/forecast/sdz-ustekinumab/configuration` redirects; phone width (step rail); dialogs
 - Known leftovers (Phase 4): `fx/ui.tsx` still wraps some shadcn pieces with extra classes (fine); step screens contain placeholder strings from the design (e.g. `SANITY-2026-CA01`, `v2.4 Draft`); the old mobile "Steps drawer" from the governance branch is not used by the new step rail; `ink-400`/`ink-600` are derived neutrals (not in brand palette)
 
-## Phase 4: Unify and polish
-- [ ] Single navigation pass in `sidebar-nav.tsx`: Dashboard, Forecasts, Review, Personas, Scenario comparison, Governance. Remove stale "Soon" placeholders that are now real.
-- [ ] **Multi-tour refactor:** `tour-steps.ts` -> `TOURS` map; `tour-context.tsx` takes a `tourId` (`start(tourId)`), storage key per session; panel/pill show tour name; existing persona tour behaves exactly as before
-- [ ] Add tours: `forecast` (scope -> launch -> SKU -> channel -> workspace steps), `review` (queue -> edit history -> structural changes -> owner decision), `scenarios` (KPI / country / grain switches), each starting from a cold-start route
-- [ ] `/demos` hub page (in our shell, sidebar item "Demos") with per-demo cards: walkthrough and free-explore buttons
-- [ ] "End to end" tour chaining forecast -> review -> outputs/scenarios -> governance, using one product/country as the thread; copy sourced from the memo lifecycle and Roles guide so wording matches Sandoz terminology
-- [ ] Per-module "Start walkthrough" entry on each module's own screen (forecast scope, review, scenario comparison)
-- [ ] Confirm every demo runs cold and alone (fresh browser, no prior state), and that Reset demo clears all modules
-- [ ] Side-by-side visual consistency check across `/`, `/governance`, `/persona/*`, forecast steps, outputs, scenario comparison, review (headers, buttons, tables, empty states, spacing)
-- [ ] `grep` audit: no `#hex` literals in new components (except chart token definitions), no `font-inter`, no `figma.css` import, no `uppercase`
-- [ ] Phone-width pass on every new screen
-- [ ] Update `README.md` route map and add a short `docs/integration/RESULT.md` (what shipped, deviations from plan)
+## Phase 4: Unify and polish  `IN PROGRESS` (demo architecture done; polish items open)
+Demo architecture (done, committed):
+- [x] **Multi-tour refactor.** `src/lib/tour-steps.ts` now exports `TOURS` (`personas`, `forecast`, `review`, `scenarios`, `end-to-end`), `TOUR_LIST`, `tourForPath`. The persona tour content is unchanged. `tour-context.tsx` takes `start(tourId)`; one storage key `athena-tour` (`TOUR_STORAGE_KEY`); kicker auto-fills as "<tour> · Step i of n".
+- [x] `TourProvider` + `TourPanel` moved to the **root layout** (removed from persona and governance layouts) so a walkthrough can cross module routes.
+- [x] Header pill (`tour-status-pill.tsx`): "<Module> walkthrough" on persona / forecast / review / scenario-comparison routes, plus a "Demos" link everywhere. Governance keeps its own in-page walkthrough.
+- [x] **`/demos` hub** (`src/app/demos/page.tsx`, `src/components/tour/demo-cards.tsx`): card per demo with "Start walkthrough" and "Open freely"; governance card links to `/governance/walkthrough`. Sidebar item "Demos".
+- [x] Tours written: `forecast` (10 stops: 9 steps + outputs), `review` (3), `scenarios` (2), `end-to-end` (6: create, build inputs, governance walkthrough, review, scenarios, personas). Copy follows the memo / Roles guide / Progress Check wording; talking points avoid screen-specific numbers.
+- [x] **Reset demo** now also clears the tour key and Review state (`REVIEW_STORAGE_KEY = athena-review-forecast-scope-v2`, exported from `review-identity.ts`; note: earlier docs said `-v1`) and notifies the Review workspace.
+- [x] `[id]/[step]/page.tsx`: `params` read moved inside `<Suspense>` (dev showed an instant-navigation error; build re-verified, dev re-check not re-run)
+- [x] Gate: tsc clean, eslint 0 errors, governance 34/34, review 46/46, build ok. Smoke test (dev server, auth blanked): `/demos`, all forecast steps incl. `new`, outputs (+`?tab=scenarios`, denosumab shows "Model data not loaded"), `/review`, `/review?forecast=...`, `/scenario-comparison`, `/governance`, `/persona`, `/` all 200 with expected content. Production build: all routes redirect to login (auth enforced) and old step URLs redirect to new ones.
+
+Polish items (open):
+- [ ] **Manual: run each tour in a browser** (Demos > each card): panel text fits on phone, each stop lands on the right route, Back/Next across modules, Finish; confirm `/review?forecast=...` stops show the right content
+- [ ] Manual: each demo cold and alone (fresh browser, no prior state); Reset demo clears Review edits
+- [ ] Sidebar pass: "Simulator" and "Key insights" are still "Soon" placeholders while Outputs has Simulator and Key insights tabs; decide whether to link them to `/forecast/sdz-ustekinumab/outputs` tabs (`?tab=` support exists only for `scenarios`)
+- [ ] Visual consistency check across `/`, `/governance`, `/persona/*`, forecast steps, outputs, scenario comparison, review (headers, buttons, tables, spacing); phone width on all new screens
+- [ ] Replace design placeholders in the forecast screens (`SANITY-2026-CA01`, `v2.4 Draft`, "Product Name _ Molecule Name" fallback for `new`)
+- [ ] `grep` audit: no stray `#hex` outside chart/flag/token files, no `font-inter` usage outside the token alias, no `uppercase`
+- [ ] Remove the now-unused governance "Steps drawer" code if it is dead (check `git grep -i drawer`)
+- [ ] Update `README.md` route map; write `docs/integration/RESULT.md`
 - [ ] Final gate; set Status to `DONE`
 
 ## Phase 5: Hand-off
@@ -127,6 +135,7 @@ Conflicts were `next.config.ts` only.
 | Date | Phase | Note |
 |---|---|---|
 | 2026-11-11 | 0 | Branch created, analysis and plan written; awaiting review |
+| 2026-11-11 | 4 | multi-tour refactor, /demos hub, 4 new tours, reset covers Review; smoke-tested; gate green |
 | 2026-11-11 | 3 | forecast flow merged, Outputs kept, fx restyled to Sandoz tokens, redirects added; gate green |
 | 2026-11-11 | 2 | review-sk merged, restyled to Sandoz tokens; `npm test` added; gate green |
 | 2026-11-11 | 1 | scenario-com merged and restyled; gate green |

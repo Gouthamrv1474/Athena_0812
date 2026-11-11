@@ -19,3 +19,6 @@ export function setReviewIdentity(next: ReviewIdentity) {
 export function useReviewIdentity(): ReviewIdentity {
   return JSON.parse(useSyncExternalStore(subscribe, () => identity, () => INITIAL));
 }
+
+/** localStorage key for the Review workspace state; Reset demo clears it. */
+export const REVIEW_STORAGE_KEY = "athena-review-forecast-scope-v2";

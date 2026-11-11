@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Jost } from "next/font/google";
 import "./globals.css";
 import { GovernanceProvider } from "@/components/governance/governance-store";
+import { TourProvider } from "@/components/tour/tour-context";
+import { TourPanel } from "@/components/tour/tour-panel";
 
 // Jost is the brand-recommended free alternative to Futura Now.
 const jost = Jost({
@@ -22,7 +24,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${jost.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <GovernanceProvider>{children}</GovernanceProvider>
+        <GovernanceProvider>
+          <TourProvider>
+            {children}
+            <TourPanel />
+          </TourProvider>
+        </GovernanceProvider>
       </body>
     </html>
   );

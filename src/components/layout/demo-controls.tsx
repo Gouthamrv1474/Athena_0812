@@ -2,6 +2,8 @@
 
 import { LogOut, RotateCcw } from "lucide-react";
 import { useGovernance } from "@/components/governance/governance-store";
+import { REVIEW_STORAGE_KEY } from "@/lib/review-identity";
+import { TOUR_STORAGE_KEY } from "@/components/tour/tour-context";
 
 /** Header controls for the shared demo: put every forecast back to its starting point, or sign out. */
 export function DemoControls() {
@@ -12,7 +14,9 @@ export function DemoControls() {
     reset();
     setActor("accountable");
     try {
-      sessionStorage.removeItem("athena-persona-tour");
+      sessionStorage.removeItem(TOUR_STORAGE_KEY);
+      localStorage.removeItem(REVIEW_STORAGE_KEY);
+      window.dispatchEvent(new Event("athena-review"));
     } catch {
       // ignore
     }

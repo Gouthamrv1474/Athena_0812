@@ -7,6 +7,7 @@ import {
   ClipboardCheck,
   FileStack,
   LayoutDashboard,
+  Presentation,
   Lightbulb,
   ShieldCheck,
   SlidersHorizontal,
@@ -19,6 +20,7 @@ type Item = { label: string; href?: string; icon: LucideIcon; match?: string };
 
 const WORKSPACE: Item[] = [
   { label: "Dashboard", href: "/", icon: LayoutDashboard },
+  { label: "Demos", href: "/demos", icon: Presentation, match: "/demos" },
   { label: "Forecasts", href: "/forecast/sdz-ustekinumab/scope", icon: FileStack, match: "/forecast" },
   { label: "Review", href: "/review", icon: ClipboardCheck, match: "/review" },
   { label: "Personas", href: "/persona", icon: Users, match: "/persona" },

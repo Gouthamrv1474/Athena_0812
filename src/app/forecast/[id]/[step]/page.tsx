@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { FORECASTS } from "@/lib/forecast-data";
 import { FORECAST_STEPS } from "@/lib/steps";
@@ -27,9 +28,19 @@ export function generateStaticParams() {
   return [...FORECASTS.map((f) => f.id), "new"].flatMap((id) => FORECAST_STEPS.map((s) => ({ id, step: s.slug })));
 }
 
-export default async function StepPage({ params }: { params: Promise<{ id: string; step: string }> }) {
+type StepPageProps = { params: Promise<{ id: string; step: string }> };
+
+async function StepContent({ params }: StepPageProps) {
   const { id, step } = await params;
   const Screen = SCREENS[step];
   if (!Screen) notFound();
   return <Screen id={id} />;
+}
+
+export default function StepPage(props: StepPageProps) {
+  return (
+    <Suspense fallback={<p className="text-sm text-muted-foreground">Loading step…</p>}>
+      <StepContent {...props} />
+    </Suspense>
+  );
 }
