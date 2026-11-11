@@ -12,7 +12,6 @@ import {
   ShieldOff,
 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { StatTile } from "@/components/persona/stat-tile";
 import { cn } from "@/lib/utils";
@@ -37,15 +36,13 @@ const OUTPUT_ROWS: Record<RollupLevel, { name: string; netSales2031: string; sha
     { name: "Spain", netSales2031: "$25M", share: "22.8%" },
   ],
   region: [
-    { name: "Western Europe", netSales2031: "$326M", share: "30.2%" },
-    { name: "Nordics Cluster", netSales2031: "$54M", share: "27.6%" },
-    { name: "Canada", netSales2031: "$32M", share: "24.1%" },
+    { name: "Germany, France & United Kingdom", netSales2031: "$326M", share: "Not available" },
+    { name: "Italy & Spain", netSales2031: "$86M", share: "Not available" },
   ],
   cluster: [
-    { name: "EU6 + Rest of Europe", netSales2031: "$380M", share: "29.6%" },
-    { name: "North America", netSales2031: "$32M", share: "24.1%" },
+    { name: "EU5 published example", netSales2031: "$412M", share: "33.0%" },
   ],
-  global: [{ name: "SDZ-Ustekinumab — Global Consolidated", netSales2031: "$412M", share: "28.5%" }],
+  global: [{ name: "SDZ-Ustekinumab — EU5 published example total", netSales2031: "$412M", share: "33.0%" }],
 };
 
 export function AudienceDashboard() {
@@ -65,8 +62,8 @@ export function AudienceDashboard() {
 
       {/* Audience KPIs */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatTile icon={Eye} accent="navy" label="Published Forecasts Visible" value="6" note="Current source-of-truth versions only" />
-        <StatTile icon={RefreshCw} accent="emerald" label="Last Sync from SANITY" value="2 hrs ago" note="Auto-refreshed on every major publish" />
+        <StatTile icon={Eye} accent="navy" label="Published Output Examples" value="1" note="SDZ-Ustekinumab · saved baseline example" />
+        <StatTile icon={RefreshCw} accent="emerald" label="SANITY Connection" value="Not connected" note="Saved demonstration data; no live sync" />
         <StatTile icon={Layers} accent="indigo" label="Default Rollup Level" value="Region" note="Switchable to Country, Cluster or Global" />
         <StatTile icon={Lock} accent="amber" label="Edit / Approval Rights" value="0" note="Read-only, provisioned by Forecast Owner" />
       </div>
@@ -82,8 +79,7 @@ export function AudienceDashboard() {
               <CardTitle className="text-lg text-navy-900">Consolidated Output Viewer</CardTitle>
             </div>
             <CardDescription className="mt-1">
-              Forecasting always happens at Country level; this view rolls outputs up using the standard
-              Country → Region → Cluster → Global mapping — the same grouping used for dashboarding and consolidation.
+              This published example totals $412M at every rollup level. Cluster shares are unavailable without their volume weights; portfolio averages are not substituted for this drug&apos;s share.
             </CardDescription>
           </div>
           <div className="flex items-center gap-1 rounded-lg border border-border bg-muted/40 p-1">

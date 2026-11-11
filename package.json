@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:governance": "node scripts/run-governance-tests.mjs"
+    "test:governance": "node scripts/run-governance-tests.mjs",
+    "test:review": "node --test src/lib/review-data.test.mjs",
+    "test": "npm run test:governance && npm run test:review"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

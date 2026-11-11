@@ -17,6 +17,7 @@ function useCurrent() {
 export function Stepper() {
   const { id, current } = useCurrent();
   return (
+    <div className="space-y-3">
     <nav aria-label="Forecast steps" className="rounded-xl border bg-card px-4 py-4 sm:px-6">
       <ol className="flex items-start">
         {FORECAST_STEPS.map((step, i) => {
@@ -54,6 +55,7 @@ export function Stepper() {
         })}
       </ol>
     </nav>
+    </div>
   );
 }
 
@@ -81,8 +83,8 @@ export function StepFooter() {
             Save &amp; continue: {next.label} <ArrowRight />
           </Link>
         ) : (
-          <Link href="/" className={cn(buttonVariants({ size: "lg" }), "bg-gold-500 text-navy-900 hover:bg-gold-400")}>
-            Submit for review
+          <Link href={`/review?forecast=${id}&tab=approval#review-approval`} className={cn(buttonVariants({ size: "lg" }), "bg-gold-500 text-navy-900 hover:bg-gold-400")}>
+            Review &amp; submit
           </Link>
         )}
       </div>

@@ -133,7 +133,7 @@ export const PORTFOLIO_NET_SALES = [
   { year: "2028", biosimilar: 702, generic: 190, glp: 138, anti: 31 },
   { year: "2029", biosimilar: 884, generic: 204, glp: 209, anti: 38 },
   { year: "2030", biosimilar: 1021, generic: 217, glp: 256, anti: 47 },
-  { year: "2031", biosimilar: 1126, generic: 224, glp: 284, anti: 58 },
+  { year: "2031", biosimilar: FORECASTS.filter((item) => item.category === "Biosimilar").reduce((total, item) => total + item.netSales2031, 0), generic: FORECASTS.filter((item) => item.category === "Generic").reduce((total, item) => total + item.netSales2031, 0), glp: FORECASTS.filter((item) => item.category === "GLP").reduce((total, item) => total + item.netSales2031, 0), anti: FORECASTS.filter((item) => item.category === "Anti-infective").reduce((total, item) => total + item.netSales2031, 0) },
 ];
 
 export const PIPELINE_STAGES = [
@@ -149,11 +149,12 @@ export const CYCLE = {
   owner: "BD / PM / Launch Management",
   start: "1 October 2026",
   end: "20 November 2026",
-  daysLeft: 36,
-  pct: 38,
+  asOf: "6 November 2026",
+  daysLeft: Math.round((Date.UTC(2026, 10, 20) - Date.UTC(2026, 10, 6)) / 86400000),
+  pct: Math.round(((Date.UTC(2026, 10, 6) - Date.UTC(2026, 9, 1)) / (Date.UTC(2026, 10, 20) - Date.UTC(2026, 9, 1))) * 100),
   milestones: [
-    { label: "Inputs frozen", date: "24 October 2026", done: false },
-    { label: "Scenario review", date: "5 November 2026", done: false },
+    { label: "Inputs frozen", date: "24 October 2026", done: true },
+    { label: "Scenario review", date: "5 November 2026", done: true },
     { label: "Governance sign-off", date: "14 November 2026", done: false },
     { label: "Cycle lock", date: "20 November 2026", done: false },
   ],
@@ -346,7 +347,7 @@ export const KEY_INSIGHTS = [
   },
   {
     tone: "caution",
-    title: "GTN erosion reaches 17% by 2031",
-    body: "Rebates and tender discounting compound; net price falls to $636 per unit.",
+    title: "Base net price reaches $636 per unit in 2031",
+    body: "The price trend applies the 14% rebate assumption to a $740 gross price in 2031, rounded to whole dollars.",
   },
 ];

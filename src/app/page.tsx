@@ -12,10 +12,10 @@ import { ACTIVITY, CYCLE, FORECASTS } from "@/lib/forecast-data";
 import { cn } from "@/lib/utils";
 
 const KPIS = [
-  { label: "2031 net sales (base)", value: "$1.69bn", delta: "+12.4% vs. last cycle", good: true },
-  { label: "Active forecasts", value: "6", delta: "3 in draft, 1 in review", good: null },
-  { label: "Avg. peak share", value: "28.5%", delta: "Across 6 products", good: null },
-  { label: "Awaiting sign-off", value: "2", delta: "Due 14 November 2026", good: false },
+  { label: "2031 net sales (base)", value: `$${(FORECASTS.reduce((total, item) => total + item.netSales2031, 0) / 1000).toFixed(3)}bn`, delta: `Total across ${FORECASTS.length} portfolio forecasts`, good: null },
+  { label: "Portfolio forecasts", value: String(FORECASTS.length), delta: `${FORECASTS.filter((item) => item.status === "Draft").length} in draft, ${FORECASTS.filter((item) => item.status === "In review").length} in review`, good: null },
+  { label: "Avg. peak share", value: `${(FORECASTS.reduce((total, item) => total + item.peakShare, 0) / FORECASTS.length).toFixed(1)}%`, delta: `Across ${FORECASTS.length} products`, good: null },
+  { label: "Portfolio forecasts in review", value: String(FORECASTS.filter((item) => item.status === "In review").length), delta: "Portfolio cycle status; local iterations are tracked in Review", good: null },
 ];
 
 export default function Dashboard() {

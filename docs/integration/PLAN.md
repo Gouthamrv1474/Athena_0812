@@ -5,7 +5,7 @@ Analysis and rationale: [ANALYSIS.md](ANALYSIS.md)
 
 **Goal.** One application, one URL, one Sandoz-styled shell containing: governance flow (existing), the new 9-step forecast flow, scenario comparison, and review.
 
-**Status:** `Phase 1 done; Phase 2 (review-sk) next` (D1 to D5 accepted as recommended, 2026-11-11; demo architecture below added the same day)
+**Status:** `Phases 1-2 done; Phase 3 (Athena_forecast_1111) next` (D1 to D5 accepted as recommended, 2026-11-11; demo architecture below added the same day)
 
 ## Product intent: one app, many demos
 The three modules were built and delivered separately, so each must keep working **on its own, with its own guided walkthrough**, and also **compose into one end-to-end story** in the same app and the same URL. Concretely:
@@ -65,19 +65,21 @@ Conflicts were `next.config.ts` only.
 - [ ] **Manual check by owner (not done by agent):** open `/scenario-comparison` in the shell, switch KPI / country / grain; follow the link from Forecast > Outputs > Scenario tab; confirm login redirect when auth is enforced
 - Known leftovers for Phase 4: increase/decrease bars now use teal / `--destructive` (no green token exists in the Sandoz palette); sidebar "Forecasts" link still targets `/configuration` (fixed in Phase 3)
 
-## Phase 2: Merge `review-sk`
-Expected conflicts: 9 files, mostly styling.
-- [ ] `git merge origin/review-sk`
-- [ ] Resolve **to ours**: `globals.css` (tokens, sidebar, background), `layout.tsx` (keep Jost + `GovernanceProvider`), `app-shell.tsx`, `brand-mark.tsx`, `app/page.tsx`, `persona/[slug]/page.tsx` copy
-- [ ] Re-apply functional additions only: "Review" item in `sidebar-nav.tsx`; "Reviewer" entry and `useReviewIdentity` in `persona-switcher.tsx`; `forecast-data.ts` (cycle as-of date, derived 2031 total, reworded insight) merged with our edits
-- [ ] Keep `next.config.ts` module.css `condition` and `tsconfig.json` `allowImportingTsExtensions`
-- [ ] Remove `public/brand/sandoz-blue.svg` + README if our `BrandMark` does not use it
-- [ ] Restyle `src/components/review/*` and `review-workspace.module.css` to our tokens (map the CSS-module colours to CSS variables)
-- [ ] Add review tests to the runner (`test:review` or extend `scripts/run-governance-tests.mjs`); run `src/lib/review-data.test.mjs`
-- [ ] Merge `outputs/page.tsx` `?tab=scenarios` deep link with Phase 1's changes
-- [ ] Verify: `/review`, `/review?forecast=<id>`, `?version=`; persona switcher; governance routes still work with provider intact; localStorage key `athena-review-forecast-scope-v1` does not collide
-- [ ] Keep `docs/review-flow.md` (move under `docs/review/` if we want tidy docs)
-- [ ] Gate passed; commit
+## Phase 2: Merge `review-sk`  `DONE`
+- [x] `git merge origin/review-sk` (9 conflicts)
+- [x] Resolved to ours: `globals.css`, `layout.tsx` (Jost + `GovernanceProvider` kept), `app-shell.tsx`, `brand-mark.tsx`, `persona/[slug]/page.tsx`; deleted `app-shell.module.css` (old dark-navy overrides) and `public/brand/*` (their logo, unused)
+- [x] Functional additions re-applied: "Review" sidebar item (sidebar otherwise exactly ours, incl. Analyse/Admin groups); "Reviewer" entry + `useReviewIdentity` in `persona-switcher.tsx` (merged with our governance-actor logic); dashboard KPIs derived from `FORECASTS` (theirs); `CYCLE` now has `asOf` / computed `daysLeft` / done flags, written in our full-date format (`6 November 2026`)
+- [x] Kept `next.config.ts` module.css condition and `tsconfig.json` `allowImportingTsExtensions`
+- [x] Restyled review UI: `review-workspace.module.css` now uses our tokens (own palette, Arial and forced font sizes removed); avatar hex -> tokens; `uppercase` removed
+- [x] Tests: `npm run test:review` (46/46) added; `npm test` runs governance + review. Test expectation for `CYCLE.asOf` updated to our date format
+- [x] Gate: tsc clean, eslint 0 errors, governance 34/34, review 46/46, `npm run build` ok (`/review`, `/scenario-comparison` present)
+- [ ] **Manual check by owner:** `/review`, `/review?forecast=<id>`, version selector, persona switcher "Reviewer", `/governance` still works, sidebar looks like before plus "Review"
+- **Carry into Phase 3 (these touch the old forecast steps the forecast branch replaces):**
+  - `forecast/[id]/layout.tsx` now wraps children in `ModelDataBoundary` (shows "Model data not loaded" for products without datasets, except on `/configuration`). Decide how it applies to the new step routes (probably: allow `scope` step, boundary on the rest).
+  - Old `stepper.tsx` final CTA changed to "Review & submit" -> `/review?forecast=<id>&tab=approval#review-approval`. Re-create this hand-off from the last new step (Demand & Revenue) or Outputs.
+  - `configuration-form.tsx` now reads the forecast by `useParams`; the new `scope` screen should prefill from `getForecast(id)` the same way.
+  - `outputs/page.tsx` has the `?tab=scenarios` Suspense wrapper; keep it (D1).
+  - `/review` links assume forecast ids from `FORECASTS`; check `review-data.ts` forecast ids vs new step routes.
 
 ## Phase 3: Merge `Athena_forecast_1111`
 Expected conflicts: modify/delete on `outputs-step.tsx`, `pricing-step.tsx`; plus follow-on in `sidebar-nav.tsx`, dashboards, `forecast-data.ts`, `app/page.tsx`, `[id]/layout.tsx`.
@@ -130,5 +132,6 @@ Expected conflicts: modify/delete on `outputs-step.tsx`, `pricing-step.tsx`; plu
 | Date | Phase | Note |
 |---|---|---|
 | 2026-11-11 | 0 | Branch created, analysis and plan written; awaiting review |
+| 2026-11-11 | 2 | review-sk merged, restyled to Sandoz tokens; `npm test` added; gate green |
 | 2026-11-11 | 1 | scenario-com merged and restyled; gate green |
 | 2026-11-11 | 0 | Plan approved; added demo architecture (standalone tours + `/demos` + end-to-end); baseline gate green; ready for Phase 1 |
