@@ -1,0 +1,131 @@
+# Integration plan: forecast flow + scenario comparison + review into one app
+
+Branch: `athena-unified-integration`   Base: `athena-governance-flow` @ `43bc45c`
+Analysis and rationale: [ANALYSIS.md](ANALYSIS.md)
+
+**Goal.** One application, one URL, one Sandoz-styled shell containing: governance flow (existing), the new 9-step forecast flow, scenario comparison, and review.
+
+**Status:** `PLAN APPROVED, Phase 0 in progress` (D1 to D5 accepted as recommended, 2026-11-11; demo architecture below added the same day)
+
+## Product intent: one app, many demos
+The three modules were built and delivered separately, so each must keep working **on its own, with its own guided walkthrough**, and also **compose into one end-to-end story** in the same app and the same URL. Concretely:
+
+| Demo | Entry | Shows | Source docs |
+|---|---|---|---|
+| Governance flow | `/governance` (+ its existing Guided walkthrough) | Roles, steps, hand-offs across Initial / Before L-3 / After L-3 | Memo, Roles guide, Governance Flow v5, WS2 Unified Framework V-4-11 |
+| Forecast creation | `/forecast/[id]/scope` | The 9-step create flow | Memo "First Forecast Creation"; WS2 "FC Set up Page", "Standard Input Sheet" |
+| Review | `/review` | Country edits queue back to Global; owner approves or rejects; audit trail | Progress Check 21 Oct (country inputs return to Global as a queue, accept / reject), `docs/review-flow.md` |
+| Scenario comparison | `/scenario-comparison` | Base vs scenarios by KPI, country, year | Sprint 1-3 package (outputs), `scenario-com` branch |
+| Personas | `/persona` (+ existing persona tour) | Seven roles on one forecast | Roles guide |
+| **Full lifecycle** (new) | `/demos` -> "End to end" | Create -> countries update -> Global reviews and approves -> compare scenarios -> governance view of the same cycle | Memo lifecycle (create, update before / after L-3) |
+
+Design consequences:
+- **Tours become data, not one hard-coded list.** `src/lib/tour-steps.ts` is a single list of 9 persona steps and `tour-context.tsx` reads it directly (route, next/prev, sessionStorage key `athena-persona-tour`). Refactor to `TOURS: Record<tourId, Tour>` with an active `tourId`; keep the existing persona tour untouched as `personas`, and add `forecast`, `review`, `scenarios` tours plus an `end-to-end` tour that chains them. Governance keeps its own in-page walkthrough (`governance/(work)/walkthrough`).
+- **A demo hub at `/demos`** lists each demo with a one-line description, who it is for, and "Start walkthrough" / "Open freely" buttons. Each module also gets a "Start walkthrough" entry point on its own landing screen so it can be demoed without the hub.
+- **No module may require another to run.** Each tour's first step lands on a route that works from a cold start (seeded data), so any module can be demoed alone. The end-to-end tour only adds transitions between them.
+- **Cross-module continuity (kept light):** the same product (e.g. Ustekinumab) and country are used as the thread through forecast, review and comparison, so the story reads as one case. Shared seed IDs only; no new shared back end.
+- Reset demo (existing control) must reset every module's local state, including Review's `athena-review-forecast-scope-v1`.
+
+Markers: `[ ]` todo, `[~]` in progress, `[x]` done and verified, `[!]` blocked / needs decision.
+Update this file at the end of every task and commit it with the work.
+
+## Ground rules
+1. Merge, don't cherry-pick (D2). One branch per phase, each ending with a verify gate.
+2. On any conflict in brand, shell or token files, **our Sandoz version wins**; re-apply only the incoming branch's *functional* additions.
+3. No raw hex colours, no Inter/Geist, no second palette, sentence case labels (see ANALYSIS section 5).
+4. Read the relevant guide in `node_modules/next/dist/docs/` before changing routing, caching or `next.config.ts` (per `AGENTS.md`).
+5. Never stage the loose root files (`*.pdf`, `*.xlsx`, `*.docx`, `memo_text.txt`, `roles_text.txt`).
+6. Only commit when a phase gate passes.
+
+## Verify gate (run at the end of every phase)
+- [ ] `npx tsc --noEmit` clean
+- [ ] `npm run lint` no new errors
+- [ ] `npm run test:governance` (34 pass baseline), plus review tests once Phase 2 lands
+- [ ] `npm run build` succeeds
+- [ ] Manual click-through of the routes listed in that phase, desktop and phone width
+
+## Phase 0: Prepare
+- [x] Fetch remotes; confirm three branches exist on `origin`
+- [x] Create `athena-unified-integration` from `athena-governance-flow`
+- [x] Dry-run merges, map overlaps, write ANALYSIS.md and this plan
+- [x] Review plan with owner; D1 to D5 accepted as recommended; demo-architecture requirement added (2026-11-11)
+- [x] Baseline: `tsc` clean, governance tests 34/34, `npm run build` exit 0 (72 static pages)
+- [ ] Baseline screenshots of `/`, `/governance`, `/persona`, `/forecast/sdz-ustekinumab/*` (manual, optional; do before Phase 3 if wanted)
+- [x] Read Next docs: with `cacheComponents`, runtime APIs such as `searchParams` must be inside `<Suspense>` (matches `review-sk`'s pattern). Static-over-dynamic segment precedence for `outputs` vs `[step]` to be proven by the Phase 3 build rather than assumed
+
+## Phase 1: Merge `scenario-com`
+Expected conflicts: `next.config.ts` only.
+- [ ] `git merge origin/scenario-com`
+- [ ] `next.config.ts`: keep `devIndicators: false`; **drop** `allowedDevOrigins` LAN IPs
+- [ ] `sidebar-nav.tsx`: keep our styling; keep the new "Scenario comparison" link
+- [ ] `outputs-step.tsx`: keep the "Detailed comparison" card; drop `uppercase` if reintroduced
+- [ ] Restyle `scenario-comparison.tsx`: replace hard-coded hex with tokens (navy/gold/chart-*), move chart series colours to a small `chart-*` token set in `globals.css`, Jost inherited, sentence case
+- [ ] Verify: `/scenario-comparison` renders in our shell; link from Outputs works; auth redirect works
+- [ ] Gate passed; commit
+
+## Phase 2: Merge `review-sk`
+Expected conflicts: 9 files, mostly styling.
+- [ ] `git merge origin/review-sk`
+- [ ] Resolve **to ours**: `globals.css` (tokens, sidebar, background), `layout.tsx` (keep Jost + `GovernanceProvider`), `app-shell.tsx`, `brand-mark.tsx`, `app/page.tsx`, `persona/[slug]/page.tsx` copy
+- [ ] Re-apply functional additions only: "Review" item in `sidebar-nav.tsx`; "Reviewer" entry and `useReviewIdentity` in `persona-switcher.tsx`; `forecast-data.ts` (cycle as-of date, derived 2031 total, reworded insight) merged with our edits
+- [ ] Keep `next.config.ts` module.css `condition` and `tsconfig.json` `allowImportingTsExtensions`
+- [ ] Remove `public/brand/sandoz-blue.svg` + README if our `BrandMark` does not use it
+- [ ] Restyle `src/components/review/*` and `review-workspace.module.css` to our tokens (map the CSS-module colours to CSS variables)
+- [ ] Add review tests to the runner (`test:review` or extend `scripts/run-governance-tests.mjs`); run `src/lib/review-data.test.mjs`
+- [ ] Merge `outputs/page.tsx` `?tab=scenarios` deep link with Phase 1's changes
+- [ ] Verify: `/review`, `/review?forecast=<id>`, `?version=`; persona switcher; governance routes still work with provider intact; localStorage key `athena-review-forecast-scope-v1` does not collide
+- [ ] Keep `docs/review-flow.md` (move under `docs/review/` if we want tidy docs)
+- [ ] Gate passed; commit
+
+## Phase 3: Merge `Athena_forecast_1111`
+Expected conflicts: modify/delete on `outputs-step.tsx`, `pricing-step.tsx`; plus follow-on in `sidebar-nav.tsx`, dashboards, `forecast-data.ts`, `app/page.tsx`, `[id]/layout.tsx`.
+- [ ] `git merge origin/Athena_forecast_1111`
+- [ ] `pricing-step.tsx`: accept deletion
+- [ ] `outputs-step.tsx`: **keep** (D1), along with `/forecast/[id]/outputs/page.tsx` carrying the `?tab=scenarios` logic; confirm static `outputs` route coexists with `[step]`
+- [ ] Decide placement of Outputs in the stepper/`steps.ts` (after Demand & Revenue, as a results view) and update `FORECAST_STAGES`
+- [ ] Fix every dead link (list in ANALYSIS section 4.1), including `tour-steps.ts` and `persona-data.ts`; add redirects from old slugs (`configuration`, `market`, `penetration`, `pricing`) to new ones
+- [ ] `[id]/layout.tsx`: keep `AppShell`; keep our mobile Steps drawer behaviour if it conflicts with the new step rail
+- [ ] **Restyle the `fx` kit to Sandoz tokens:**
+  - [ ] Delete `figma.css` palette; map `brand-*`/`ink-*`/`line-*`/`surface-*` usages to `navy-*`, `foreground`, `muted-foreground`, `border`, `muted`, `card`
+  - [ ] Map `success-*`/`danger-*` to existing semantic colours (add `success` token to `globals.css` only if we have none)
+  - [ ] Replace `font-inter` with our font (`font-sans`/Jost)
+  - [ ] Align radius/shadow (`--radius-fx-*`, `--shadow-fx-*`) with our `--radius`; remove `uppercase`
+  - [ ] Prefer our shadcn `ui/` components where `fx/ui.tsx` duplicates them (Button, Badge, Card); keep `fx` only for what we do not have (stepper, split-parts tables, dialog)
+  - [ ] Charts in `demand-revenue.tsx`: use `chart-*` tokens
+  - [ ] Keep `public/figma/icons` only for icons actually referenced; prefer `lucide-react` equivalents
+- [ ] Verify: all 9 steps for `sdz-ustekinumab` and `new`; Create Forecast flow; step rail on phone; Outputs tab still reachable; dashboards deep links land on the right step
+- [ ] Gate passed; commit
+
+## Phase 4: Unify and polish
+- [ ] Single navigation pass in `sidebar-nav.tsx`: Dashboard, Forecasts, Review, Personas, Scenario comparison, Governance. Remove stale "Soon" placeholders that are now real.
+- [ ] **Multi-tour refactor:** `tour-steps.ts` -> `TOURS` map; `tour-context.tsx` takes a `tourId` (`start(tourId)`), storage key per session; panel/pill show tour name; existing persona tour behaves exactly as before
+- [ ] Add tours: `forecast` (scope -> launch -> SKU -> channel -> workspace steps), `review` (queue -> edit history -> structural changes -> owner decision), `scenarios` (KPI / country / grain switches), each starting from a cold-start route
+- [ ] `/demos` hub page (in our shell, sidebar item "Demos") with per-demo cards: walkthrough and free-explore buttons
+- [ ] "End to end" tour chaining forecast -> review -> outputs/scenarios -> governance, using one product/country as the thread; copy sourced from the memo lifecycle and Roles guide so wording matches Sandoz terminology
+- [ ] Per-module "Start walkthrough" entry on each module's own screen (forecast scope, review, scenario comparison)
+- [ ] Confirm every demo runs cold and alone (fresh browser, no prior state), and that Reset demo clears all modules
+- [ ] Side-by-side visual consistency check across `/`, `/governance`, `/persona/*`, forecast steps, outputs, scenario comparison, review (headers, buttons, tables, empty states, spacing)
+- [ ] `grep` audit: no `#hex` literals in new components (except chart token definitions), no `font-inter`, no `figma.css` import, no `uppercase`
+- [ ] Phone-width pass on every new screen
+- [ ] Update `README.md` route map and add a short `docs/integration/RESULT.md` (what shipped, deviations from plan)
+- [ ] Final gate; set Status to `DONE`
+
+## Phase 5: Hand-off
+- [ ] Push `athena-unified-integration`; open PR into `athena-governance-flow` (or `main`, owner's call)
+- [ ] Tell the three authors what was changed in their areas (restyle, route changes)
+- [ ] Follow-ups logged, not done here: reconcile Review with the governance state machine (D3); wire forecast inputs to Review adapters (`recordAssumptionChange` etc.); real data/back end
+
+## Risks and mitigations
+| Risk | Mitigation |
+|---|---|
+| Restyling the 9-screen `fx` kit is the largest piece of work | Do it as a mapping table first (old token -> new token), apply mechanically, then eyeball |
+| Silent link rot after route changes | Link audit step in Phase 3 and a final grep in Phase 4; redirects for old slugs |
+| Lost governance provider or brand on a bad conflict resolution | Phase 2 explicitly resolves shell files to ours; gate runs governance tests and clicks `/governance` |
+| Next 16 caching behaviour differs from expectations | Doc read in Phase 0; `npm run build` in every gate catches prerender errors |
+| Authors keep pushing to their branches | Re-fetch and diff `origin/<branch>` against what was merged before Phase 3; merge any new commits first |
+
+## Progress log
+| Date | Phase | Note |
+|---|---|---|
+| 2026-11-11 | 0 | Branch created, analysis and plan written; awaiting review |
+| 2026-11-11 | 0 | Plan approved; added demo architecture (standalone tours + `/demos` + end-to-end); baseline gate green; ready for Phase 1 |
