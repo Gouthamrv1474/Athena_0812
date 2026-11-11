@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Bar, CartesianGrid, ComposedChart, Line, LineChart, XAxis, YAxis } from "recharts";
-import { AlertTriangle, Lightbulb, TrendingUp } from "lucide-react";
+import { AlertTriangle, ArrowUpRight, Lightbulb, TrendingUp } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
@@ -116,6 +118,16 @@ function ScenarioTab() {
   const baseTotal = sum(OUTPUTS.base.map((r) => r.netSales));
   return (
     <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-5 py-4">
+        <div>
+          <p className="text-sm font-semibold text-navy-800">Detailed comparison</p>
+          <p className="text-xs text-muted-foreground">Current value against base, by KPI, country, and year.</p>
+        </div>
+        <Link href="/scenario-comparison" className={cn(buttonVariants())}>
+          Scenario comparison
+          <ArrowUpRight />
+        </Link>
+      </div>
       <div className="grid gap-4 md:grid-cols-3">
         {SCENARIOS.map((s) => {
           const total = sum(OUTPUTS[s.id].map((r) => r.netSales));

@@ -5,7 +5,7 @@ Analysis and rationale: [ANALYSIS.md](ANALYSIS.md)
 
 **Goal.** One application, one URL, one Sandoz-styled shell containing: governance flow (existing), the new 9-step forecast flow, scenario comparison, and review.
 
-**Status:** `PLAN APPROVED, Phase 0 in progress` (D1 to D5 accepted as recommended, 2026-11-11; demo architecture below added the same day)
+**Status:** `Phase 1 done; Phase 2 (review-sk) next` (D1 to D5 accepted as recommended, 2026-11-11; demo architecture below added the same day)
 
 ## Product intent: one app, many demos
 The three modules were built and delivered separately, so each must keep working **on its own, with its own guided walkthrough**, and also **compose into one end-to-end story** in the same app and the same URL. Concretely:
@@ -53,15 +53,17 @@ Update this file at the end of every task and commit it with the work.
 - [ ] Baseline screenshots of `/`, `/governance`, `/persona`, `/forecast/sdz-ustekinumab/*` (manual, optional; do before Phase 3 if wanted)
 - [x] Read Next docs: with `cacheComponents`, runtime APIs such as `searchParams` must be inside `<Suspense>` (matches `review-sk`'s pattern). Static-over-dynamic segment precedence for `outputs` vs `[step]` to be proven by the Phase 3 build rather than assumed
 
-## Phase 1: Merge `scenario-com`
-Expected conflicts: `next.config.ts` only.
-- [ ] `git merge origin/scenario-com`
-- [ ] `next.config.ts`: keep `devIndicators: false`; **drop** `allowedDevOrigins` LAN IPs
-- [ ] `sidebar-nav.tsx`: keep our styling; keep the new "Scenario comparison" link
-- [ ] `outputs-step.tsx`: keep the "Detailed comparison" card; drop `uppercase` if reintroduced
-- [ ] Restyle `scenario-comparison.tsx`: replace hard-coded hex with tokens (navy/gold/chart-*), move chart series colours to a small `chart-*` token set in `globals.css`, Jost inherited, sentence case
-- [ ] Verify: `/scenario-comparison` renders in our shell; link from Outputs works; auth redirect works
-- [ ] Gate passed; commit
+## Phase 1: Merge `scenario-com`  `DONE` (commit: see log)
+Conflicts were `next.config.ts` only.
+- [x] `git merge origin/scenario-com`
+- [x] `next.config.ts`: kept `devIndicators: false`; dropped `allowedDevOrigins` LAN IPs
+- [x] `sidebar-nav.tsx`: our styling kept; "Scenario comparison" link live
+- [x] `outputs-step.tsx`: "Detailed comparison" card kept (no `uppercase`)
+- [x] Restyled `scenario-comparison.tsx`: ~45 hard-coded hex classes mapped to `navy-*`/`gold-*`/`chart-*`/`border`; chart series now use CSS variables (`--chart-1` current, `navy-800` base, `--chart-5` downside, `--chart-3` upside, `--chart-4` compare). Country flag SVG fills intentionally stay hex.
+- [x] Fixed two pre-existing defects in the incoming code that blocked the build/lint: `YearTick` prop types; `set-state-in-effect` (annotated, behaviour unchanged)
+- [x] Gate: tsc clean, eslint 0 errors (1 pre-existing unused-var warning in `scenario-comparison-data.ts`), governance tests 34/34, `npm run build` ok, `/scenario-comparison` prerenders
+- [ ] **Manual check by owner (not done by agent):** open `/scenario-comparison` in the shell, switch KPI / country / grain; follow the link from Forecast > Outputs > Scenario tab; confirm login redirect when auth is enforced
+- Known leftovers for Phase 4: increase/decrease bars now use teal / `--destructive` (no green token exists in the Sandoz palette); sidebar "Forecasts" link still targets `/configuration` (fixed in Phase 3)
 
 ## Phase 2: Merge `review-sk`
 Expected conflicts: 9 files, mostly styling.
@@ -128,4 +130,5 @@ Expected conflicts: modify/delete on `outputs-step.tsx`, `pricing-step.tsx`; plu
 | Date | Phase | Note |
 |---|---|---|
 | 2026-11-11 | 0 | Branch created, analysis and plan written; awaiting review |
+| 2026-11-11 | 1 | scenario-com merged and restyled; gate green |
 | 2026-11-11 | 0 | Plan approved; added demo architecture (standalone tours + `/demos` + end-to-end); baseline gate green; ready for Phase 1 |
