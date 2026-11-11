@@ -4,6 +4,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { StatusBadge } from "@/components/forecast/status-badge";
 import { Stepper, StepFooter } from "@/components/forecast/stepper";
 import { FORECASTS, getForecast } from "@/lib/forecast-data";
+import { ModelDataBoundary } from "@/components/forecast/model-data-boundary";
 
 export function generateStaticParams() {
   return [...FORECASTS.map((f) => ({ id: f.id })), { id: "new" }];
@@ -42,7 +43,7 @@ export default async function ForecastLayout({
           )}
         </div>
         <Stepper />
-        {children}
+        <ModelDataBoundary forecastId={id}>{children}</ModelDataBoundary>
         <StepFooter />
       </div>
     </AppShell>

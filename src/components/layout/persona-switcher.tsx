@@ -2,13 +2,15 @@
 
 import * as React from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Check, ChevronDown, UserCircle2 } from "lucide-react";
+import { Check, ChevronDown, ClipboardCheck, UserCircle2 } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { PERSONAS, getPersona, type PersonaSlug } from "@/lib/persona-data";
 import { cn } from "@/lib/utils";
+import { useReviewIdentity } from "@/lib/review-identity";
 
 export function PersonaSwitcher() {
   const pathname = usePathname();
+  const reviewIdentity = useReviewIdentity();
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
   const containerRef = React.useRef<HTMLDivElement>(null);
@@ -16,7 +18,13 @@ export function PersonaSwitcher() {
   // Determine current active persona based on route if on a persona dashboard, default to fc-coe for general platform view
   const personaMatch = pathname.match(/\/persona\/([a-z-]+)/);
   const activeSlug = (personaMatch ? personaMatch[1] : "fc-coe") as PersonaSlug;
-  const currentPersona = getPersona(activeSlug) || PERSONAS[1];
+  const isReviewer = pathname.startsWith("/review");
+  const persona = getPersona(activeSlug) || PERSONAS[1];
+  const currentPersona = isReviewer ? {
+    ...persona,
+    shortLabel: reviewIdentity.role,
+    representativeUser: { name: reviewIdentity.name, initials: reviewIdentity.name.split(" ").map((part) => part[0]).join("").slice(0, 2), title: reviewIdentity.title },
+  } : persona;
 
   // Close dropdown on click outside
   React.useEffect(() => {
@@ -83,7 +91,7 @@ export function PersonaSwitcher() {
                 Demo Persona Switcher
               </span>
               <span className="rounded-full bg-gold-100 px-2 py-0.5 text-[10px] font-semibold text-gold-800">
-                7 Roles
+                8 Views
               </span>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -93,7 +101,7 @@ export function PersonaSwitcher() {
 
           <div className="mt-1.5 space-y-1">
             {PERSONAS.map((p) => {
-              const isSelected = p.slug === activeSlug;
+              const isSelected = !isReviewer && p.slug === activeSlug;
               const Icon = p.icon;
               return (
                 <button
@@ -141,6 +149,16 @@ export function PersonaSwitcher() {
                 </button>
               );
             })}
+            <button
+              role="menuitem"
+              type="button"
+              onClick={() => { setOpen(false); router.push("/review"); }}
+              className={cn("flex w-full items-center gap-3 rounded-lg p-2.5 text-left", isReviewer ? "bg-navy-800 text-white" : "hover:bg-muted/80")}
+            >
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-navy-50 text-navy-700"><ClipboardCheck className="size-4" /></span>
+              <span className="flex-1"><span className="block text-xs font-semibold">Reviewer</span><span className={cn("block text-[11px]", isReviewer ? "text-navy-200" : "text-muted-foreground")}>Country specialist · Review changed assumptions</span></span>
+              {isReviewer && <Check className="size-3.5 text-gold-400" />}
+            </button>
           </div>
 
           <div className="mt-2 border-t border-border/60 px-2 pt-2">

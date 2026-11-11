@@ -4,7 +4,6 @@ import * as React from "react";
 import Link from "next/link";
 import {
   AlertCircle,
-  Check,
   CheckCircle2,
   ChevronRight,
   Layers,
@@ -18,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/forecast/status-badge";
 import { StatTile } from "@/components/persona/stat-tile";
 import { cn } from "@/lib/utils";
+import { FORECASTS, OUTPUTS, type ForecastStatus } from "@/lib/forecast-data";
 
 const ACCOUNTABILITY_BY_PROJECT_TYPE = [
   {
@@ -57,9 +57,9 @@ const PORTFOLIO_PROJECTS = [
     status: "In review",
     selectedScenario: "Base Case",
     scenarios: {
-      downside: { label: "Downside (-20%)", val: 330, peak: 26 },
-      base: { label: "Base Case", val: 412, peak: 34 },
-      upside: { label: "Upside (+15%)", val: 474, peak: 39 },
+      downside: { label: "Downside", val: OUTPUTS.downside.at(-1)!.netSales, peak: OUTPUTS.downside.at(-1)!.share },
+      base: { label: "Base Case", val: OUTPUTS.base.at(-1)!.netSales, peak: OUTPUTS.base.at(-1)!.share },
+      upside: { label: "Upside", val: OUTPUTS.upside.at(-1)!.netSales, peak: OUTPUTS.upside.at(-1)!.share },
     },
     consolidatedVariance: "+$18M vs initial guidance",
     readyForSignOff: true,
@@ -137,8 +137,8 @@ export function AccountableDashboard() {
           icon={TrendingUp}
           accent="navy"
           label="Total 2031 Net Sales (Platform Base)"
-          value="$1,681M"
-          note="+12.4% vs previous cycle baseline"
+          value={`$${FORECASTS.reduce((total, item) => total + item.netSales2031, 0).toLocaleString()}M`}
+          note={`Same ${FORECASTS.length}-product baseline as the portfolio dashboard`}
         />
         <StatTile
           icon={Send}
@@ -219,7 +219,7 @@ export function AccountableDashboard() {
                         <span className="rounded bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                           {p.stage}
                         </span>
-                        <StatusBadge status={p.status as any} />
+                        <StatusBadge status={p.status as ForecastStatus} />
                       </div>
                       <p className="text-xs text-muted-foreground">
                         Target Launch: <span className="font-semibold text-foreground">{p.launchTarget}</span> · Consolidated Variance:{" "}
@@ -287,7 +287,7 @@ export function AccountableDashboard() {
                       2031 Net Sales: <strong className="text-navy-900">${currentVal}M</strong>
                     </span>
                     <span className="text-muted-foreground">
-                      Peak Market Share: <strong className="text-navy-900">{currentPeak}%</strong>
+                      {p.id === "sdz-ustekinumab" ? "2031 Market Share" : "Peak Market Share"}: <strong className="text-navy-900">{currentPeak}%</strong>
                     </span>
                     <span className="text-muted-foreground">
                       Transfer Target: <strong className="text-navy-900">SANITY &amp; APO</strong>
@@ -381,7 +381,7 @@ export function AccountableDashboard() {
               </div>
             </div>
             <p className="text-[11px] text-muted-foreground italic">
-              "Global review should not become a second regional review process; focus strictly on major value drivers and strategic fit."
+              &quot;Global review should not become a second regional review process; focus strictly on major value drivers and strategic fit.&quot;
             </p>
           </CardContent>
         </Card>

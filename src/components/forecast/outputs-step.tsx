@@ -63,7 +63,7 @@ function ForecastTab() {
         <Kpi label="2031 net sales" value={`$${last.netSales}m`} sub="Sandoz only" />
         <Kpi label="Cumulative 2027–31" value={`$${sum(rows.map((r) => r.netSales)).toLocaleString()}m`} sub="Net sales" />
         <Kpi label="2031 volume" value={`${(last.volume / 1000).toFixed(2)}m units`} />
-        <Kpi label="Peak share" value={`${last.share}%`} sub="Of molecule volume" />
+        <Kpi label={`${last.year} share`} value={`${last.share}%`} sub="Of molecule volume; peak may occur later" />
       </div>
 
       <Section title="Net sales and share" description="Sandoz forecast only; competitor share is not modelled.">
@@ -246,12 +246,12 @@ function InsightsTab() {
   );
 }
 
-export function OutputsStep() {
+export function OutputsStep({ initialTab = "forecast" }: { initialTab?: "forecast" | "scenarios" }) {
   return (
-    <Tabs defaultValue="forecast" className="gap-6">
+    <Tabs key={initialTab} defaultValue={initialTab} className="gap-6">
       <TabsList variant="line" className="w-full justify-start">
         <TabsTrigger value="forecast" className="flex-none px-4">Forecast</TabsTrigger>
-        <TabsTrigger value="scenarios" className="flex-none px-4">Scenario planning</TabsTrigger>
+        <TabsTrigger value="scenarios" className="flex-none px-4">Scenario Comparison</TabsTrigger>
         <TabsTrigger value="simulator" className="flex-none px-4">Simulator</TabsTrigger>
         <TabsTrigger value="insights" className="flex-none px-4">Key insights</TabsTrigger>
       </TabsList>

@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { useParams } from "next/navigation";
 import { Info, Lock, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Field, Section, inputClass } from "./section";
-import { GEOGRAPHY_MAPPING } from "@/lib/forecast-data";
+import { GEOGRAPHY_MAPPING, getForecast } from "@/lib/forecast-data";
 import { cn } from "@/lib/utils";
 
 const CATEGORIES = ["Biosimilar", "Generic", "GLP", "Anti-infective"];
@@ -17,7 +18,10 @@ const PROGRAMS = [
 const CLUSTERS = ["Direct market", "EUR", "Cluster 1", "Cluster 2", "Scale-up of EU5"];
 
 export function ConfigurationForm() {
-  const [category, setCategory] = useState("Biosimilar");
+  const { id } = useParams<{ id: string }>();
+  const forecast = getForecast(id);
+  const mapping = forecast?.id === "sdz-ustekinumab" ? GEOGRAPHY_MAPPING : [];
+  const [category, setCategory] = useState<string>(forecast?.category ?? "Biosimilar");
   const [program, setProgram] = useState("l3");
   const [scenarios, setScenarios] = useState(["Upside", "Downside"]);
 
@@ -31,16 +35,16 @@ export function ConfigurationForm() {
         >
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Product name">
-              <input className={inputClass} defaultValue="SDZ-Ustekinumab" />
+              <input className={inputClass} defaultValue={forecast?.product ?? ""} />
             </Field>
             <Field label="Molecule">
-              <input className={inputClass} defaultValue="Ustekinumab" />
+              <input className={inputClass} defaultValue={forecast?.molecule ?? ""} />
             </Field>
             <Field label="Therapy area" hint="e.g. Rare disease, Immunology">
-              <input className={inputClass} defaultValue="Immunology" />
+              <input className={inputClass} defaultValue={forecast?.therapyArea ?? ""} />
             </Field>
             <Field label="Indication" hint="e.g. ALS, Plaque psoriasis">
-              <input className={inputClass} defaultValue="Plaque psoriasis" />
+              <input className={inputClass} defaultValue={forecast?.indication ?? ""} />
             </Field>
             <Field label="Workstream" hint="Optional grouping, such as a therapy-area workstream">
               <input className={inputClass} placeholder="Immunology biosimilars" />
@@ -149,7 +153,7 @@ export function ConfigurationForm() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {GEOGRAPHY_MAPPING.map((g) => (
+            {mapping.map((g) => (
               <TableRow key={g.country}>
                 <TableCell className="font-medium text-navy-800">{g.country}</TableCell>
                 <TableCell>
@@ -176,6 +180,7 @@ export function ConfigurationForm() {
                 </TableCell>
               </TableRow>
             ))}
+            {!mapping.length && <TableRow><TableCell colSpan={3} className="text-muted-foreground">No country mapping saved for this forecast.</TableCell></TableRow>}
           </TableBody>
         </Table>
         <p className="flex items-start gap-2 rounded-lg bg-navy-50 px-3.5 py-3 text-xs leading-relaxed text-navy-600">

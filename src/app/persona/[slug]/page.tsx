@@ -117,6 +117,7 @@ export default async function PersonaDashboard({
         </div>
 
         {/* Unique Bespoke Dashboard Content for This Role */}
+        <p className="text-xs text-muted-foreground">Role workflow demonstration. Operational tasks and country proposals are illustrative; portfolio totals use the shared baseline dataset and are separate from country working copies in Review.</p>
         <div className="pt-1">
           {renderBespokeDashboard(persona.slug)}
         </div>

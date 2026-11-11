@@ -1,0 +1,14 @@
+.shell {
+  --background: #eeeae3;
+  --muted: #f1f2f3;
+  --muted-foreground: #3f4b5a;
+  --border: #c4c9d1;
+  --input: #7b8795;
+  --sidebar: #142d45;
+  --sidebar-foreground: #e4e9ee;
+  --sidebar-primary: #ede0c5;
+  --sidebar-primary-foreground: #142d45;
+  --sidebar-accent: #ede0c5;
+  --sidebar-accent-foreground: #142d45;
+  --sidebar-border: #344a5e;
+}

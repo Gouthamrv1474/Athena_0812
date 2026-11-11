@@ -1,0 +1,153 @@
+.workspace {
+  --review-blue: #0046ad;
+  --review-ink: #00205b;
+  --review-text: #172b3d;
+  --review-pale: #f4f3f0;
+  --review-line: #bec5cf;
+  --review-teal: #006f7b;
+  --review-teal-soft: #e6f3f2;
+  --review-warm: #fff5df;
+  --review-warm-line: #e4c47f;
+  --review-mustard: #a66c10;
+  --review-chart-base: #0046ad;
+  --review-chart-current: #a66c10;
+  --primary: var(--review-blue);
+  --primary-foreground: #fff;
+  --foreground: var(--review-text);
+  --card-foreground: var(--review-text);
+  --muted: #f1f2f3;
+  --muted-foreground: #3f4b5a;
+  --border: var(--review-line);
+  --input: #7b8795;
+  --ring: var(--review-blue);
+  --accent: var(--review-pale);
+  --accent-foreground: var(--review-ink);
+  font-family: Arial, sans-serif;
+  font-size: 1rem;
+  font-kerning: normal;
+  line-height: 1.5;
+  color: var(--review-text);
+}
+
+.workspace :is(h1, h2, h3, [data-slot="card-title"]) {
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.workspace :is(button, input, select, textarea) {
+  font-family: inherit;
+}
+
+.workspace :is(input, textarea)::placeholder {
+  color: #526171;
+  opacity: 1;
+}
+
+.workspace [class~="text-xs"] {
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.workspace [class~="text-sm"] {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.workspace :is(input, select, textarea) {
+  font-size: 1rem;
+  min-height: 2.75rem;
+}
+
+.workspace [data-slot="card-description"] {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  max-width: 90ch;
+}
+
+.workspace [data-audit-trail] [data-slot="table-container"] {
+  max-height: 36rem;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  border: 1px solid var(--review-line);
+  border-radius: 0.5rem;
+}
+
+.workspace [data-audit-trail] table {
+  min-width: 960px;
+  table-layout: fixed;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.workspace [data-audit-trail] thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.workspace [data-audit-trail] th:nth-child(1) { width: 22%; }
+.workspace [data-audit-trail] th:nth-child(2) { width: 20%; }
+.workspace [data-audit-trail] th:nth-child(3) { width: 24%; }
+.workspace [data-audit-trail] th:nth-child(4) { width: 34%; }
+
+.workspace [data-audit-trail] :is(th, td) {
+  padding: 1rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.context {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--review-line);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.context dt {
+  margin-bottom: 0.25rem;
+  color: #3f4b5a;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.context dd {
+  color: var(--review-text);
+}
+
+.workspace [data-slot="table-header"] {
+  background: #efede8;
+}
+
+.workspace [data-slot="table-head"] {
+  color: var(--review-ink);
+  font-weight: 700;
+  border-bottom: 1px solid #8a95a3;
+}
+
+.workspace [data-slot="table-body"] [data-slot="table-row"]:nth-child(even) {
+  background: #faf9f6;
+}
+
+.workspace [aria-label="Review sections"] {
+  background: #fff;
+  border: 1px solid var(--review-line);
+  border-radius: 0.5rem;
+  padding-inline: 0.5rem;
+}
+
+.workspace [aria-label="Review sections"] button {
+  min-height: 3rem;
+  font-weight: 700;
+}
+
+.heading {
+  border: 1px solid var(--review-line);
+  border-top: 4px solid var(--review-blue);
+  border-radius: 0.75rem;
+  background: #fff;
+  padding: 1.5rem;
+}
