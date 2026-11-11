@@ -237,7 +237,7 @@ export function FcCoeDashboard() {
                 {TECHNICAL_QA_PIPELINE.map((row) => (
                   <TableRow key={row.id}>
                     <TableCell className="pl-6 font-semibold text-navy-900">
-                      <Link href={`/forecast/${row.id}/market`} className="hover:underline">
+                      <Link href={`/forecast/${row.id}/market-estimation`} className="hover:underline">
                         {row.product}
                       </Link>
                     </TableCell>
@@ -283,7 +283,7 @@ export function FcCoeDashboard() {
                     </TableCell>
                     <TableCell className="pr-6 text-right">
                       <Link
-                        href={`/forecast/${row.id}/market`}
+                        href={`/forecast/${row.id}/market-estimation`}
                         className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-semibold text-navy-700 shadow-2xs hover:bg-navy-50"
                       >
                         Validate Model <ArrowRight className="size-3" />

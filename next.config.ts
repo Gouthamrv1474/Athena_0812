@@ -5,6 +5,15 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   cacheComponents: true,
   partialPrefetching: true,
+  // Old forecast step URLs (before the 9-step flow) keep working.
+  async redirects() {
+    return [
+      { source: "/forecast/:id/configuration", destination: "/forecast/:id/scope", permanent: false },
+      { source: "/forecast/:id/market", destination: "/forecast/:id/market-estimation", permanent: false },
+      { source: "/forecast/:id/penetration", destination: "/forecast/:id/launch-details", permanent: false },
+      { source: "/forecast/:id/pricing", destination: "/forecast/:id/demand-revenue", permanent: false },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {

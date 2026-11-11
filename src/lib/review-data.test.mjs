@@ -396,7 +396,7 @@ test("the latest edit is the working value and every earlier edit stays in the h
 });
 
 test("tables use the forecast's configured markets, periods and Forecast module order", () => {
-  assert.deepEqual(REVIEW_MODULES.map((module) => module.label), ["Market Estimation", "Penetration", "Pricing & GTN"]);
+  assert.deepEqual(REVIEW_MODULES.map((module) => module.label), ["Market Estimation", "Launch Details", "Demand & Revenue Estimation"]);
   const [ustekinumab, edaravone] = [version(U3), version("sdz-edaravone:v2")];
   assert.deepEqual(ustekinumab.assumptions[0].countries.map((country) => country.country), ["Germany", "France", "United Kingdom", "Italy", "Spain", "Belgium"]);
   assert.deepEqual(edaravone.assumptions[0].countries.map((country) => country.country), ["Germany", "United Kingdom", "Belgium"]);

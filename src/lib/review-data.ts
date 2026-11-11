@@ -8,8 +8,12 @@ import { FORECAST_STEPS } from "./steps.ts";
 // Review follows the Forecast input flow: step order and labels come from FORECAST_STEPS; sections use the Forecast page headings.
 export const REVIEW_GROUPS = ["Baseline market", "Market events", "Channel split", "Launch", "Penetration", "Gross-to-net inputs"] as const;
 export type ReviewGroup = typeof REVIEW_GROUPS[number];
-const stepLabel = (slug: string) => FORECAST_STEPS.find((step) => step.slug === slug)?.label ?? slug;
 export type ReviewModuleSlug = "configuration" | "market" | "penetration" | "pricing";
+/** Review module keys are stable data keys; each maps to the Forecast step (in steps.ts) that owns those inputs. */
+const MODULE_STEP: Record<ReviewModuleSlug, string> = {
+  configuration: "scope", market: "market-estimation", penetration: "launch-details", pricing: "demand-revenue",
+};
+const stepLabel = (slug: ReviewModuleSlug) => FORECAST_STEPS.find((step) => step.slug === MODULE_STEP[slug])?.label ?? slug;
 export const REVIEW_GROUP_MODULE: Record<ReviewGroup, ReviewModuleSlug> = {
   "Baseline market": "market", "Market events": "market", "Channel split": "market",
   "Launch": "penetration", "Penetration": "penetration", "Gross-to-net inputs": "pricing",

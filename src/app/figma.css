@@ -1,0 +1,95 @@
+/* Token layer for the forecast-flow screens (src/components/fx).
+ * The screens were designed in Figma against the old Athena palette and use these class names
+ * (brand-*, ink-*, line-*, surface-*, ...). Every token below now resolves to the Sandoz palette
+ * from globals.css (navy-*, gold-*, --border, --muted, --chart-*), so the whole flow follows the
+ * brand from this one file. Change colours in globals.css, not here.
+ *
+ * Mapping, for reference:
+ *   brand-*    -> navy scale (600 = Sandoz Blue action colour)
+ *   ink-*      -> navy-900/800 text, muted-foreground for secondary text
+ *   line-*     -> --border / --input, surface-* -> --muted / --background
+ *   success-*  -> Sandoz teal (--chart-3); the palette has no green
+ *   info-*     -> mustard (gold-600 / gold-100); danger-* -> --destructive
+ */
+
+@theme {
+  --color-brand-900: #00245e; /* navy-900 */
+  --color-brand-800: #002a68; /* navy-800 */
+  --color-brand-700: #00307a; /* navy-700 */
+  --color-brand-600: #084ab5; /* navy-500, Sandoz Blue */
+  --color-brand-500: #084ab5; /* navy-500 */
+  --color-brand-400: #8fb4ea; /* navy-300 */
+  --color-brand-100: #dce8fa; /* navy-100 */
+  --color-brand-50: #eef4fd; /* navy-50 */
+  --color-brand-25: #f6f9fe;
+  --color-brand-hover: #063d96; /* navy-600 */
+  --color-brand-active: #00307a; /* navy-700 */
+  --color-brand-ring: #dce8fa;
+  --color-brand-border: #b6cff4; /* navy-200 */
+
+  --color-ink-900: #00245e; /* navy-900 */
+  --color-ink-800: #002a68; /* navy-800 */
+  --color-ink-600: #00307a; /* navy-700 */
+  --color-ink-500: #5f6169; /* --muted-foreground */
+  --color-ink-400: #868993; /* lighter neutral for inactive text */
+  --color-line-300: #c4c8d2; /* --input */
+  --color-line-control: #c4c8d2;
+  --color-line-200: #d6d9e0; /* --border */
+  --color-surface-sunken: #eceef3; /* --muted */
+  --color-surface-search: #eceef3;
+  --color-surface-page: #f5f6f9; /* --background */
+  --color-surface-hover: #eceef3;
+  --color-disabled-bg: #d6d9e0;
+
+  --color-accent-800: #063d96;
+  --color-warning-bg: #faf5ec; /* gold-50 */
+  --color-warning-border: #ecd8b3; /* gold-200 */
+  --color-placeholder: #868993;
+  --color-req: #b42318; /* --destructive */
+
+  --color-app-header: #00245e;
+  --color-app-search: #00307a;
+  --color-app-muted: #b6cff4;
+  --color-info-500: #b9821f; /* gold-600 */
+  --color-info-ring: #f2e5d0; /* gold-100 */
+  --color-success-500: #2a8d9c;
+  --color-success-600: #016c7d; /* --chart-3 teal */
+  --color-success-700: #014f5c;
+  --color-success-bg: #e6f1f3;
+  --color-success-border: #a7cfd6;
+  --color-success-ring: #cfe5e9;
+  --color-danger-bg: #fdecea;
+  --color-danger-border: #b42318;
+  --color-danger-ink: #7a1a12;
+  --color-danger-text: #b42318;
+  --color-backdrop: rgb(0 36 94 / 0.45);
+  --color-violet-100: #f2e5d0; /* gold-100 */
+  --color-violet-700: #8f6212; /* gold-700 */
+
+  --color-chart-actual: #084ab5;
+  --color-chart-custom: #b9821f;
+  --color-chart-arima: #dba138;
+  --color-chart-exp: #016c7d;
+  --color-chart-holt: #8fb4ea;
+  --color-chart-linear: #85442c;
+  --color-chart-sarima: #98d2fe;
+  --color-chart-sma: #b42318;
+  --color-chart-grid: #d6d9e0;
+  --color-chart-axis: #5f6169;
+
+  --font-inter: var(--font-jost), "Futura Now", Futura, ui-sans-serif, system-ui, sans-serif;
+
+  --radius-fx-sm: calc(var(--radius) * 0.6);
+  --radius-fx-md: calc(var(--radius) * 0.8);
+  --radius-fx-lg: var(--radius);
+  --radius-fx-xl: calc(var(--radius) * 1.4);
+
+  --shadow-fx-xs: 0 1px 1px rgb(0 0 0 / 0.05);
+  --shadow-fx-sm: 0 1px 2px rgb(0 0 0 / 0.05);
+  --shadow-fx-card: 0 4px 20px -4px rgb(0 0 0 / 0.05);
+  --shadow-fx-step: 0 0 0 4px #dce8fa, 0 1px 2px rgb(0 0 0 / 0.05);
+}
+
+/* Native <dialog>: centred, with the backdrop */
+.fx-dialog { margin: auto; padding: 0; border: 0; overflow: hidden; }
+.fx-dialog::backdrop { background: var(--color-backdrop); }

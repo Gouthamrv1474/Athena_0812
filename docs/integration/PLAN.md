@@ -5,7 +5,7 @@ Analysis and rationale: [ANALYSIS.md](ANALYSIS.md)
 
 **Goal.** One application, one URL, one Sandoz-styled shell containing: governance flow (existing), the new 9-step forecast flow, scenario comparison, and review.
 
-**Status:** `Phases 1-2 done; Phase 3 (Athena_forecast_1111) next` (D1 to D5 accepted as recommended, 2026-11-11; demo architecture below added the same day)
+**Status:** `Phases 1-3 done (all three branches merged and restyled); Phase 4 (demos hub, tours, unify) next` (D1 to D5 accepted as recommended, 2026-11-11; demo architecture below added the same day)
 
 ## Product intent: one app, many demos
 The three modules were built and delivered separately, so each must keep working **on its own, with its own guided walkthrough**, and also **compose into one end-to-end story** in the same app and the same URL. Concretely:
@@ -81,24 +81,19 @@ Conflicts were `next.config.ts` only.
   - `outputs/page.tsx` has the `?tab=scenarios` Suspense wrapper; keep it (D1).
   - `/review` links assume forecast ids from `FORECASTS`; check `review-data.ts` forecast ids vs new step routes.
 
-## Phase 3: Merge `Athena_forecast_1111`
-Expected conflicts: modify/delete on `outputs-step.tsx`, `pricing-step.tsx`; plus follow-on in `sidebar-nav.tsx`, dashboards, `forecast-data.ts`, `app/page.tsx`, `[id]/layout.tsx`.
-- [ ] `git merge origin/Athena_forecast_1111`
-- [ ] `pricing-step.tsx`: accept deletion
-- [ ] `outputs-step.tsx`: **keep** (D1), along with `/forecast/[id]/outputs/page.tsx` carrying the `?tab=scenarios` logic; confirm static `outputs` route coexists with `[step]`
-- [ ] Decide placement of Outputs in the stepper/`steps.ts` (after Demand & Revenue, as a results view) and update `FORECAST_STAGES`
-- [ ] Fix every dead link (list in ANALYSIS section 4.1), including `tour-steps.ts` and `persona-data.ts`; add redirects from old slugs (`configuration`, `market`, `penetration`, `pricing`) to new ones
-- [ ] `[id]/layout.tsx`: keep `AppShell`; keep our mobile Steps drawer behaviour if it conflicts with the new step rail
-- [ ] **Restyle the `fx` kit to Sandoz tokens:**
-  - [ ] Delete `figma.css` palette; map `brand-*`/`ink-*`/`line-*`/`surface-*` usages to `navy-*`, `foreground`, `muted-foreground`, `border`, `muted`, `card`
-  - [ ] Map `success-*`/`danger-*` to existing semantic colours (add `success` token to `globals.css` only if we have none)
-  - [ ] Replace `font-inter` with our font (`font-sans`/Jost)
-  - [ ] Align radius/shadow (`--radius-fx-*`, `--shadow-fx-*`) with our `--radius`; remove `uppercase`
-  - [ ] Prefer our shadcn `ui/` components where `fx/ui.tsx` duplicates them (Button, Badge, Card); keep `fx` only for what we do not have (stepper, split-parts tables, dialog)
-  - [ ] Charts in `demand-revenue.tsx`: use `chart-*` tokens
-  - [ ] Keep `public/figma/icons` only for icons actually referenced; prefer `lucide-react` equivalents
-- [ ] Verify: all 9 steps for `sdz-ustekinumab` and `new`; Create Forecast flow; step rail on phone; Outputs tab still reachable; dashboards deep links land on the right step
-- [ ] Gate passed; commit
+## Phase 3: Merge `Athena_forecast_1111`  `DONE` (manual visual check pending)
+- [x] `git merge origin/Athena_forecast_1111` (7 conflicts: layout, sidebar, 5 modify/delete)
+- [x] Accepted deletions: `pricing-step`, `configuration-form`, `stepper`. Restored `section.tsx` (Outputs still uses it)
+- [x] D1 applied: `/forecast/[id]/outputs` kept alongside `[id]/[step]` (build proves static route wins). It now has its own header (breadcrumb, title, status), `generateStaticParams`, `?tab=scenarios` Suspense logic, `ModelDataBoundary` (simplified), "Back to Demand & Revenue" and "Review & submit" -> `/review?forecast=<id>&tab=approval#review-approval`
+- [x] Last workspace step (Demand & Revenue) now goes to Outputs ("Save & View Outputs") instead of `/`
+- [x] `[id]/layout.tsx` = `AppShell` only (screens draw their own chrome); old `ModelDataBoundary` wrap on every step dropped
+- [x] Links: sidebar Forecasts -> `/scope` (Review item kept); review "Open Forecast" -> `/scope`; scenario-comparison driver links -> `market-estimation` / `launch-details` / `demand-revenue`; dashboards already updated by the branch
+- [x] `next.config.ts` `redirects()` from old slugs `configuration|market|penetration|pricing` to new steps (temporary 307)
+- [x] Review module labels now follow the new step names via `MODULE_STEP` map in `review-data.ts` (data keys unchanged); test expectation updated
+- [x] **Restyle:** `figma.css` rewritten as a token layer resolving to the Sandoz palette (documented mapping inside the file); `font-inter` -> Jost stack; teal replaces green for success; `uppercase` and wide tracking removed; two stray hex colours -> `navy-600`; 15 Figma icon SVGs recoloured (blue -> navy, red -> `--destructive`). `fx` already used our shadcn Button/Input/Card.
+- [x] Gate: tsc clean, eslint 0 errors, governance 34/34, review 46/46, `npm run build` ok
+- [ ] **Manual check by owner:** walk `/forecast/sdz-ustekinumab/scope` through all 9 steps and Outputs; `/forecast/new/scope` -> Create Forecast; old URL `/forecast/sdz-ustekinumab/configuration` redirects; phone width (step rail); dialogs
+- Known leftovers (Phase 4): `fx/ui.tsx` still wraps some shadcn pieces with extra classes (fine); step screens contain placeholder strings from the design (e.g. `SANITY-2026-CA01`, `v2.4 Draft`); the old mobile "Steps drawer" from the governance branch is not used by the new step rail; `ink-400`/`ink-600` are derived neutrals (not in brand palette)
 
 ## Phase 4: Unify and polish
 - [ ] Single navigation pass in `sidebar-nav.tsx`: Dashboard, Forecasts, Review, Personas, Scenario comparison, Governance. Remove stale "Soon" placeholders that are now real.
@@ -132,6 +127,7 @@ Expected conflicts: modify/delete on `outputs-step.tsx`, `pricing-step.tsx`; plu
 | Date | Phase | Note |
 |---|---|---|
 | 2026-11-11 | 0 | Branch created, analysis and plan written; awaiting review |
+| 2026-11-11 | 3 | forecast flow merged, Outputs kept, fx restyled to Sandoz tokens, redirects added; gate green |
 | 2026-11-11 | 2 | review-sk merged, restyled to Sandoz tokens; `npm test` added; gate green |
 | 2026-11-11 | 1 | scenario-com merged and restyled; gate green |
 | 2026-11-11 | 0 | Plan approved; added demo architecture (standalone tours + `/demos` + end-to-end); baseline gate green; ready for Phase 1 |

@@ -162,7 +162,7 @@ export function GovernanceDashboard() {
                   <span className="text-purple-800">{item.recommendedAction}</span>
                 </div>
                 <Link
-                  href={`/forecast/${item.forecastId}/outputs`}
+                  href={`/forecast/${item.forecastId}/demand-revenue`}
                   className="font-semibold text-purple-900 hover:underline"
                 >
                   Inspect Forecast Dossier →

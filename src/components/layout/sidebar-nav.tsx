@@ -19,7 +19,7 @@ type Item = { label: string; href?: string; icon: LucideIcon; match?: string };
 
 const WORKSPACE: Item[] = [
   { label: "Dashboard", href: "/", icon: LayoutDashboard },
-  { label: "Forecasts", href: "/forecast/sdz-ustekinumab/configuration", icon: FileStack, match: "/forecast" },
+  { label: "Forecasts", href: "/forecast/sdz-ustekinumab/scope", icon: FileStack, match: "/forecast" },
   { label: "Review", href: "/review", icon: ClipboardCheck, match: "/review" },
   { label: "Personas", href: "/persona", icon: Users, match: "/persona" },
 ];

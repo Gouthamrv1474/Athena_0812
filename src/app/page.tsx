@@ -34,7 +34,7 @@ export default function Dashboard() {
             <button className={cn(buttonVariants({ variant: "outline", size: "lg" }))}>
               <Download /> Export
             </button>
-            <Link href="/forecast/new/configuration" className={cn(buttonVariants({ size: "lg" }), "bg-gold-500 text-navy-900 hover:bg-gold-400")}>
+            <Link href="/forecast/new/scope" className={cn(buttonVariants({ size: "lg" }), "bg-gold-500 text-navy-900 hover:bg-gold-400")}>
               <Plus /> New forecast
             </Link>
           </div>
@@ -178,7 +178,7 @@ export default function Dashboard() {
                 Walk the full flow from configuration through market estimation, penetration and gross-to-net to outputs.
               </p>
               <Link
-                href="/forecast/sdz-ustekinumab/configuration"
+                href="/forecast/sdz-ustekinumab/scope"
                 className={cn(buttonVariants({ size: "lg" }), "w-full bg-gold-500 text-navy-900 hover:bg-gold-400")}
               >
                 Open forecast <ArrowUpRight />

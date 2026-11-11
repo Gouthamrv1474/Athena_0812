@@ -1,0 +1,307 @@
+"use client";
+
+import * as React from "react";
+import { cn } from "@/lib/utils";
+import { Button, CellInput, Icon, PlainButton } from "../ui";
+import { Dialog } from "../dialog";
+import { CONTROL } from "../form";
+
+/* Shared by Market Segmentation and Launch Details: SKU-split banner, matrix card chrome,
+   matrix tables, collapsible groups and the three SKU dialogs. */
+
+export const MONTHS = ["Jan 2021", "Feb 2021", "Mar 2021", "Apr 2021", "May 2021", "Jun 2021", "Jul 2021"];
+
+export const SKUS = [
+  { n: "SKU 1", d: "10mg Oral" },
+  { n: "SKU 2", d: "25mg Vial" },
+  { n: "SKU 3", d: "50mg Prefilled" },
+  { n: "SKU 4", d: "100mg Infusion" },
+];
+
+export const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+export type MatrixRow = { label: string; kind?: "text" | "date"; value: string };
+
+const MTH = "p-2 text-start align-middle";
+
+/** One matrix table. Input names: `${prefix}-${slug(label)}-${col}`. */
+export function MatrixTable({ caption, first, prefix, rows }: { caption: string; first: string; prefix: string; rows: MatrixRow[] }) {
+  return (
+    <table className="w-full min-w-248 table-fixed border-collapse text-xs leading-4 text-ink-800">
+      <caption className="sr-only">{caption}</caption>
+      <thead>
+        <tr>
+          <th scope="col" className={cn(MTH, "w-36 border-y border-line-200 bg-surface-sunken py-4 ps-4 font-semibold")}>
+            {first}
+          </th>
+          {MONTHS.map((m) => (
+            <th key={m} scope="col" className={cn(MTH, "border-y border-line-200 bg-surface-sunken py-4 ps-4 font-semibold")}>
+              {m}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.label} className="border-b border-line-200 last:border-b-0">
+            <th scope="row" className={cn(MTH, "ps-4 font-medium")}>
+              {r.label}
+            </th>
+            {MONTHS.map((m, i) => (
+              <td key={m} className={MTH}>
+                {r.kind === "date" ? (
+                  <div className="relative">
+                    <CellInput
+                      type="date"
+                      name={`${prefix}-${slug(r.label)}-${i + 1}`}
+                      defaultValue={r.value}
+                      aria-label={`${r.label} ${m}`}
+                      className="ps-8 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:m-0 [&::-webkit-calendar-picker-indicator]:size-auto [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0"
+                    />
+                    <Icon name="calendar-blue" className="pointer-events-none absolute inset-y-0 start-3 my-auto" />
+                  </div>
+                ) : (
+                  <CellInput type="text" name={`${prefix}-${slug(r.label)}-${i + 1}`} defaultValue={r.value} aria-label={`${r.label} ${m}`} />
+                )}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** Native <details> group with the blue left rail. */
+export function MatrixGroup({ title, defaultOpen, children }: { title: string; defaultOpen?: boolean; children: React.ReactNode }) {
+  return (
+    <details open={defaultOpen} className="group min-w-0 border-t border-line-200">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-surface-sunken px-4 py-3 text-xs leading-4 font-bold text-info-500 [&::-webkit-details-marker]:hidden">
+        {title}
+        <Icon name="chevron-grey" className="-rotate-90 transition-transform group-open:rotate-0" />
+      </summary>
+      <div className="overflow-x-auto border-s-4 border-info-500">{children}</div>
+    </details>
+  );
+}
+
+export function SelectChip() {
+  return (
+    <label className="relative inline-flex h-8 cursor-pointer items-center gap-2 rounded-fx-md border border-line-200 bg-surface-hover px-3 text-xs font-medium text-ink-600 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-600 hover:bg-line-200">
+      <Icon name="calendar-blue" className="pointer-events-none" />
+      <span>Months:</span>
+      <select aria-label="Month range" className="cursor-pointer appearance-none bg-transparent pe-2 text-ink-800 focus-visible:outline-none">
+        <option>2026 – 2033</option>
+        <option>2026 – 2030</option>
+        <option>2026 – 2028</option>
+      </select>
+      <Icon name="chevron-grey" className="pointer-events-none" />
+    </label>
+  );
+}
+
+export function ExportButton() {
+  return (
+    <Button variant="tonal" sm>
+      <Icon name="download" />
+      Export Matrix
+    </Button>
+  );
+}
+
+export const MATRIX_BAR = "flex flex-wrap items-center justify-between gap-3 px-4 pt-4";
+export const MATRIX_TITLE = "text-sm leading-5 font-bold text-ink-900";
+
+/** Banner + collapsible matrix card + the three dialogs. `renderBody(split)` supplies the matrix content. */
+export function SkuSplitShell({
+  titleId,
+  title,
+  renderBody,
+}: {
+  titleId: string;
+  title: string;
+  renderBody: (split: "yes" | "no", openNewSku: () => void) => React.ReactNode;
+}) {
+  const [split, setSplit] = React.useState<"yes" | "no">("no");
+  const [draft, setDraft] = React.useState<"yes" | "no">("no");
+  const [dlg, setDlg] = React.useState<null | "config" | "sku" | "new">(null);
+  const [collapsed, setCollapsed] = React.useState(false);
+  const close = () => setDlg(null);
+  const cancel = <Button variant="secondary" onClick={close}>Cancel</Button>;
+  const update = (
+    <Button variant="dark" onClick={close}>
+      Update Calculation <Icon name="check" />
+    </Button>
+  );
+
+  return (
+    <>
+      {split === "no" && (
+        <aside aria-labelledby="split-title" className="flex flex-wrap items-center gap-3.5 rounded-fx-lg border border-brand-border bg-brand-50 px-[17px] pt-[25px] pb-[17px]">
+          <span className="flex size-9 flex-none items-center justify-center">
+            <Icon name="callout-archive" />
+          </span>
+          <div className="flex min-w-48 flex-1 flex-col gap-2">
+            <h2 id="split-title" className="text-xs leading-4 font-bold text-brand-800">Do you want SKU Split?</h2>
+            <p className="text-xs leading-[19.5px] text-ink-600">
+              SKU Split allows aggregated demand volume to be calculated based on individual SKU product pack sizes. Add SKU splits to proceed with SKU-level demand estimation.
+            </p>
+          </div>
+          <Button sm className="ms-auto" onClick={() => setDlg("sku")}>Add SKU Split</Button>
+        </aside>
+      )}
+
+      <section aria-labelledby={titleId} className="flex min-w-0 flex-1 flex-col gap-6 overflow-hidden rounded-fx-xl border border-line-200 bg-white shadow-fx-sm">
+        <div className={MATRIX_BAR}>
+          <div className="flex items-center gap-3">
+            <h2 id={titleId} className={MATRIX_TITLE}>{title}</h2>
+            <Button variant="tonal" sm aria-haspopup="dialog" onClick={() => setDlg("config")}>
+              SKU Split <Icon name="chevron-grey" />
+            </Button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <SelectChip />
+            <ExportButton />
+            <PlainButton aria-expanded={!collapsed} aria-label={`Collapse ${title}`} onClick={() => setCollapsed((c) => !c)}>
+              <Icon name="chevron-grey" className={cn("transition-transform", collapsed && "rotate-180")} />
+            </PlainButton>
+          </div>
+        </div>
+        <div hidden={collapsed}>{renderBody(split, () => setDlg("new"))}</div>
+      </section>
+
+      <Dialog
+        open={dlg === "config"}
+        onClose={close}
+        title="Configuration"
+        footer={
+          <>
+            {cancel}
+            <Button
+              variant="dark"
+              onClick={() => {
+                setSplit(draft);
+                close();
+              }}
+            >
+              Save Configuration &amp; Proceed <Icon name="check" />
+            </Button>
+          </>
+        }
+      >
+        <h3 className={SECTION_LABEL}>{title}</h3>
+        <div className="flex flex-col gap-3 rounded-fx-lg border border-line-200 bg-surface-sunken p-4">
+          <div className="flex items-center justify-between gap-3">
+            <h4 id="q-split" className="text-sm leading-5 font-bold text-ink-900">Do you want SKU Split?</h4>
+            <span className="text-[11px] italic text-ink-400">Mandatory</span>
+          </div>
+          <fieldset aria-labelledby="q-split" className="grid grid-cols-2 gap-3 border-0 p-0">
+            <RadioCard value="yes" label="Yes" badge="Enabled" tone="ok" draft={draft} setDraft={setDraft} />
+            <RadioCard value="no" label="No" badge="Selected" tone="info" draft={draft} setDraft={setDraft} />
+          </fieldset>
+          {draft === "no" && <p className={HINT}>Aggregated demand volume will be computed without dis-aggregating individual product pack sizes.</p>}
+        </div>
+        {draft === "yes" && (
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between gap-3">
+              <label htmlFor="f-cfg-sku" className={SECTION_LABEL}>Select SKU&apos;s</label>
+              <button type="button" className={LINK}>Select All (4)</button>
+            </div>
+            <div className="relative flex">
+              <input id="f-cfg-sku" type="text" defaultValue="SKU" className={cn(CONTROL, "ps-10")} />
+              <Icon name="search" className="pointer-events-none absolute inset-y-0 start-3.5 my-auto" />
+            </div>
+            <p className={HINT}>Selected SKU Portfolio (4):</p>
+            <SkuChips />
+          </div>
+        )}
+      </Dialog>
+
+      <Dialog open={dlg === "sku"} onClose={close} title="Add SKU Split" footer={<>{cancel}{update}</>}>
+        <h3 className={SECTION_LABEL}>SKU Selection</h3>
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center justify-between gap-3">
+            <label htmlFor="f-new-sku" className="text-xs leading-4 font-bold text-ink-900">
+              New SKU&apos;s <span aria-hidden className="text-req">*</span>
+            </label>
+            <button type="button" className={LINK}>No Selection</button>
+          </div>
+          <div className="relative flex">
+            <input id="f-new-sku" type="text" placeholder="Search" className={cn(CONTROL, "ps-10 pe-8")} />
+            <Icon name="search" className="pointer-events-none absolute inset-y-0 start-3.5 my-auto" />
+            <Icon name="chevron-down" className="pointer-events-none absolute inset-y-0 end-2 my-auto" />
+          </div>
+          <p className={HINT}>Add SKU splits to proceed with SKU-level demand estimation.</p>
+        </div>
+        <p className={HINT}>Selected SKU Portfolio (4):</p>
+        <SkuChips />
+      </Dialog>
+
+      <Dialog open={dlg === "new"} onClose={close} title="Add New SKU" footer={<>{cancel}{update}</>}>
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="text-base leading-6 font-bold text-ink-900">SKU Selection</h3>
+          <button type="button" className={LINK}>Select All (4)</button>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="f-add-sku" className="sr-only">Search SKUs</label>
+          <div className="relative flex">
+            <input id="f-add-sku" type="text" placeholder="Search" className={cn(CONTROL, "h-[41px] ps-10 pe-8 text-sm leading-5 text-ink-900")} />
+            <Icon name="search" className="pointer-events-none absolute inset-y-0 start-3.5 my-auto" />
+            <Icon name="chevron-down" className="pointer-events-none absolute inset-y-0 end-2 my-auto" />
+          </div>
+        </div>
+        <p className={HINT}>Selected SKU Portfolio (4):</p>
+        <SkuChips />
+      </Dialog>
+    </>
+  );
+}
+
+const SECTION_LABEL = "text-xs leading-4 font-bold text-accent-800 ";
+const HINT = "text-[11px] leading-[16.5px] text-ink-500";
+const LINK = "p-0 text-xs font-medium text-brand-600 hover:underline";
+
+function RadioCard({
+  value,
+  label,
+  badge,
+  tone,
+  draft,
+  setDraft,
+}: {
+  value: "yes" | "no";
+  label: string;
+  badge: string;
+  tone: "ok" | "info";
+  draft: string;
+  setDraft: (v: "yes" | "no") => void;
+}) {
+  return (
+    <label className="group flex cursor-pointer items-center gap-2 rounded-fx-md border border-line-200 bg-surface-sunken p-3 text-xs text-ink-400 has-checked:border-2 has-checked:border-brand-900 has-checked:bg-white has-checked:font-bold has-checked:text-ink-900 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-600">
+      <input type="radio" name="split" value={value} checked={draft === value} onChange={() => setDraft(value)} className="m-0 accent-brand-600" /> {label}
+      <span
+        className={cn(
+          "ms-auto hidden rounded-fx-sm px-2 text-[10px] leading-4 font-semibold group-has-checked:inline-block",
+          tone === "ok" ? "bg-success-bg text-success-700" : "bg-brand-100 text-brand-600",
+        )}
+      >
+        {badge}
+      </span>
+    </label>
+  );
+}
+
+function SkuChips() {
+  return (
+    <ul aria-label="Selected SKU portfolio" className="flex flex-wrap gap-2">
+      {SKUS.map((s) => (
+        <li key={s.n} className="inline-flex items-center gap-2 rounded-fx-md border border-brand-border bg-brand-25 px-3 py-1 text-xs leading-5 text-ink-800">
+          <strong className="border-e border-line-300 pe-2 font-bold">{s.n}</strong> {s.d}
+          <button type="button" aria-label={`Remove ${s.n}`} className="inline-flex">
+            <Icon name="x-grey" />
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}

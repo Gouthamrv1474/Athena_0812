@@ -303,21 +303,21 @@ export const FORECAST_DRIVERS: ForecastDriver[] = [
     where: "Germany Dx Rate, 2027",
     from: "55%",
     to: "63%",
-    href: "/forecast/sdz-ustekinumab/market",
+    href: "/forecast/sdz-ustekinumab/market-estimation",
   },
   {
     group: "Demand & Price",
     where: "Canada Sandoz share, 2034",
     from: "18%",
     to: "24%",
-    href: "/forecast/sdz-ustekinumab/penetration",
+    href: "/forecast/sdz-ustekinumab/launch-details",
   },
   {
     group: "Demand & Price",
     where: "Japan Sandoz TPC, 10 mg Oral, 2037",
     from: "100",
     to: "91",
-    href: "/forecast/sdz-ustekinumab/pricing",
+    href: "/forecast/sdz-ustekinumab/demand-revenue",
   },
 ];
 

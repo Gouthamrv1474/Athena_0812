@@ -208,7 +208,7 @@ export function AccountableDashboard() {
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <Link
-                          href={`/forecast/${p.id}/outputs`}
+                          href={`/forecast/${p.id}/demand-revenue`}
                           className="text-base font-bold text-navy-900 hover:text-navy-600 hover:underline"
                         >
                           {p.product}
@@ -293,7 +293,7 @@ export function AccountableDashboard() {
                       Transfer Target: <strong className="text-navy-900">SANITY &amp; APO</strong>
                     </span>
                     <Link
-                      href={`/forecast/${p.id}/outputs`}
+                      href={`/forecast/${p.id}/demand-revenue`}
                       className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-gold-700 hover:underline"
                     >
                       Inspect Bridge Analysis <ChevronRight className="size-3" />
