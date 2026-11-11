@@ -1,0 +1,84 @@
+/* Figma flow tokens, mapped onto the Athena app palette (navy = brand, gold = active accent), exposed as Tailwind utilities.
+   Prefixes avoid clashing with shadcn tokens: brand-*, ink-*, line-*, surface-*, info-*, success-*, danger-*. */
+
+@theme {
+  --font-inter: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-900: #0d2b45;
+  --color-brand-800: #0d2b42;
+  --color-brand-700: #112d47;
+  --color-brand-600: #1a4f72;
+  --color-brand-500: #2e6a96;
+  --color-brand-400: #6b8ea8;
+  --color-brand-100: #d5e4ef;
+  --color-brand-50: #eef4f8;
+  --color-brand-25: #f6f9fb;
+  --color-brand-hover: #0f3351;
+  --color-brand-active: #112d47;
+  --color-brand-ring: #d5e4ef;
+  --color-brand-border: #d5e4ef;
+
+  --color-ink-900: #0d2b42;
+  --color-ink-800: #1c3b52;
+  --color-ink-600: #3d566a;
+  --color-ink-500: #5b7285;
+  --color-ink-400: #8aa0b1;
+  --color-line-300: #cdd8e1;
+  --color-line-control: #cdd8e1;
+  --color-line-200: #dde5ec;
+  --color-surface-sunken: #f1f5f8;
+  --color-surface-search: #eef2f5;
+  --color-surface-page: #f6f8fa;
+  --color-surface-hover: #eef2f5;
+  --color-disabled-bg: #dde5ec;
+
+  --color-accent-800: #1a4f72;
+  --color-warning-bg: #fffcef;
+  --color-warning-border: #fee994;
+  --color-placeholder: #808080;
+  --color-req: #dc2626;
+
+  --color-app-header: #1a4f72;
+  --color-app-search: #2e6a96;
+  --color-app-muted: #a8c4d4;
+  --color-info-500: #c9922a;
+  --color-info-ring: #faefd5;
+  --color-success-500: #10b981;
+  --color-success-600: #06966a;
+  --color-success-700: #047857;
+  --color-success-bg: #ecfdf5;
+  --color-success-border: #a7f3d0;
+  --color-success-ring: #d1fae5;
+  --color-danger-bg: #fef2f2;
+  --color-danger-border: #ef4444;
+  --color-danger-ink: #7f1d1d;
+  --color-danger-text: #991b1b;
+  --color-backdrop: rgb(15 23 42 / 0.45);
+  --color-violet-100: #faefd5;
+  --color-violet-700: #96671d;
+
+  --color-chart-actual: #0185ca;
+  --color-chart-custom: #f9a8d4;
+  --color-chart-arima: #f59e0b;
+  --color-chart-exp: #059669;
+  --color-chart-holt: #10b981;
+  --color-chart-linear: #d946ef;
+  --color-chart-sarima: #2dd4bf;
+  --color-chart-sma: #ef4444;
+  --color-chart-grid: #e2e8f0;
+  --color-chart-axis: #64748b;
+
+  --radius-fx-sm: calc(var(--radius) * 0.6);
+  --radius-fx-md: calc(var(--radius) * 0.8);
+  --radius-fx-lg: var(--radius);
+  --radius-fx-xl: calc(var(--radius) * 1.4);
+
+  --shadow-fx-xs: 0 1px 1px rgb(0 0 0 / 0.05);
+  --shadow-fx-sm: 0 1px 2px rgb(0 0 0 / 0.05);
+  --shadow-fx-card: 0 4px 20px -4px rgb(0 0 0 / 0.05);
+  --shadow-fx-step: 0 0 0 4px #d5e4ef, 0 1px 2px rgb(0 0 0 / 0.05);
+}
+
+/* Figma flow native <dialog>: centred, with the design's backdrop */
+.fx-dialog { margin: auto; padding: 0; border: 0; overflow: hidden; }
+.fx-dialog::backdrop { background: var(--color-backdrop); }

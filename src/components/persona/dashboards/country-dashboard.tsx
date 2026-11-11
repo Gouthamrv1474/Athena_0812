@@ -277,7 +277,7 @@ export function CountryDashboard() {
                 <div className="flex items-center justify-between border-t border-border/60 pt-1 text-[11px]">
                   <span className="text-muted-foreground">Local Proposal: {p.localDiscountProposal}</span>
                   <Link
-                    href={`/forecast/${p.id}/outputs`}
+                    href={`/forecast/${p.id}/demand-revenue`}
                     className="font-semibold text-gold-700 hover:underline"
                   >
                     View Model →
