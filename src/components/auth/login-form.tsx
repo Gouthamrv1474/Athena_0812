@@ -1,10 +1,23 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { inputClass } from "@/components/forecast/section";
 
+/** Post-login target: same-origin paths only. Parsing as a URL also rejects tricks like "/\evil.com" and "//evil.com". */
+function safeNextPath(next: string | null): string {
+  if (!next) return "/";
+  try {
+    const url = new URL(next, window.location.origin);
+    return url.origin === window.location.origin ? `${url.pathname}${url.search}${url.hash}` : "/";
+  } catch {
+    return "/";
+  }
+}
+
 export function LoginForm() {
+  const router = useRouter();
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [error, setError] = React.useState(false);
@@ -21,9 +34,8 @@ export function LoginForm() {
         body: JSON.stringify({ email, password }),
       });
       if (res.ok) {
-        const next = new URLSearchParams(window.location.search).get("next");
-        // Only follow same-site relative paths.
-        window.location.href = next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+        router.replace(safeNextPath(new URLSearchParams(window.location.search).get("next")));
+        router.refresh();
         return;
       }
       setError(true);

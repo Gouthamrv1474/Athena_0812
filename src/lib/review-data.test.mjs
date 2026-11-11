@@ -108,7 +108,7 @@ test("Base values match the Forecast screens", () => {
     const year = base.assumptions.find((item) => item.label === `${event.name} · Year`);
     const impact = base.assumptions.find((item) => item.label === `${event.name} · Volume impact`);
     assert.equal(year.countries[0].values[0].base, event.year, event.name);
-    assert.equal(impact.countries[0].values[0].base, Number(event.impact.replace("−", "-").replace("%", "")), event.name);
+    assert.equal(impact.countries[0].values[0].base, Number(event.impact.replaceAll("−", "-").replaceAll("%", "")), event.name);
   }
   const population = version(U3).assumptions.find((item) => item.id === "population").countries.reduce((total, country) => total + country.values[0].base, 0);
   assert.equal(Number(population.toFixed(1)), 388.4);
