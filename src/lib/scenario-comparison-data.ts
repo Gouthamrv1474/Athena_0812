@@ -427,11 +427,11 @@ function seriesValue(
 }
 
 export const FORECAST_CASES = [
-  { id: "low", name: "Low case", color: "#E06A3A" },
-  { id: "high", name: "High case", color: "#007080" },
-  { id: "base-v31", name: "Base case v3.1", color: "#2060A0" },
-  { id: "base-v32", name: "Base case v3.2", color: "#844830" },
-  { id: "early-access", name: "High case: Early Access", color: "#004090" },
+  { id: "low", name: "Low case", color: "var(--chart-5)" },
+  { id: "high", name: "High case", color: "var(--chart-3)" },
+  { id: "base-v31", name: "Base case v3.1", color: "var(--color-navy-400)" },
+  { id: "base-v32", name: "Base case v3.2", color: "var(--color-gold-700)" },
+  { id: "early-access", name: "High case: Early Access", color: "var(--chart-1)" },
 ] as const;
 
 function caseShape(year: number, id: string) {

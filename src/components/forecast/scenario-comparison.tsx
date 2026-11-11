@@ -1091,7 +1091,6 @@ export function ScenarioComparison() {
     <div className={cn(fullscreen && "fixed inset-0 z-50 overflow-auto bg-background p-4 lg:p-6")}>
       <style>{`
         .sandoz-compare {
-          font-family: "Futura Now", Futura, "Century Gothic", "Trebuchet MS", sans-serif;
           line-height: 1.3;
           letter-spacing: -0.01em;
         }

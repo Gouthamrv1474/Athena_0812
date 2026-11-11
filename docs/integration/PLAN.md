@@ -5,7 +5,7 @@ Analysis and rationale: [ANALYSIS.md](ANALYSIS.md)
 
 **Goal.** One application, one URL, one Sandoz-styled shell containing: governance flow (existing), the new 9-step forecast flow, scenario comparison, and review.
 
-**Status:** `Phases 1-3 done; Phase 4 demo architecture done (hub, multi-tour, end-to-end); polish + manual checks open` (D1 to D5 accepted as recommended, 2026-11-11; demo architecture below added the same day)
+**Status:** `Code complete. Remaining: manual browser checks (Phase 4 list), then Phase 5 hand-off (push + PR)` (D1 to D5 accepted as recommended, 2026-11-11; demo architecture below added the same day)
 
 ## Product intent: one app, many demos
 The three modules were built and delivered separately, so each must keep working **on its own, with its own guided walkthrough**, and also **compose into one end-to-end story** in the same app and the same URL. Concretely:
@@ -109,12 +109,12 @@ Demo architecture (done, committed):
 Polish items (open):
 - [ ] **Manual: run each tour in a browser** (Demos > each card): panel text fits on phone, each stop lands on the right route, Back/Next across modules, Finish; confirm `/review?forecast=...` stops show the right content
 - [ ] Manual: each demo cold and alone (fresh browser, no prior state); Reset demo clears Review edits
-- [ ] Sidebar pass: "Simulator" and "Key insights" are still "Soon" placeholders while Outputs has Simulator and Key insights tabs; decide whether to link them to `/forecast/sdz-ustekinumab/outputs` tabs (`?tab=` support exists only for `scenarios`)
+- [x] Sidebar: Simulator and Key insights now link to Outputs tabs (`?tab=simulator|insights`, all four tabs supported)
 - [ ] Visual consistency check across `/`, `/governance`, `/persona/*`, forecast steps, outputs, scenario comparison, review (headers, buttons, tables, spacing); phone width on all new screens
-- [ ] Replace design placeholders in the forecast screens (`SANITY-2026-CA01`, `v2.4 Draft`, "Product Name _ Molecule Name" fallback for `new`)
-- [ ] `grep` audit: no stray `#hex` outside chart/flag/token files, no `font-inter` usage outside the token alias, no `uppercase`
-- [ ] Remove the now-unused governance "Steps drawer" code if it is dead (check `git grep -i drawer`)
-- [ ] Update `README.md` route map; write `docs/integration/RESULT.md`
+- [x] Design placeholders replaced (header tag = cycle name, version tag = forecast status, `new` fallback title)
+- [x] grep audit: scenario hex and inline Futura font removed; remaining hex are country-flag fills and the governance branch's own files; only `brand-mark.tsx` (our wordmark) uses `uppercase`
+- [x] No drawer code left in `src` (nothing to remove; the new step rail replaced it). Mobile step rail on phones still needs the manual phone check
+- [x] `README.md` rewritten (routes, demos, styling); `docs/integration/RESULT.md` written
 - [ ] Final gate; set Status to `DONE`
 
 ## Phase 5: Hand-off
@@ -135,6 +135,7 @@ Polish items (open):
 | Date | Phase | Note |
 |---|---|---|
 | 2026-11-11 | 0 | Branch created, analysis and plan written; awaiting review |
+| 2026-11-11 | 4 | polish: sidebar links, placeholders, grep audit, README, RESULT.md; remaining items are manual browser checks |
 | 2026-11-11 | 4 | multi-tour refactor, /demos hub, 4 new tours, reset covers Review; smoke-tested; gate green |
 | 2026-11-11 | 3 | forecast flow merged, Outputs kept, fx restyled to Sandoz tokens, redirects added; gate green |
 | 2026-11-11 | 2 | review-sk merged, restyled to Sandoz tokens; `npm test` added; gate green |

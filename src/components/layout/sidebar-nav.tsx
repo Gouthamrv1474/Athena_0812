@@ -27,8 +27,8 @@ const WORKSPACE: Item[] = [
 ];
 const ANALYSE: Item[] = [
   { label: "Scenario comparison", href: "/scenario-comparison", icon: BarChart3 },
-  { label: "Simulator", icon: SlidersHorizontal },
-  { label: "Key insights", icon: Lightbulb },
+  { label: "Simulator", href: "/forecast/sdz-ustekinumab/outputs?tab=simulator", icon: SlidersHorizontal },
+  { label: "Key insights", href: "/forecast/sdz-ustekinumab/outputs?tab=insights", icon: Lightbulb },
 ];
 const ADMIN: Item[] = [{ label: "Governance", href: "/governance", icon: ShieldCheck, match: "/governance" }];
 

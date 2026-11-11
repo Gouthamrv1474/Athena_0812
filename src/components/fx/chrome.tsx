@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { getForecast } from "@/lib/forecast-data";
+import { CYCLE, getForecast } from "@/lib/forecast-data";
 import { FORECAST_STEPS, SETUP_STEPS, WORKSPACE_STEPS, nextStep, stepHref } from "@/lib/steps";
 import { Badge, Button, Card, Icon, RequiredPill, Tag, buttonClass } from "./ui";
 
@@ -245,7 +245,7 @@ function ProgressStrip({ id, slug }: { id: string; slug: string }) {
 export function WorkspacePage({ id, slug, children }: { id: string; slug: string; children: React.ReactNode }) {
   const router = useRouter();
   const forecast = getForecast(id);
-  const name = forecast ? `${forecast.product} _ ${forecast.molecule} _ ${forecast.indication} Forecast` : "Product Name _ Molecule Name _ Indication Forecast";
+  const name = forecast ? `${forecast.product} _ ${forecast.molecule} _ ${forecast.indication} Forecast` : "New forecast";
   const i = FORECAST_STEPS.findIndex((s) => s.slug === slug);
   const prev = FORECAST_STEPS[i - 1];
   const next = FORECAST_STEPS[i + 1];
@@ -261,11 +261,11 @@ export function WorkspacePage({ id, slug, children }: { id: string; slug: string
                 <Icon name="flask" />
               </span>
               <h1 className="text-base leading-6 font-bold tracking-[-0.025em] text-ink-900">{name}</h1>
-              <Tag>SANITY-2026-CA01</Tag>
+              <Tag>{CYCLE.name}</Tag>
             </div>
             <div className="flex items-center gap-3">
               <Badge tone="success" dot lg>In Progress</Badge>
-              <Tag plain>v2.4 Draft</Tag>
+              <Tag plain>{forecast?.status ?? "Draft"}</Tag>
             </div>
           </div>
           <ProgressStrip id={id} slug={slug} />

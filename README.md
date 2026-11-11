@@ -1,36 +1,41 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Sandoz Athena
 
-## Getting Started
+Demo application for the Athena forecasting platform. One app, one URL, several demos that work on their own or as one story.
 
-First, run the development server:
+## Run
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
+npm test           # governance engine + review data tests
+npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The app is gated by a shared demo login when `DEMO_USER`, `DEMO_PASSWORD` and `DEMO_SESSION_SECRET` are set (always enforced in production). See `src/proxy.ts` and `src/lib/auth.ts`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Demos and routes
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Start at **Demos** (`/demos`): each card has a guided walkthrough and an "Open freely" link. A "walkthrough" pill in the header starts the tour for the module you are in.
 
-## Learn More
+| Demo | Routes | Notes |
+|---|---|---|
+| End to end | `/demos` > End to end | One forecast cycle across the modules below |
+| Governance flow | `/governance`, `/governance/walkthrough`, `/governance/[id]` | Roles, steps and hand-offs; own in-page walkthrough |
+| Forecast creation | `/forecast/[id]/[step]` (9 steps), `/forecast/[id]/outputs` | `id` is a forecast id or `new`. Old step URLs redirect |
+| Review | `/review`, `/review?forecast=<id>&version=<n>` | Audit trail, structural changes, owner approval |
+| Scenario comparison | `/scenario-comparison`, `/forecast/[id]/outputs?tab=scenarios` | Also `?tab=simulator`, `?tab=insights` |
+| Personas | `/persona`, `/persona/[slug]` | Seven roles on one forecast |
 
-To learn more about Next.js, take a look at the following resources:
+Tours are data in `src/lib/tour-steps.ts` (`TOURS`); the provider and panel are in the root layout.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Styling
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Sandoz brand tokens live in `src/app/globals.css` (`navy-*`, `gold-*`, shadcn semantic tokens, Jost). The forecast-flow screens use class names from the Figma export; `src/app/figma.css` maps them onto the same palette. Change colours in `globals.css`. No raw hex in components, no all-caps labels.
 
-## Deploy on Vercel
+## Docs
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- `docs/governance-flow/`: governance design notes, decision log, SME open queries
+- `docs/review-flow.md`: Review expected behaviour and data model
+- `docs/integration/`: how the forecast flow, scenario comparison and review were merged into this branch (`ANALYSIS.md`, `PLAN.md` tracker, `RESULT.md`)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Next.js here is a newer version than most training data: read `node_modules/next/dist/docs/` before changing routing or caching (see `AGENTS.md`).

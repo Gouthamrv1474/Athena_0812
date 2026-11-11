@@ -258,7 +258,9 @@ function InsightsTab() {
   );
 }
 
-export function OutputsStep({ initialTab = "forecast" }: { initialTab?: "forecast" | "scenarios" }) {
+export type OutputsTab = "forecast" | "scenarios" | "simulator" | "insights";
+
+export function OutputsStep({ initialTab = "forecast" }: { initialTab?: OutputsTab }) {
   return (
     <Tabs key={initialTab} defaultValue={initialTab} className="gap-6">
       <TabsList variant="line" className="w-full justify-start">

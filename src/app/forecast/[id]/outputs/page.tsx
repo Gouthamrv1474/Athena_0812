@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowLeft, ChevronRight } from "lucide-react";
-import { OutputsStep } from "@/components/forecast/outputs-step";
+import { OutputsStep, type OutputsTab } from "@/components/forecast/outputs-step";
 import { ModelDataBoundary } from "@/components/forecast/model-data-boundary";
 import { StatusBadge } from "@/components/forecast/status-badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -17,6 +17,9 @@ type OutputsPageProps = {
 export function generateStaticParams() {
   return [...FORECASTS.map((f) => ({ id: f.id })), { id: "new" }];
 }
+
+const TABS: OutputsTab[] = ["forecast", "scenarios", "simulator", "insights"];
+const asTab = (tab?: string): OutputsTab => TABS.find((t) => t === tab) ?? "forecast";
 
 async function OutputsContent({ params, searchParams }: OutputsPageProps) {
   const [{ id }, { tab }] = await Promise.all([params, searchParams]);
@@ -42,7 +45,7 @@ async function OutputsContent({ params, searchParams }: OutputsPageProps) {
         )}
       </div>
       <ModelDataBoundary forecastId={id}>
-        <OutputsStep initialTab={tab === "scenarios" ? "scenarios" : "forecast"} />
+        <OutputsStep initialTab={asTab(tab)} />
       </ModelDataBoundary>
       <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
         <Link href={stepHref(id, "demand-revenue")} className={cn(buttonVariants({ variant: "outline", size: "lg" }))}>
