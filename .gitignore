@@ -39,3 +39,12 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Project documents and text extracts stay out of the repo (shared outside git)
+*.pdf
+*.xlsx
+*.xls
+*.docx
+*.pptx
+/memo_text.txt
+/roles_text.txt
