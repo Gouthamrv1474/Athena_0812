@@ -3,6 +3,12 @@
   --review-line: var(--border);
   --review-ink: var(--color-navy-900);
   --review-blue: var(--primary);
+  --review-pale: var(--color-navy-50);
+  --review-warm: var(--color-gold-50);
+  --review-warm-line: var(--color-gold-200);
+  --review-mustard: var(--color-gold-500);
+  --review-teal: var(--color-emerald-700);
+  --review-teal-soft: var(--color-emerald-50);
   line-height: 1.5;
 }
 
@@ -127,4 +133,9 @@
   border-radius: 0.75rem;
   background: var(--card);
   padding: 1.5rem;
+}
+
+/* Page-level section titles (Scope, Structural changes, Parameters ...) rank above the group headings inside them. */
+.workspace [data-slot="card-title"] {
+  font-size: 1.5rem;
 }
