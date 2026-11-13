@@ -12,7 +12,6 @@ import {
   assumptionsForVersion,
   forecastVersion,
   FORECAST_CASES,
-  ASSUMPTION_YEARS,
   INPUT_FLOW,
   type BridgeBar,
   buildCaseBridge,
@@ -737,7 +736,7 @@ function AssumptionVariance({
           <FilterSelect
             label="From"
             value={String(yearStart)}
-            options={ASSUMPTION_YEARS.filter((item) => item <= yearEnd).map((item) => ({ id: String(item), name: String(item) }))}
+            options={Array.from({ length: yearEnd - FY_MIN + 1 }, (_, index) => FY_MIN + index).map((item) => ({ id: String(item), name: String(item) }))}
             onChange={(next) => onYearChange(Number(next), yearEnd)}
           />
         </div>
@@ -745,7 +744,7 @@ function AssumptionVariance({
           <FilterSelect
             label="To"
             value={String(yearEnd)}
-            options={ASSUMPTION_YEARS.filter((item) => item >= yearStart).map((item) => ({ id: String(item), name: String(item) }))}
+            options={Array.from({ length: FY_MAX - yearStart + 1 }, (_, index) => yearStart + index).map((item) => ({ id: String(item), name: String(item) }))}
             onChange={(next) => onYearChange(yearStart, Number(next))}
           />
         </div>
@@ -868,8 +867,8 @@ function AssumptionVariance({
 type CompareView = "outcome" | "assumptions" | "evolution";
 
 const COMPARE_VIEWS: { id: CompareView; name: string }[] = [
-  { id: "outcome", name: "KPI Analysis" },
   { id: "assumptions", name: "Assumption Analysis" },
+  { id: "outcome", name: "KPI Analysis" },
   { id: "evolution", name: "Forecast Evolution Analysis" },
 ];
 
@@ -1066,7 +1065,7 @@ export function ScenarioComparison() {
   const [assumptionEnd, setAssumptionEnd] = useState(2028);
   const [evolutionStart, setEvolutionStart] = useState(2027);
   const [evolutionEnd, setEvolutionEnd] = useState(2031);
-  const [view, setView] = useState<CompareView>("outcome");
+  const [view, setView] = useState<CompareView>("assumptions");
   const version = forecastVersion("v3");
   const assumptionRows = assumptionsForVersion("v3");
 
