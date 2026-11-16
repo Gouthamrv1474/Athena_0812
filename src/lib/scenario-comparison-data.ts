@@ -426,13 +426,28 @@ function seriesValue(
   return yearlyValue(year, kpi, factor, which);
 }
 
+/** Scenarios in the same structure use the same drivers, so their bridge can be compared. */
+export const SCENARIO_STRUCTURES = {
+  commercial: { name: "Commercial case", detail: "Sandoz share, price, event impact, and uptake" },
+  base: { name: "Base revision", detail: "Sandoz share and price" },
+  launch: { name: "Launch timing", detail: "Launch date, competitor timing, and the uptake curve" },
+} as const;
+
+export type ScenarioStructureId = keyof typeof SCENARIO_STRUCTURES;
+
 export const FORECAST_CASES = [
-  { id: "low", name: "Low case", color: "var(--chart-5)" },
-  { id: "high", name: "High case", color: "var(--chart-3)" },
-  { id: "base-v31", name: "Base case v3.1", color: "var(--color-navy-400)" },
-  { id: "base-v32", name: "Base case v3.2", color: "var(--color-gold-700)" },
-  { id: "early-access", name: "High case: Early Access", color: "var(--chart-1)" },
+  { id: "low", name: "Low case", color: "var(--chart-5)", structure: "commercial" },
+  { id: "high", name: "High case", color: "var(--chart-3)", structure: "commercial" },
+  { id: "base-v31", name: "Base case v3.1", color: "var(--color-navy-400)", structure: "base" },
+  { id: "base-v32", name: "Base case v3.2", color: "var(--color-gold-700)", structure: "base" },
+  { id: "early-access", name: "High case: Early Access", color: "var(--chart-1)", structure: "launch" },
 ] as const;
+
+export function scenariosShareStructure(leftId: string, rightId: string) {
+  const left = FORECAST_CASES.find((item) => item.id === leftId);
+  const right = FORECAST_CASES.find((item) => item.id === rightId);
+  return Boolean(left && right && left.structure === right.structure);
+}
 
 function caseShape(year: number, id: string) {
   const span = (start: number) => (year >= start ? Math.min(1, (year - start) / (FY_MAX - start)) : 0);
