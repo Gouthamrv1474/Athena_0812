@@ -12,7 +12,8 @@ import {
   assumptionsForVersion,
   forecastVersion,
   FORECAST_CASES,
-  ASSUMPTION_YEARS,
+  SCENARIO_STRUCTURES,
+  scenariosShareStructure,
   INPUT_FLOW,
   type BridgeBar,
   buildCaseBridge,
@@ -737,7 +738,7 @@ function AssumptionVariance({
           <FilterSelect
             label="From"
             value={String(yearStart)}
-            options={ASSUMPTION_YEARS.filter((item) => item <= yearEnd).map((item) => ({ id: String(item), name: String(item) }))}
+            options={Array.from({ length: yearEnd - FY_MIN + 1 }, (_, index) => FY_MIN + index).map((item) => ({ id: String(item), name: String(item) }))}
             onChange={(next) => onYearChange(Number(next), yearEnd)}
           />
         </div>
@@ -745,7 +746,7 @@ function AssumptionVariance({
           <FilterSelect
             label="To"
             value={String(yearEnd)}
-            options={ASSUMPTION_YEARS.filter((item) => item >= yearStart).map((item) => ({ id: String(item), name: String(item) }))}
+            options={Array.from({ length: FY_MAX - yearStart + 1 }, (_, index) => yearStart + index).map((item) => ({ id: String(item), name: String(item) }))}
             onChange={(next) => onYearChange(yearStart, Number(next))}
           />
         </div>
@@ -868,8 +869,8 @@ function AssumptionVariance({
 type CompareView = "outcome" | "assumptions" | "evolution";
 
 const COMPARE_VIEWS: { id: CompareView; name: string }[] = [
-  { id: "outcome", name: "KPI Analysis" },
   { id: "assumptions", name: "Assumption Analysis" },
+  { id: "outcome", name: "KPI Analysis" },
   { id: "evolution", name: "Forecast Evolution Analysis" },
 ];
 
@@ -993,12 +994,14 @@ function CaseBridge({ bars, peak, ticks, axis }: { bars: BridgeBar[]; peak: numb
 function ForecastEvolution({
   state,
   scenarioIds,
+  comparable,
   startYear,
   endYear,
   onYearChange,
 }: {
   state: PanelState;
   scenarioIds: string[];
+  comparable: boolean;
   startYear: number;
   endYear: number;
   onYearChange: (start: number, end: number) => void;
@@ -1013,6 +1016,23 @@ function ForecastEvolution({
       <section className="flex min-w-0 flex-col rounded-xl border bg-card p-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <p className="text-sm text-muted-foreground">Select 2 scenarios to compare.</p>
+          <TimeRange start={startYear} end={endYear} onChange={onYearChange} />
+        </div>
+      </section>
+    );
+  }
+  if (!comparable) {
+    const leftStructure = SCENARIO_STRUCTURES[from.structure].name;
+    const rightStructure = SCENARIO_STRUCTURES[to.structure].name;
+    return (
+      <section className="flex min-w-0 flex-col rounded-xl border bg-card p-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="pb-3">
+            <h2 className="text-sm font-semibold text-navy-800">{from.name} vs {to.name}</h2>
+            <p className="mt-1 max-w-xl text-xs leading-[1.4] text-muted-foreground">
+              {from.name} uses a {leftStructure.toLowerCase()} structure. {to.name} uses a {rightStructure.toLowerCase()} structure. Pick two scenarios that share a structure to see the bridge.
+            </p>
+          </div>
           <TimeRange start={startYear} end={endYear} onChange={onYearChange} />
         </div>
       </section>
@@ -1066,7 +1086,12 @@ export function ScenarioComparison() {
   const [assumptionEnd, setAssumptionEnd] = useState(2028);
   const [evolutionStart, setEvolutionStart] = useState(2027);
   const [evolutionEnd, setEvolutionEnd] = useState(2031);
-  const [view, setView] = useState<CompareView>("outcome");
+  const [view, setView] = useState<CompareView>("assumptions");
+  const [dismissedPair, setDismissedPair] = useState<string | null>(null);
+  const evolutionPair = FORECAST_CASES.filter((item) => evolutionIds.includes(item.id)).slice(0, SCENARIO_LIMIT);
+  const evolutionComparable = evolutionPair.length < 2 || scenariosShareStructure(evolutionPair[0].id, evolutionPair[1].id);
+  const evolutionPairKey = evolutionPair.map((item) => item.id).join("|");
+  const showStructureNotice = view === "evolution" && !evolutionComparable && dismissedPair !== evolutionPairKey;
   const version = forecastVersion("v3");
   const assumptionRows = assumptionsForVersion("v3");
 
@@ -1163,6 +1188,7 @@ export function ScenarioComparison() {
             <ForecastEvolution
               state={lockedPanelState(chart)}
               scenarioIds={evolutionIds}
+              comparable={evolutionComparable}
               startYear={evolutionStart}
               endYear={evolutionEnd}
               onYearChange={(start, end) => {
@@ -1180,6 +1206,33 @@ export function ScenarioComparison() {
           />
         </div>
         )}
+
+        {showStructureNotice && evolutionPair[0] && evolutionPair[1] ? (
+          <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 p-4" onClick={() => setDismissedPair(evolutionPairKey)}>
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="structure-notice-title"
+              className="w-full max-w-md rounded-xl border bg-card p-5 shadow-xl"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <h2 id="structure-notice-title" className="text-base font-bold text-navy-800">These scenarios cannot be compared</h2>
+              <p className="mt-2 text-sm leading-[1.4] text-muted-foreground">
+                {evolutionPair[0].name} and {evolutionPair[1].name} are built from different drivers. The bridge only adds up when both scenarios share a structure.
+              </p>
+              <ul className="mt-3 space-y-2 text-sm leading-[1.4] text-navy-800">
+                {Object.entries(SCENARIO_STRUCTURES).map(([id, structure]) => (
+                  <li key={id}>
+                    <span className="font-semibold">{structure.name}.</span> {structure.detail}. {FORECAST_CASES.filter((item) => item.structure === id).map((item) => item.name).join(", ")}.
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-4 flex justify-end">
+                <Button className="bg-navy-500 hover:bg-navy-600" onClick={() => setDismissedPair(evolutionPairKey)}>Got it</Button>
+              </div>
+            </div>
+          </div>
+        ) : null}
 
         <footer className="mt-auto flex justify-end gap-2 border-t px-5 py-4">
           <Button variant="outline" size="lg" onClick={() => router.back()}>
