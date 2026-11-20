@@ -10,5 +10,5 @@ async function ReviewContent({ searchParams }: Props) {
 }
 
 export default function ReviewPage(props: Props) {
-  return <AppShell><Suspense fallback={<p className="text-sm text-muted-foreground">Loading forecast review…</p>}><ReviewContent {...props} /></Suspense></AppShell>;
+  return <AppShell><Suspense fallback={<p role="status" className="text-sm text-muted-foreground">Loading forecast review…</p>}><ReviewContent {...props} /></Suspense></AppShell>;
 }

@@ -4,17 +4,21 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 import { Badge, Button, Icon } from "../ui";
 import { WorkspacePage } from "../chrome";
-import { ExportButton, MATRIX_BAR, MATRIX_TITLE, MatrixGroup, MatrixTable, SelectChip, SKUS, SkuSplitShell } from "./sku-split-parts";
+import { ExportButton, MATRIX_BAR, MATRIX_TITLE, MatrixGroup, SelectChip, SKUS, SkuSplitShell, slug } from "./sku-split-parts";
+import { GranularMatrix, type GranularRow } from "./granular-matrix";
 
-const pct = (labels: string[]) => labels.map((label) => ({ label, value: "35 %" }));
+/** Segment shares start as an even-ish split that adds to 100, so the sheet opens reconciled. */
+const shares = (labels: string[], values: number[]) => labels.map((label, i) => ({ label, value: values[i] }));
+const toRows = (prefix: string, rows: { label: string; value: number }[]): GranularRow[] =>
+  rows.map((r) => ({ label: r.label, name: `${prefix}-${slug(r.label)}`, unit: "%", value: r.value, agg: "avg" }));
 
 const GROUPS = [
-  { title: "Product Type (2)", caption: "type", prefix: "type", rows: pct(["Retail", "Hospital"]) },
-  { title: "Payer (3)", caption: "payer", prefix: "payer", rows: pct(["Public", "Private or Medicare", "Medicaid"]) },
+  { title: "Product Type (2)", caption: "type", prefix: "type", label: "Product Type shares", rows: shares(["Retail", "Hospital"], [60, 40]) },
+  { title: "Payer (3)", caption: "payer", prefix: "payer", label: "Payer shares", rows: shares(["Public", "Private or Medicare", "Medicaid"], [50, 30, 20]) },
 ];
 
 const TABS = ["Product Type - Retail", "Product Type - Hospital", "Payer - Public", "Payer - Private or Medicare", "Payer - Medicaid", "Payer - Medicaid"];
-const SKU_ROWS = pct(SKUS.map((s) => `${s.n} - ${s.d}`));
+const SKU_ROWS = shares(SKUS.map((s) => `${s.n} - ${s.d}`), [25, 25, 25, 25]);
 
 function SegmentTabs({ openNewSku }: { openNewSku: () => void }) {
   const [active, setActive] = React.useState(0);
@@ -56,7 +60,7 @@ function SegmentTabs({ openNewSku }: { openNewSku: () => void }) {
             </div>
           </div>
           <div className="overflow-x-auto">
-            <MatrixTable caption={`seg${i}`} first="SKU'S" prefix={`seg${i}`} rows={SKU_ROWS} />
+            <GranularMatrix caption={`SKU shares for ${t}`} rows={toRows(`seg${i}`, SKU_ROWS)} monthCount={24} total={{ label: "SKU shares", target: 100 }} />
           </div>
         </section>
       ))}
@@ -74,7 +78,7 @@ export function MarketSegmentationScreen({ id }: { id: string }) {
           split === "no" ? (
             GROUPS.map((g) => (
               <MatrixGroup key={g.prefix} title={g.title} defaultOpen>
-                <MatrixTable caption={g.caption} first="Categories" prefix={g.prefix} rows={g.rows} />
+                <GranularMatrix caption={`${g.caption} shares by month`} rows={toRows(g.prefix, g.rows)} monthCount={24} total={{ label: g.label, target: 100 }} />
               </MatrixGroup>
             ))
           ) : (

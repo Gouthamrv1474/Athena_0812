@@ -78,64 +78,64 @@ export function requirements(c: GovCase, stepId: string, actionId: string): Req[
   switch (stepId) {
     case "I1":
       return [
-        r("CCO Platform and Product Source chosen", !!g("platform", "") && !!g("source", ""), "Choose the CCO Platform and the Product Source."),
-        r("Business rationale entered", !!String(g("rationale", "")).trim(), "Add the business rationale for the request."),
-        r("At least one geography in scope", g<string[]>("scope", []).length > 0, "Select at least one geography in scope."),
+        r("CCO Platform and Product Source chosen", !!g("platform", "") && !!g("source", ""), "The CCO Platform or Product Source is missing. Choose both."),
+        r("Business rationale entered", !!String(g("rationale", "")).trim(), "The business rationale is empty. Say why this forecast is needed."),
+        r("At least one geography in scope", g<string[]>("scope", []).length > 0, "No geography is in scope yet. Select at least one."),
       ];
     case "I2":
-      return [r("Forecast Owner chosen", !!g("owner", ""), "Choose a Forecast Owner."), r("Co-owner chosen", !!g("coowner", ""), "Choose a Co-owner.")];
+      return [r("Forecast Owner chosen", !!g("owner", ""), "No Forecast Owner is chosen. Choose one."), r("Co-owner chosen", !!g("coowner", ""), "No Co-owner is chosen. Choose a primary Co-owner.")];
     case "I3":
-      return [r("Method selected", !!g("method", ""), "Select the forecasting method."), r("Every data item has a status", GAP_ITEMS.every((x) => !!g(`gap_${x.id}`, "")), "Set a status for every data item.")];
+      return [r("Method selected", !!g("method", ""), "No forecasting method is selected. Select one."), r("Every data item has a status", GAP_ITEMS.every((x) => !!g(`gap_${x.id}`, "")), "Some data items have no status. Set a status for each one.")];
     case "I4":
-      return [r("Forecast generated", !!g("generated", false), "Generate the forecast first."), r("All technical QA ticked", QA_CHECKS.model.every((x) => !!g(`qa_${x.id}`, false)), "Tick every technical QA check.")];
+      return [r("Forecast generated", !!g("generated", false), "The forecast has not been generated. Generate it first."), r("All technical QA ticked", QA_CHECKS.model.every((x) => !!g(`qa_${x.id}`, false)), "Some technical QA checks are not ticked. Tick each one once it is done.")];
     case "I5":
     case "B6":
-      return [r("Exactly three scenarios selected", g<string[]>("scenarios", []).length === 3, "Pick exactly three scenarios.")];
+      return [r("Exactly three scenarios selected", g<string[]>("scenarios", []).length === 3, "The number of scenarios is not three. Pick exactly three.")];
     case "I6":
     case "B7":
-      if (actionId === "reject") return [r("Rationale for rejecting entered", noteOk, "Add a rationale for rejecting.")];
-      return c.ai === "degraded" ? [r("Degraded-mode acknowledgement ticked", !!g("ackDegraded", false), "Acknowledge that this version was prepared while AI services were degraded.")] : [];
+      if (actionId === "reject") return [r("Rationale for rejecting entered", noteOk, "A rejection needs a reason. Add a rationale.")];
+      return c.ai === "degraded" ? [r("Degraded-mode acknowledgement ticked", !!g("ackDegraded", false), "AI services were degraded while this version was prepared. Tick the acknowledgement to continue.")] : [];
     case "B1":
     case "A1":
-      return [r("Trigger chosen", !!g("trigger", ""), "Choose the trigger for the update."), r("What changed described", !!String(g("detail", "")).trim(), "Describe what changed.")];
+      return [r("Trigger chosen", !!g("trigger", ""), "No trigger is chosen. Choose what prompted the update."), r("What changed described", !!String(g("detail", "")).trim(), "What changed is not described. Describe it in a few words.")];
     case "B2":
     case "A2":
-      return [r("Justification recorded", !!String(g("justification", "")).trim(), "Record the justification for the decision.")];
+      return [r("Justification recorded", !!String(g("justification", "")).trim(), "The justification is empty. Record why you decided this.")];
     case "B3":
     case "A3":
-      return [r("Reason for no update entered", noteOk, "Enter the reason for no update.")];
+      return [r("Reason for no update entered", noteOk, "No reason is given. Enter why no update is needed.")];
     case "B4":
-      return [r("At least one assumption changed", Object.keys(c.draft).length > 0, "Make at least one assumption change."), r("Every change has a reason", Object.values(c.draft).every((d) => d.note.trim()), "Give a reason for every change.")];
+      return [r("At least one assumption changed", Object.keys(c.draft).length > 0, "No assumption has changed. Change at least one."), r("Every change has a reason", Object.values(c.draft).every((d) => d.note.trim()), "Some changes have no reason. Give a reason for each change.")];
     case "B5":
-      return [r("QA checks run and all passed", allPass(g<Record<string, CheckResult> | undefined>("results", undefined), QA_CHECKS.model.map((x) => x.id)), "Run the QA checks; all must pass.")];
+      return [r("QA checks run and all passed", allPass(g<Record<string, CheckResult> | undefined>("results", undefined), QA_CHECKS.model.map((x) => x.id)), "The QA checks have not all passed. Run them, and fix any that fail.")];
     case "A6": {
       const days = Number(g("days", c.deadline?.requestedDays ?? 0));
       return [
-        r("SMEs consulted recorded", g<string[]>("smes", []).length > 0, "Record which SMEs were consulted."),
-        r("SME input noted", !!String(g("smeNotes", "")).trim(), "Note what the SMEs said."),
-        r("Proposed due date set", days >= 1, "Propose a response date (in days)."),
+        r("SMEs consulted recorded", g<string[]>("smes", []).length > 0, "No SMEs are recorded. Record who you consulted."),
+        r("SME input noted", !!String(g("smeNotes", "")).trim(), "The SME input is empty. Note what they said."),
+        r("Proposed due date set", days >= 1, "No response date is proposed. Enter a number of days."),
       ];
     }
     case "A7": {
       const rows = changedRows(c);
       const rejected = Object.values(c.review).some((m) => Object.values(m).some((x) => x.status === "rejected"));
       return [
-        r("At least one assumption changed", rows.length > 0, "Change at least one assumption."),
-        r("Every change has evidence", rows.every((x) => x.prop.evidence.trim()), "Every change needs evidence."),
-        r("Rejected assumptions revised", !rejected, "Edit the rejected assumptions before resubmitting."),
+        r("At least one assumption changed", rows.length > 0, "No assumption has changed. Change at least one."),
+        r("Every change has evidence", rows.every((x) => x.prop.evidence.trim()), "Some changes have no evidence. Add a source or attach a document for each."),
+        r("Rejected assumptions revised", !rejected, "Region rejected some assumptions and they are unchanged. Revise them before resubmitting."),
       ];
     }
     case "A8": {
       const rows = changedRows(c);
       const decided = rows.filter((x) => c.review[x.country]?.[x.id]);
       const rejected = rows.filter((x) => c.review[x.country]?.[x.id]?.status === "rejected");
-      if (actionId === "accept") return [r("Every assumption reviewed", rows.length > 0 && decided.length === rows.length, "Mark every assumption accepted or rejected first."), r("None rejected", rejected.length === 0, "Some assumptions are rejected: send back for revision instead.")];
-      return [r("At least one assumption rejected", rejected.length > 0, "Mark at least one assumption as rejected, with a comment."), r("Rationale available", noteOk || rejected.some((x) => c.review[x.country]?.[x.id]?.comment), "Add a rationale or a comment on a rejected assumption.")];
+      if (actionId === "accept") return [r("Every assumption reviewed", rows.length > 0 && decided.length === rows.length, "Some assumptions are not reviewed yet. Mark each one accepted or rejected."), r("None rejected", rejected.length === 0, "Some assumptions are rejected, so the submission cannot be accepted. Send it back for revision instead.")];
+      return [r("At least one assumption rejected", rejected.length > 0, "No assumption is rejected. Reject at least one, with a comment, or accept the submission."), r("Rationale available", noteOk || rejected.some((x) => c.review[x.country]?.[x.id]?.comment), "A rejection needs a reason. Add a rationale or a comment on a rejected assumption.")];
     }
     case "A9":
-      return [r("QA checks run and all passed", allPass(g<Record<string, CheckResult> | undefined>("results", undefined), QA_CHECKS.consolidation.map((x) => x.id)), "Run the QA checks; all must pass.")];
+      return [r("QA checks run and all passed", allPass(g<Record<string, CheckResult> | undefined>("results", undefined), QA_CHECKS.consolidation.map((x) => x.id)), "The QA checks have not all passed. Run them, and fix any that fail.")];
     case "A13":
-      return [r("At least one recipient selected", g<string[]>("notify", []).length > 0, "Select who to notify.")];
+      return [r("At least one recipient selected", g<string[]>("notify", []).length > 0, "No recipient is selected. Select who to notify.")];
     default:
       return [];
   }

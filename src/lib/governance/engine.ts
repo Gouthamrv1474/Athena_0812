@@ -388,6 +388,44 @@ export function actionsFor(c: GovCase): StepAction[] {
   return stepOf(c)?.actions ?? [];
 }
 
+// ---------- gates: why an action is not available ----------
+// One place for the rules and the words. The engine uses these to refuse an action; the interface shows the same
+// sentence to the user. Each reason says what is in the way and who can act, so it needs no decoding.
+
+const REQUESTERS: ActorId[] = ["accountable", "stakeholders", "region"];
+
+function roleList(roles: RoleId[]) {
+  return roles.map((r) => ROLES[r].label).join(" and ");
+}
+
+/** Why `actor` cannot take `actionId` on the case's current step, or null when the gate is open. */
+export function whyCannotAct(state: GovState, c: GovCase, actor: ActorId, actionId?: string): string | null {
+  const step = stepOf(c);
+  if (!step) return "There is no task in progress on this forecast.";
+  if (!canAct(state, c, actor)) return `This task belongs to ${roleList(waitingOn(state, c))}. You are acting as ${ACTOR_LABELS[actor]}, so you can read it but not act on it.`;
+  if (actionId && !step.actions.some((a) => a.id === actionId)) return "That action is not available at this step.";
+  // Q8 (still open): by default only the Country Assumption Editor Lead submits to the Assumption Owner & Reviewer.
+  if (step.id === "A7" && actionId === "next" && state.settings.q8 === "lead" && actor === "country-colead") return "Only the Country Assumption Editor Lead can submit (open query Q8).";
+  return null;
+}
+
+/** Why a new update cycle (B1 or A1) cannot be started now, or null when it can. */
+export function whyCannotStartCycle(c: GovCase, actor: ActorId): string | null {
+  if (c.lifecycle === "initial") return "Update cycles start once V1 is published. This forecast is still being created.";
+  if (c.stepId !== null) return `An update cycle is already running (step ${c.stepId}). Finish it before starting another.`;
+  if (!REQUESTERS.includes(actor)) return `Only the Forecast Owner, authorised stakeholders or Region can request an update. You are acting as ${ACTOR_LABELS[actor]}.`;
+  return null;
+}
+
+/** Why L-3 cannot be marked as reached now, or null when it can. */
+export function whyCannotMarkL3(c: GovCase, actor: ActorId): string | null {
+  if (c.lifecycle === "afterL3") return "L-3 has already been reached for this forecast. This cannot be undone.";
+  if (c.lifecycle !== "beforeL3") return "L-3 can only be marked once V1 is published and the forecast is in its Before L-3 life cycle.";
+  if (c.stepId !== null) return `An update cycle is running (step ${c.stepId}). Mark L-3 between cycles.`;
+  if (!isOwner(c, actor)) return `Only the ${c.regionOwned ? "Region" : "Forecast Owner"} can mark L-3 as reached. You are acting as ${ACTOR_LABELS[actor]}.`;
+  return null;
+}
+
 // ---------- transitions ----------
 
 export type ActInput = { actor: ActorId; actionId: string; note?: string; days?: number; day?: number; autofill?: boolean };
@@ -398,11 +436,8 @@ export function act(state: GovState, forecastId: string, input: ActInput): GovSt
   if (!c) return state;
   if (input.day !== undefined) s.day = input.day;
   const step = stepOf(c);
-  if (!step || !canAct(s, c, input.actor)) return state;
-  const action = step.actions.find((a) => a.id === input.actionId);
-  if (!action) return state;
-  // Q8 (still open): by default only the Country Assumption Editor Lead submits to the Assumption Owner & Reviewer.
-  if (step.id === "A7" && action.id === "next" && s.settings.q8 === "lead" && input.actor === "country-colead") return state;
+  if (!step || whyCannotAct(s, c, input.actor, input.actionId)) return state;
+  const action = step.actions.find((a) => a.id === input.actionId)!;
   if (input.autofill) autofill(c, step.id, action.id);
   let note = input.note?.trim() || inp<string>(c, step.id, "note", "").trim() || undefined;
   if (!note && step.id === "A8" && action.id === "reject") note = composeRejectNote(c) || undefined;
@@ -504,8 +539,7 @@ export function challenge(state: GovState, forecastId: string, input: { actor: A
 export function startCycle(state: GovState, forecastId: string, input: { actor: ActorId; day?: number }): GovState {
   const s = cloneState(state);
   const c = s.cases[forecastId];
-  if (!c || c.stepId !== null || c.lifecycle === "initial") return state;
-  if (!(["accountable", "stakeholders", "region"] as ActorId[]).includes(input.actor)) return state;
+  if (!c || whyCannotStartCycle(c, input.actor)) return state;
   if (input.day !== undefined) s.day = input.day;
   const phase = c.lifecycle as "beforeL3" | "afterL3";
   c.cycle += 1;
@@ -526,7 +560,7 @@ export function startCycle(state: GovState, forecastId: string, input: { actor: 
 export function markL3(state: GovState, forecastId: string, input: { actor: ActorId; day?: number }): GovState {
   const s = cloneState(state);
   const c = s.cases[forecastId];
-  if (!c || c.stepId !== null || c.lifecycle !== "beforeL3" || !isOwner(c, input.actor)) return state;
+  if (!c || whyCannotMarkL3(c, input.actor)) return state;
   if (input.day !== undefined) s.day = input.day;
   c.lifecycle = "afterL3";
   c.holders.aor = [`${ACTOR_NAMES.region} (Region)`];

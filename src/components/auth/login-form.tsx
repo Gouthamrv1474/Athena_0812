@@ -20,13 +20,13 @@ export function LoginForm() {
   const router = useRouter();
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
-  const [error, setError] = React.useState(false);
+  const [error, setError] = React.useState<null | "credentials" | "service">(null);
   const [busy, setBusy] = React.useState(false);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    setError(false);
+    setError(null);
     try {
       const res = await fetch("/api/login", {
         method: "POST",
@@ -38,9 +38,10 @@ export function LoginForm() {
         router.refresh();
         return;
       }
-      setError(true);
+      // 401 means the details were wrong; anything else means the service could not be reached or failed.
+      setError(res.status === 401 ? "credentials" : "service");
     } catch {
-      setError(true);
+      setError("service");
     }
     setBusy(false);
   };
@@ -55,7 +56,8 @@ export function LoginForm() {
         Password
         <input className={inputClass} type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
       </label>
-      {error && <p role="alert" className="text-xs font-medium text-red-700">Incorrect email or password.</p>}
+      {error === "credentials" && <p role="alert" className="text-xs font-medium text-red-700">The email or password is not right. Check both and try again.</p>}
+      {error === "service" && <p role="alert" className="text-xs font-medium text-red-700">We could not sign you in because the service did not respond. Check your connection and try again.</p>}
       <Button type="submit" className="h-9 w-full" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</Button>
     </form>
   );

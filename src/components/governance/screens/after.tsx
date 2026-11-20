@@ -7,7 +7,8 @@ import { ASSUMPTIONS, COUNTRIES, COUNTRY_MAP, PEOPLE, SCENARIOS, fmtImpact, impa
 import { ACTOR_LABELS, formatDay, rolesOf, type GovCase } from "@/lib/governance/engine";
 import { changedRows, projectedNetSales } from "@/lib/governance/step-rules";
 import { cn } from "@/lib/utils";
-import { AiSummary, BaselineTable, BridgeChart, ChangesTable, ChecksPanel, CountryEditor, ReviewTable, VersionCompare } from "./shared";
+import { AiSummary, BaselineTable, BridgeChart, ChecksPanel, CountryEditor, ReviewTable, VersionCompare } from "./shared";
+import { AssumptionRollup } from "./rollup";
 import { ChipSelect, Facts, Field, Pill, ScreenFrame, SectionLabel, SelectInput, TextArea, TextInput, useTask } from "./kit";
 import { inputClass } from "@/components/forecast/section";
 import { TRIGGERS } from "@/lib/governance/assumptions";
@@ -121,6 +122,10 @@ export function CountryEditScreen({ c }: P) {
         <CheckCircle2 className="size-4 text-emerald-600" /> Local country copy, auto-saved. {d ? <>Date proposed by {d.requestedBy.split(" · ")[0]}{d.agreedBy ? `, agreed by ${d.agreedBy.split(" · ")[0]}` : ""}.</> : null}
       </div>
       <CountryEditor c={c} />
+      <div className="space-y-2">
+        <SectionLabel>Where every country&apos;s changes land globally</SectionLabel>
+        <AssumptionRollup c={c} />
+      </div>
       <VersionCompare c={c} />
       <BridgeChart c={c} title="What the changes do to 2031 net sales (USD m)" />
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><AlertCircle className="size-3.5" /> Submitting sends this to {c.holders.aor.join(", ")} (Assumption Owner &amp; Reviewer, Region). {q8lead ? "Only the Country Assumption Editor Lead can submit (open query Q8)." : "Q8 reading: any Co-lead can submit."}</p>
@@ -138,7 +143,14 @@ export function ReviewScreen({ c }: P) {
     <ScreenFrame c={c} stepId="A8" title="Review country assumptions" intro="As Assumption Owner & Reviewer, mark each assumption accepted or rejected with a reason. The decision is accept or reject: if anything is rejected, the whole submission goes back to the Country team." noteLabel="Rationale for sending back (defaults to your comments on rejected assumptions)">
       <AiSummary c={c} stepId="A8" />
       <Facts items={[{ label: "To review", value: rows.length }, { label: "Accepted", value: <Pill tone="ok">{accepted}</Pill> }, { label: "Rejected", value: rejected ? <Pill tone="bad">{rejected}</Pill> : 0 }, { label: "Pending", value: rows.length - accepted - rejected }]} />
-      <ReviewTable c={c} />
+      <div className="space-y-2">
+        <SectionLabel>Summary by assumption</SectionLabel>
+        <AssumptionRollup c={c} showStatus />
+      </div>
+      <div className="space-y-2">
+        <SectionLabel>Decide country by country</SectionLabel>
+        <ReviewTable c={c} />
+      </div>
       <BridgeChart c={c} title="If everything not rejected is accepted: effect on 2031 net sales (USD m)" />
     </ScreenFrame>
   );
@@ -158,7 +170,7 @@ export function ConsolidationScreen({ c }: P) {
         <CountryRollup c={c} />
       </div>
       <BridgeChart c={c} title="Consolidated bridge (USD m)" />
-      <ChangesTable c={c} showStatus />
+      <AssumptionRollup c={c} showStatus />
     </ScreenFrame>
   );
 }
@@ -212,7 +224,7 @@ export function HandshakeScreen({ c }: P) {
         <CountryRollup c={c} />
         <div className="space-y-2">
           <SectionLabel>What goes into V{c.version + 1}</SectionLabel>
-          <ChangesTable c={c} showStatus />
+          <AssumptionRollup c={c} showStatus />
         </div>
       </div>
       {degraded && !hs.global && (

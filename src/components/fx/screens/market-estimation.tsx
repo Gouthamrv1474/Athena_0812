@@ -5,8 +5,9 @@ import { cn } from "@/lib/utils";
 import { WorkspacePage } from "../chrome";
 import { Dialog } from "../dialog";
 import { Field, SelectInput } from "../form";
-import { Button, Callout, CellInput, Icon } from "../ui";
-import { ExportButton, MONTHS, Matrix, MatrixBar, MonthSelect, matrixCard } from "./market-parts";
+import { Button, Callout, Icon } from "../ui";
+import { ExportButton, MatrixBar, MonthSelect, matrixCard } from "./market-parts";
+import { GranularMatrix, type GranularRow } from "./granular-matrix";
 
 const METHODS = { epi: "Epidemiology", vol: "Volume" } as const;
 type Method = keyof typeof METHODS;
@@ -23,6 +24,11 @@ const EPI_ROWS = [
   { label: "DOT (# of days)", name: "dot-of-days", value: "365 days" },
   { label: "Compliance (%)", name: "compliance", value: "90 %" },
 ];
+
+/** Epidemiology rows as numbers with their units, for the progressive sheet. The unit is whatever follows the number. */
+const EPI_GRANULAR: GranularRow[] = EPI_ROWS.map((r) => ({ label: r.label, name: r.name, unit: r.value.replace(/^[\d.\s]+/, ""), value: parseFloat(r.value), agg: "avg" }));
+/** Months in each range the user can pick, counted from January 2026. */
+const MONTHS_IN_RANGE: Record<string, number> = { "Jan 2026 – May 2026": 5, "Jan 2026 – Dec 2026": 12, "Jan 2026 – Dec 2027": 24 };
 
 // ---- Volume view ----
 const YEARS = [2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033];
@@ -194,6 +200,7 @@ function VolumeTable() {
 
 export function MarketEstimationScreen({ id }: { id: string }) {
   const [method, setMethod] = React.useState<Method>("epi");
+  const [range, setRange] = React.useState<string>(MONTH_RANGES[0]);
   const [draft, setDraft] = React.useState<Method>("epi");
   const [config, setConfig] = React.useState(false);
   const [warning, setWarning] = React.useState(false);
@@ -225,30 +232,16 @@ export function MarketEstimationScreen({ id }: { id: string }) {
       {method === "epi" ? (
         <div className={matrixCard}>
           <MatrixBar title="Market Estimation" titleId="estimation-title" lead={lead}>
-            <MonthSelect options={MONTH_RANGES} />
+            <MonthSelect options={MONTH_RANGES} value={range} onChange={setRange} />
             <ExportButton />
           </MatrixBar>
-          <Matrix
-            caption="Epidemiology inputs by month"
-            rows={EPI_ROWS.map((r) => r.label)}
-            cell={(ri, ci) => {
-              const r = EPI_ROWS[ri];
-              return (
-                <CellInput
-                  type="text"
-                  name={`${r.name}-${ci + 1}`}
-                  defaultValue={r.name === "dot-of-days" && ci === 6 ? "no" : r.value}
-                  aria-label={`${r.label} ${MONTHS[ci]}`}
-                />
-              );
-            }}
-          />
+          <GranularMatrix caption="Epidemiology inputs by month" rows={EPI_GRANULAR} monthCount={MONTHS_IN_RANGE[range] ?? 5} />
           {about}
         </div>
       ) : (
         <div className={matrixCard}>
           <MatrixBar title="Market Estimation" titleId="vol-title" lead={lead}>
-            <MonthSelect options={MONTH_RANGES} />
+            <MonthSelect options={MONTH_RANGES} value={range} onChange={setRange} />
             <ExportButton />
             <Button variant="tonal" sm>
               <Icon name="filter" />

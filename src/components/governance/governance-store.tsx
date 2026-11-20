@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/notice";
 import * as React from "react";
 import { usePathname } from "next/navigation";
 import {
@@ -93,6 +94,7 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
   const [hydrated, setHydrated] = React.useState(false);
   const [handoff, setHandoff] = React.useState<Handoff | null>(null);
   const [epoch, setEpoch] = React.useState(0);
+  const [notice, setNotice] = React.useState<null | "unreadable" | "unsaved">(null);
   const stateRef = React.useRef(state);
   const pathname = usePathname();
 
@@ -103,14 +105,23 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
       const raw = window.localStorage.getItem(STORAGE_KEY);
       OLD_KEYS.forEach((k) => window.localStorage.removeItem(k));
       if (raw) {
-        const parsed: unknown = JSON.parse(raw);
+        let parsed: unknown = null;
+        try {
+          parsed = JSON.parse(raw);
+        } catch {
+          // handled below: not valid JSON
+        }
         if (looksValid(parsed)) setState(parsed);
-        else window.localStorage.removeItem(STORAGE_KEY);
+        else {
+          // The saved copy is damaged. Start from the sample data and say so, instead of resetting silently.
+          window.localStorage.removeItem(STORAGE_KEY);
+          setNotice("unreadable");
+        }
       }
       const a = window.localStorage.getItem(ACTOR_KEY) as ActorId | null;
       if (a && VALID_ACTORS.includes(a)) setActorState(a);
     } catch {
-      // storage unavailable or corrupt: keep the seed
+      // storage unavailable: keep the seed; the save effect below reports it if saving fails too
     }
     setHydrated(true);
   }, []);
@@ -125,7 +136,9 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
-      // ignore quota / privacy-mode errors
+      // Quota full or private browsing: the demo keeps working, but changes will not survive a reload.
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reporting a failed save to the user
+      setNotice("unsaved");
     }
   }, [state, hydrated]);
 
@@ -206,7 +219,24 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
     [state, actor, setActor, handoff, commit, epoch],
   );
 
-  return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider value={store}>
+      {children}
+      {notice && (
+        <div className="fixed bottom-4 left-4 z-50 w-[min(30rem,calc(100%-2rem))] shadow-lg">
+          {notice === "unreadable" ? (
+            <Notice tone="warning" title="Your saved demo data could not be read" onDismiss={() => setNotice(null)}>
+              We started again from the sample data, so earlier changes are not shown. You can carry on as normal.
+            </Notice>
+          ) : (
+            <Notice tone="warning" title="Your changes cannot be saved in this browser" onDismiss={() => setNotice(null)}>
+              The demo still works, but changes will be lost when you reload. Allow site data for this page, or leave private browsing, to keep them.
+            </Notice>
+          )}
+        </div>
+      )}
+    </Ctx.Provider>
+  );
 }
 
 export function useGovernance() {

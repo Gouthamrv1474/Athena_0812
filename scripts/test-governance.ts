@@ -2,6 +2,11 @@
 // No framework: a tiny harness, so the suite has no extra dependencies beyond esbuild (used to bundle it).
 
 import { seedState, walkthroughStart } from "@/lib/governance/seed";
+import { whyCannotAct, whyCannotMarkL3, whyCannotStartCycle, newCase, initialState } from "@/lib/governance/engine";
+import { gatingMatrix } from "@/lib/governance/gating-matrix";
+import { STEPS as FLOW_STEPS } from "@/lib/governance/flow";
+import { requirements as stepRequirements } from "@/lib/governance/step-rules";
+import { aggregate, buildPeriods, expandedFor, reconciles, sharesAddUp, spread, visibleColumns } from "@/lib/granularity";
 import * as Engine from "@/lib/governance/engine";
 import {
   ACTIVE_ACTORS,
@@ -528,6 +533,120 @@ test("every flow step has a purpose text and a definition; the SME answers are r
   }
   eq(OPEN_QUERIES.filter((q) => q.status === "Open").map((q) => q.id), ["Q8"]);
   for (const q of OPEN_QUERIES.filter((x) => x.status === "Answered")) ok(q.answer, `${q.id} keeps the SME answer`);
+});
+
+// ---------------------------------------------------------------- gating reasons (5.9)
+
+test("gating: every refusal has a plain reason", () => {
+  const st = initialState();
+  const c = newCase("g", { platform: "biosimilars", source: "in-house" }, 400);
+  c.lifecycle = "afterL3"; c.phase = "afterL3"; c.stepId = "A8";
+  eq(whyCannotAct(st, c, "region", "accept"), null);
+  ok(/belongs to .*Assumption Owner/.test(whyCannotAct(st, c, "fc-coe", "accept") ?? ""), "wrong persona gets a reason naming who holds the task");
+  ok(/not available at this step/.test(whyCannotAct(st, c, "region", "nonsense") ?? ""), "unknown action has a reason");
+  c.stepId = "A7";
+  ok(/open query Q8/.test(whyCannotAct(st, c, "country-colead", "next") ?? ""), "Q8 gate has a reason");
+  eq(whyCannotAct(st, c, "country", "next"), null);
+  c.stepId = null;
+  ok(/no task in progress/i.test(whyCannotAct(st, c, "region", "accept") ?? ""), "idle case has a reason");
+});
+
+test("gating: update cycle and L-3 gates give reasons and match the engine", () => {
+  const c = newCase("g2", { platform: "biosimilars", source: "in-house" }, 400);
+  c.lifecycle = "initial";
+  ok(/still being created/.test(whyCannotStartCycle(c, "accountable") ?? ""), "no cycle during Initial");
+  c.lifecycle = "beforeL3";
+  c.stepId = null;
+  eq(whyCannotStartCycle(c, "accountable"), null);
+  eq(whyCannotStartCycle(c, "stakeholders"), null);
+  ok(/Only the Forecast Owner, authorised stakeholders or Region/.test(whyCannotStartCycle(c, "audience") ?? ""), "audience cannot request");
+  c.stepId = "B4";
+  ok(/already running \(step B4\)/.test(whyCannotStartCycle(c, "accountable") ?? ""), "no second cycle");
+  ok(/running \(step B4\)/.test(whyCannotMarkL3(c, "accountable") ?? ""), "no L-3 mid-cycle");
+  c.stepId = null;
+  eq(whyCannotMarkL3(c, "accountable"), null);
+  ok(/Only the Forecast Owner can mark L-3/.test(whyCannotMarkL3(c, "region") ?? ""), "only the owner marks L-3");
+  c.lifecycle = "afterL3";
+  ok(/already been reached/.test(whyCannotMarkL3(c, "accountable") ?? ""), "L-3 cannot be marked twice");
+  // The engine refuses exactly when a reason exists.
+  const s = seedState();
+  const id = Object.keys(s.cases).find((k) => s.cases[k].stepId === null && s.cases[k].lifecycle === "beforeL3");
+  if (id) {
+    ok(Engine.markL3(s, id, { actor: "region" }) === s, "engine refuses L-3 for Region");
+    ok(Engine.markL3(s, id, { actor: "accountable" }) !== s, "engine allows L-3 for the owner");
+    ok(Engine.startCycle(s, id, { actor: "audience" }) === s, "engine refuses a request from the audience");
+  }
+});
+
+test("gating: the state and action matrix covers every step and agrees with canAct", () => {
+  const rows = gatingMatrix();
+  eq(rows.length, FLOW_STEPS.length);
+  for (const r of rows) {
+    const step = FLOW_STEPS.find((x) => x.id === r.stepId)!;
+    eq(r.actions.length, step.actions.length, `${r.stepId} actions`);
+  }
+  eq([...rows.find((r) => r.stepId === "A7")!.who].sort(), ["country", "country-colead"]);
+  eq(rows.find((r) => r.stepId === "A8")!.who, ["region"]);
+});
+
+// ---------------------------------------------------------------- messages (5.15)
+
+test("messages: every requirement hint says what is wrong and what to do, in plain words", () => {
+  const seen = new Set<string>();
+  for (const stp of FLOW_STEPS) {
+    const c = newCase("m", { platform: "biosimilars", source: "in-house" }, 400);
+    c.lifecycle = stp.phase; c.phase = stp.phase; c.stepId = stp.id;
+    for (const a of stp.actions) for (const r of stepRequirements(c, stp.id, a.id)) {
+      if (seen.has(r.hint)) continue;
+      seen.add(r.hint);
+      ok(/^[A-Z][^.]*\. [A-Z][^.]*\.$/.test(r.hint), `two sentences, problem then action: "${r.hint}"`);
+      ok(r.hint.length <= 140, `short enough to read at a glance: "${r.hint}"`);
+      ok(!/\b(AOR|engine|null|undefined|Q\d)\b/.test(r.hint), `no jargon or codes: "${r.hint}"`);
+    }
+  }
+  ok(seen.size >= 25, "the catalogue is not empty");
+});
+
+// ---------------------------------------------------------------- progressive granularity (5.11)
+
+test("granularity: a summary is always made from its detail", () => {
+  eq(aggregate([10, 20, 30], "sum"), 60);
+  eq(aggregate([90, 70], "avg"), 80);
+  eq(aggregate([100, 50], "avg", [3, 1]), 87.5);
+  eq(aggregate([], "sum"), 0);
+});
+
+test("granularity: spreading a summary keeps the shape of the detail and reconciles", () => {
+  const out = spread([10, 20, 30], 120, "sum");
+  eq(out, [20, 40, 60]);
+  ok(reconciles(120, out, "sum").ok, "spread detail adds to the new total");
+  ok(reconciles(90, spread([60, 80], 90, "avg"), "avg").ok, "spread rates average to the new value");
+  eq(spread([0, 0, 0], 90, "avg"), [90, 90, 90]);
+  eq(spread([0, 0], 100, "sum", [3, 1]), [75, 25]);
+  const byCountry = spread([0, 0, 0, 0, 0], 400, "sum", [0.3, 0.25, 0.18, 0.15, 0.12]);
+  eq(byCountry, [120, 100, 72, 60, 48]);
+  ok(reconciles(400, byCountry, "sum").ok, "countries add up to the global total");
+});
+
+test("granularity: expanding and collapsing time never changes a value", () => {
+  const p = buildPeriods(24);
+  eq(p.map((y) => y.key), ["2026", "2027"]);
+  eq(p[0].children.map((q) => q.key), ["2026-Q1", "2026-Q2", "2026-Q3", "2026-Q4"]);
+  eq(visibleColumns(p, new Set()).length, 2);
+  eq(visibleColumns(p, expandedFor(p, "quarter")).length, 2 + 8);
+  eq(visibleColumns(p, expandedFor(p, "month")).length, 2 + 8 + 24);
+  const short = buildPeriods(5);
+  eq(short[0].months, [0, 1, 2, 3, 4]);
+  eq(short[0].children.map((q) => q.months.length), [3, 2]);
+  const months = Array(24).fill(10);
+  months[14] = 22;
+  eq(aggregate(p[1].months.map((m) => months[m]), "avg"), 11);
+});
+
+test("granularity: shares must add to 100", () => {
+  ok(sharesAddUp([0.3, 0.25, 0.18, 0.15, 0.12]).ok, "country shares add to 100%");
+  ok(!sharesAddUp([0.3, 0.25, 0.18, 0.15, 0.09]).ok, "97% is caught");
+  ok(reconciles(100, [60, 40], "sum").ok && !reconciles(100, [60, 30], "sum").ok, "segment shares reconcile to 100");
 });
 
 console.log(`\ngovernance tests: ${pass} passed, ${fail} failed`);

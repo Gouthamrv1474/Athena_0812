@@ -20,13 +20,17 @@ export function MatrixBar({ title, titleId, lead, children }: { title: string; t
   );
 }
 
-/** "Months:" chip wrapping a native select. */
-export function MonthSelect({ options }: { options: readonly string[] }) {
+/** "Months:" chip wrapping a native select. Uncontrolled unless `value` and `onChange` are given. */
+export function MonthSelect({ options, value, onChange }: { options: readonly string[]; value?: string; onChange?: (next: string) => void }) {
   return (
     <label className="relative inline-flex h-8 cursor-pointer items-center gap-2 rounded-fx-md border border-line-200 bg-surface-hover px-3 text-xs leading-4 font-medium text-ink-600 hover:bg-line-200 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-600">
       <Icon name="calendar-blue" className="pointer-events-none" />
       <span>Months:</span>
-      <select aria-label="Month range" defaultValue={options[0]} className="cursor-pointer appearance-none bg-transparent pe-2 text-ink-800 focus-visible:outline-none">
+      <select
+        aria-label="Month range"
+        {...(value !== undefined ? { value, onChange: (e: React.ChangeEvent<HTMLSelectElement>) => onChange?.(e.target.value) } : { defaultValue: options[0] })}
+        className="cursor-pointer appearance-none bg-transparent pe-2 text-ink-800 focus-visible:outline-none"
+      >
         {options.map((o) => (
           <option key={o}>{o}</option>
         ))}
