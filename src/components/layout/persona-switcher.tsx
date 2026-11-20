@@ -8,7 +8,7 @@ import { PERSONAS, getPersona, type PersonaSlug } from "@/lib/persona-data";
 import { cn } from "@/lib/utils";
 import { useGovernance } from "@/components/governance/governance-store";
 import type { ActorId } from "@/lib/governance/flow";
-import { useReviewIdentity } from "@/lib/review-identity";
+import { REVIEWER_ROLE, useReviewIdentity } from "@/lib/review-identity";
 
 export function PersonaSwitcher() {
   const pathname = usePathname();
@@ -98,7 +98,7 @@ export function PersonaSwitcher() {
                 Demo Persona Switcher
               </span>
               <span className="rounded-full bg-gold-100 px-2 py-0.5 text-[10px] font-semibold text-gold-800">
-                6 active · 1 disabled · Reviewer
+                6 active · 1 disabled · {REVIEWER_ROLE}
               </span>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -168,7 +168,7 @@ export function PersonaSwitcher() {
               className={cn("flex w-full items-center gap-3 rounded-lg p-2.5 text-left", isReviewer ? "bg-navy-800 text-white" : "hover:bg-muted/80")}
             >
               <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-navy-50 text-navy-700"><ClipboardCheck className="size-4" /></span>
-              <span className="flex-1"><span className="block text-xs font-semibold">Reviewer</span><span className={cn("block text-[11px]", isReviewer ? "text-navy-200" : "text-muted-foreground")}>Country specialist · Review changed assumptions</span></span>
+              <span className="flex-1"><span className="block text-xs font-semibold">{REVIEWER_ROLE}</span><span className={cn("block text-[11px]", isReviewer ? "text-navy-200" : "text-muted-foreground")}>Country specialist · Review changed assumptions</span></span>
               {isReviewer && <Check className="size-3.5 text-gold-400" />}
             </button>
           </div>
