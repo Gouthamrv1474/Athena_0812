@@ -1125,8 +1125,8 @@ function ForecastEvolution({
     kpi: "net-sales",
     countryId: state.country,
     compareCountryId: state.compareCountry,
-    sliceId: state.slice,
-    channelId: state.channel,
+    sliceId: "all",
+    channelId: "all",
     grain: "year",
     mode: "ini",
     startYear,
@@ -1233,19 +1233,14 @@ export function ScenarioComparison() {
         <ViewTabs value={view} onChange={setView} />
 
         <div className="px-5 pt-4">
-          <div className={cn("grid gap-4 rounded-xl border border-navy-100 bg-navy-50 p-3", view === "assumptions" ? "sm:grid-cols-2" : view === "outcome" ? "sm:grid-cols-2 lg:grid-cols-5" : "sm:grid-cols-2 lg:grid-cols-4")}>
+          <div className={cn("grid gap-4 rounded-xl border border-navy-100 bg-navy-50 p-3", view === "outcome" ? "sm:grid-cols-2 lg:grid-cols-5" : "sm:grid-cols-2")}>
             <FilterSelect label="Country" value={chart.country} options={COUNTRY_OPTIONS} onChange={(country) => updateChart({ ...chart, country })} />
-            {view === "assumptions" ? null : view === "outcome" ? (
+            {view === "outcome" ? (
               <>
                 <FilterSelect label="Segmentation" value={chart.channel} options={SEGMENTS} onChange={(channel) => updateChart({ ...chart, channel })} />
                 <SkuMultiSelect value={chart.skuIds} onChange={(skuIds) => updateChart({ ...chart, skuIds })} />
               </>
-            ) : (
-              <>
-                <FilterSelect label="SKU" value={chart.slice} options={SKUS} onChange={(slice) => updateChart({ ...chart, slice })} />
-                <FilterSelect label="Channel" value={CHANNELS.some((item) => item.id === chart.channel) ? chart.channel : "retail"} options={CHANNELS} onChange={(channel) => updateChart({ ...chart, channel })} />
-              </>
-            )}
+            ) : null}
             {view === "outcome" ? (
               <FilterSelect
                 label="KPI"
