@@ -5,11 +5,17 @@ import { cn } from "@/lib/utils";
 import { Button, CellInput, Icon, PlainButton } from "../ui";
 import { Dialog } from "../dialog";
 import { CONTROL } from "../form";
+import { MonthRangeChip, useVisibleMonths } from "./month-range";
 
 /* Shared by Market Segmentation and Launch Details: SKU-split banner, matrix card chrome,
    matrix tables, collapsible groups and the three SKU dialogs. */
 
-export const MONTHS = ["Jan 2021", "Feb 2021", "Mar 2021", "Apr 2021", "May 2021", "Jun 2021", "Jul 2021"];
+
+/** SKU Split choice, set on Market Segmentation and followed (read-only) by Launch Details. */
+let splitValue: "yes" | "no" = "no";
+const splitListeners = new Set<() => void>();
+const setSplitValue = (v: "yes" | "no") => { splitValue = v; splitListeners.forEach((l) => l()); };
+export const useSplit = () => React.useSyncExternalStore((cb) => { splitListeners.add(cb); return () => { splitListeners.delete(cb); }; }, () => splitValue, () => "no" as const);
 
 export const SKUS = [
   { n: "SKU 1", d: "10mg Oral" },
@@ -24,17 +30,28 @@ export type MatrixRow = { label: string; kind?: "text" | "date"; value: string }
 
 const MTH = "p-2 text-start align-middle";
 
-/** One matrix table. Input names: `${prefix}-${slug(label)}-${col}`. */
-export function MatrixTable({ caption, first, prefix, rows }: { caption: string; first: string; prefix: string; rows: MatrixRow[] }) {
+/** Even shares that add up to 100 %: any remainder goes to the first row. */
+export const evenShares = (labels: string[]): MatrixRow[] => {
+  const base = Math.floor(100 / labels.length);
+  return labels.map((label, i) => ({ label, value: `${i === 0 ? 100 - base * (labels.length - 1) : base} %` }));
+};
+const num = (v: string | undefined) => parseFloat(v ?? "") || 0;
+
+/** One matrix table. Input names: `${prefix}-${slug(label)}-${col}`. With `total`, % cells are tracked and a Total row shows each month's sum (red unless 100 %). */
+export function MatrixTable({ caption, first, prefix, rows, total }: { caption: string; first: string; prefix: string; rows: MatrixRow[]; total?: boolean }) {
+  const months = useVisibleMonths();
+  const [edits, setEdits] = React.useState<Record<string, string>>({});
+  const cellKey = (label: string, idx: number) => `${label}|${idx}`;
+  const valueOf = (r: MatrixRow, idx: number) => edits[cellKey(r.label, idx)] ?? r.value;
   return (
-    <table className="w-full min-w-248 table-fixed border-collapse text-xs leading-4 text-ink-800">
+    <table className="w-max min-w-full border-collapse text-xs leading-4 text-ink-800">
       <caption className="sr-only">{caption}</caption>
       <thead>
         <tr>
           <th scope="col" className={cn(MTH, "w-36 border-y border-line-200 bg-surface-sunken py-4 ps-4 font-semibold")}>
             {first}
           </th>
-          {MONTHS.map((m) => (
+          {months.map(({ label: m }) => (
             <th key={m} scope="col" className={cn(MTH, "border-y border-line-200 bg-surface-sunken py-4 ps-4 font-semibold")}>
               {m}
             </th>
@@ -47,13 +64,13 @@ export function MatrixTable({ caption, first, prefix, rows }: { caption: string;
             <th scope="row" className={cn(MTH, "ps-4 font-medium")}>
               {r.label}
             </th>
-            {MONTHS.map((m, i) => (
+            {months.map(({ label: m, idx }) => (
               <td key={m} className={MTH}>
                 {r.kind === "date" ? (
                   <div className="relative">
                     <CellInput
                       type="date"
-                      name={`${prefix}-${slug(r.label)}-${i + 1}`}
+                      name={`${prefix}-${slug(r.label)}-${idx + 1}`}
                       defaultValue={r.value}
                       aria-label={`${r.label} ${m}`}
                       className="ps-8 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:m-0 [&::-webkit-calendar-picker-indicator]:size-auto [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0"
@@ -61,12 +78,25 @@ export function MatrixTable({ caption, first, prefix, rows }: { caption: string;
                     <Icon name="calendar-blue" className="pointer-events-none absolute inset-y-0 start-3 my-auto" />
                   </div>
                 ) : (
-                  <CellInput type="text" name={`${prefix}-${slug(r.label)}-${i + 1}`} defaultValue={r.value} aria-label={`${r.label} ${m}`} />
+                  total ? (
+                    <CellInput type="text" name={`${prefix}-${slug(r.label)}-${idx + 1}`} value={valueOf(r, idx)} onChange={(e) => setEdits((o) => ({ ...o, [cellKey(r.label, idx)]: e.target.value }))} aria-label={`${r.label} ${m}`} />
+                  ) : (
+                    <CellInput type="text" name={`${prefix}-${slug(r.label)}-${idx + 1}`} defaultValue={r.value} aria-label={`${r.label} ${m}`} />
+                  )
                 )}
               </td>
             ))}
           </tr>
         ))}
+        {total && (
+          <tr className="border-t border-line-200 bg-surface-sunken">
+            <th scope="row" className={cn(MTH, "ps-4 font-bold")}>Total</th>
+            {months.map(({ label: m, idx }) => {
+              const sum = Math.round(rows.reduce((t, r) => t + num(valueOf(r, idx)), 0) * 100) / 100;
+              return <td key={m} className={cn(MTH, "font-bold tabular-nums", sum === 100 ? "text-success-700" : "text-req")}>{sum} %</td>;
+            })}
+          </tr>
+        )}
       </tbody>
     </table>
   );
@@ -82,21 +112,6 @@ export function MatrixGroup({ title, defaultOpen, children }: { title: string; d
       </summary>
       <div className="overflow-x-auto border-s-4 border-info-500">{children}</div>
     </details>
-  );
-}
-
-export function SelectChip() {
-  return (
-    <label className="relative inline-flex h-8 cursor-pointer items-center gap-2 rounded-fx-md border border-line-200 bg-surface-hover px-3 text-xs font-medium text-ink-600 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-600 hover:bg-line-200">
-      <Icon name="calendar-blue" className="pointer-events-none" />
-      <span>Months:</span>
-      <select aria-label="Month range" className="cursor-pointer appearance-none bg-transparent pe-2 text-ink-800 focus-visible:outline-none">
-        <option>2026 – 2033</option>
-        <option>2026 – 2030</option>
-        <option>2026 – 2028</option>
-      </select>
-      <Icon name="chevron-grey" className="pointer-events-none" />
-    </label>
   );
 }
 
@@ -117,13 +132,17 @@ export function SkuSplitShell({
   titleId,
   title,
   renderBody,
+  readOnly,
 }: {
   titleId: string;
   title: string;
+  /** Follow the SKU Split chosen on Market Segmentation: no banner, no configuration. */
+  readOnly?: boolean;
   renderBody: (split: "yes" | "no", openNewSku: () => void) => React.ReactNode;
 }) {
-  const [split, setSplit] = React.useState<"yes" | "no">("no");
-  const [draft, setDraft] = React.useState<"yes" | "no">("no");
+  const split = useSplit();
+  const setSplit = setSplitValue;
+  const [draft, setDraft] = React.useState<"yes" | "no">(split);
   const [dlg, setDlg] = React.useState<null | "config" | "sku" | "new">(null);
   const [collapsed, setCollapsed] = React.useState(false);
   const close = () => setDlg(null);
@@ -136,7 +155,7 @@ export function SkuSplitShell({
 
   return (
     <>
-      {split === "no" && (
+      {!readOnly && split === "no" && (
         <aside aria-labelledby="split-title" className="flex flex-wrap items-center gap-3.5 rounded-fx-lg border border-brand-border bg-brand-50 px-[17px] pt-[25px] pb-[17px]">
           <span className="flex size-9 flex-none items-center justify-center">
             <Icon name="callout-archive" />
@@ -155,12 +174,14 @@ export function SkuSplitShell({
         <div className={MATRIX_BAR}>
           <div className="flex items-center gap-3">
             <h2 id={titleId} className={MATRIX_TITLE}>{title}</h2>
-            <Button variant="tonal" sm aria-haspopup="dialog" onClick={() => setDlg("config")}>
-              SKU Split <Icon name="chevron-grey" />
-            </Button>
+            {!readOnly && (
+              <Button variant="tonal" sm aria-haspopup="dialog" onClick={() => setDlg("config")}>
+                SKU Split <Icon name="chevron-grey" />
+              </Button>
+            )}
           </div>
           <div className="flex flex-wrap gap-2">
-            <SelectChip />
+            {!readOnly && <MonthRangeChip />}
             <ExportButton />
             <PlainButton aria-expanded={!collapsed} aria-label={`Collapse ${title}`} onClick={() => setCollapsed((c) => !c)}>
               <Icon name="chevron-grey" className={cn("transition-transform", collapsed && "rotate-180")} />
@@ -170,6 +191,8 @@ export function SkuSplitShell({
         <div hidden={collapsed}>{renderBody(split, () => setDlg("new"))}</div>
       </section>
 
+      {!readOnly && (
+        <>
       <Dialog
         open={dlg === "config"}
         onClose={close}
@@ -253,6 +276,8 @@ export function SkuSplitShell({
         <p className={HINT}>Selected SKU Portfolio (4):</p>
         <SkuChips />
       </Dialog>
+        </>
+      )}
     </>
   );
 }

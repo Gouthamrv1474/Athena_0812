@@ -75,7 +75,29 @@ export function SelectInput({
   );
 }
 
-const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** Dropdown of checkboxes (native <details>); submits one value per checked option under `name`. */
+export function MultiSelect({ id, name, options, defaultValue = [] }: { id: string; name: string; options: readonly string[]; defaultValue?: string[] }) {
+  const [sel, setSel] = React.useState<string[]>(defaultValue);
+  const toggle = (o: string) => setSel((s) => (s.includes(o) ? s.filter((x) => x !== o) : [...s, o]));
+  return (
+    <details className="group relative w-full">
+      <summary id={id} className={cn(CONTROL, "flex cursor-pointer list-none items-center truncate pe-8")}>
+        {sel.length ? sel.join(", ") : <span className="text-muted-foreground">Select</span>}
+      </summary>
+      <Icon name="chevron-down" className="pointer-events-none absolute end-2 top-0 h-9 my-auto" />
+      <div className="absolute z-10 mt-1 max-h-56 w-full overflow-auto rounded-lg border border-input bg-card p-1 shadow-md">
+        {options.map((o) => (
+          <label key={o} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-surface-sunken">
+            <input type="checkbox" name={name} value={o} checked={sel.includes(o)} onChange={() => toggle(o)} />
+            {o}
+          </label>
+        ))}
+      </div>
+    </details>
+  );
+}
+
+const MON =["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const fmt = (iso: string) => {
   const [y, m, d] = iso.split("-");
   return `${d} - ${MON[+m - 1]} - ${y}`;

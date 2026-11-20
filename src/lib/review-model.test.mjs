@@ -38,7 +38,7 @@ test("tables show the Forecast pages' rows and the complete period range", () =>
   assert.deepEqual([estimation.columns[0], estimation.columns.at(-1)], ["Jan 2026", "Dec 2027"]);
   assert.ok(tables.every((table) => table.rows.every((row) => row.base.length === table.columns.length)));
   assert.deepEqual(tables.find((table) => table.id === "market-events").rows.map((row) => row.label), ["Event Name", "Start Date", "TTP", "Impact"]);
-  assert.deepEqual(tables.filter((table) => table.step === "market-segmentation").map((table) => table.rows.map((row) => row.label)), [["Retail", "Hospital"], ["Public", "Private or Medicare", "Medicaid"]]);
+  assert.deepEqual(tables.filter((table) => table.step === "market-segmentation").map((table) => table.rows.map((row) => row.label)), [["Retail", "Hospital"], ["Public", "Private", "Medicare", "Medicaid"]]);
   assert.deepEqual(tables.find((table) => table.id === "launch").rows.map((row) => row.label), ["LoE Date", "Sandoz Launch Date", "OoE", "Competition Scenario"]);
   assert.deepEqual(tables.find((table) => table.id === "demand").rows.map((row) => row.label), ["GX/Bio Penetration", "Sandoz Share"]);
   assert.deepEqual(tables.find((table) => table.id.startsWith("revenue")).rows.map((row) => row.label), ["Sandoz TPC", "GM Target (%)"]);
@@ -108,7 +108,7 @@ test("recordEdit appends an event with the real previous value, person, time and
 
 test("structural changes: Setup values replay onto Version 1, which stays as loaded", () => {
   const v1 = versionState(version("sdz-ustekinumab:v1"));
-  assert.deepEqual([v1.values["project-id"], v1.values["molecule"], v1.values["therapy-area"], v1.values["horizon"], v1.skus.length], ["SANITY-2026-CA01", "Semaglutide", "Rare", "L+10", 3]);
+  assert.deepEqual([v1.values["project-id"], v1.values["molecule"], v1.values["therapy-area"], v1.values["horizon"], v1.skus.length], ["SANITY-2026-CA01", "Semaglutide", "Oncology", "L+10", 3]);
   const v3 = versionState(version(U3));
   assert.deepEqual([v3.values["horizon"], v3.values["product-lifecycle"], v3.config["revenue-method"]], ["L+7", "After L-3", "Originator Benchmark"]);
   assert.ok(v3.skus.some((sku) => sku.pack === "2 Pre-filled pens") && !v3.skus.some((sku) => sku.pack === "1 VIAL"));
