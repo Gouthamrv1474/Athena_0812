@@ -11,12 +11,12 @@ import { RangeChart } from "../screens/shared";
 import { Pill } from "../screens/kit";
 import { getForecast, YEARS } from "@/lib/forecast-data";
 import { ASSUMPTION_MAP, COUNTRIES, COUNTRY_MAP, SCENARIOS, fmtImpact } from "@/lib/governance/assumptions";
-import { ACTIVE_ACTORS, ACTOR_LABELS, ACTOR_NAMES, canAct, formatDay, type GovCase } from "@/lib/governance/engine";
+import { ACTIVE_ACTORS, ACTOR_LABELS, ACTOR_NAMES, canAct, formatDay, whyCannotMarkL3, whyCannotStartCycle, type GovCase } from "@/lib/governance/engine";
 import { PHASES, ROLES, STEP_MAP } from "@/lib/governance/flow";
 import { STEP_GUIDE } from "@/lib/governance/step-guide";
 import { initials } from "./actor-picker";
 import { cn } from "@/lib/utils";
-import { PLATFORMS, SOURCES, type PlatformId, type SourceId } from "@/lib/governance/archetypes";
+import { PLATFORMS, SOURCES, type PlatformId, type SourceId } from "@/lib/governance/project-profile";
 import { DemoClock } from "../journey-panels";
 
 function humanize(key: string) {
@@ -206,10 +206,22 @@ export function nextWho(state: Parameters<typeof canAct>[0], c: GovCase) {
 
 // ---------- Idle between cycles ----------
 
+/** A button that stays visible when it cannot be used and says why, next to the button, in words the screen reader reads too. */
+function GatedButton({ reason, onClick, variant, children }: { reason: string | null; onClick: () => void; variant?: "outline"; children: React.ReactNode }) {
+  const id = React.useId();
+  return (
+    <div className="space-y-1">
+      <Button variant={variant} disabled={!!reason} aria-describedby={reason ? id : undefined} onClick={onClick}>{children}</Button>
+      {reason && <p id={id} className="flex max-w-md items-start gap-1.5 text-xs text-amber-800"><Lock aria-hidden="true" className="mt-0.5 size-3 shrink-0" /> {reason}</p>}
+    </div>
+  );
+}
+
 export function IdleView({ c }: { c: GovCase }) {
   const { actor, startCycle, markL3 } = useGovernance();
-  const canStart = actor === "accountable" || actor === "stakeholders" || actor === "region";
   const v = c.versions[c.versions.length - 1];
+  const startReason = whyCannotStartCycle(c, actor);
+  const l3Reason = whyCannotMarkL3(c, actor);
   return (
     <Card className="mx-auto max-w-3xl">
       <CardContent className="space-y-4 py-8 text-sm">
@@ -223,9 +235,11 @@ export function IdleView({ c }: { c: GovCase }) {
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {actor === "accountable" && c.lifecycle === "beforeL3" && <Button variant="outline" onClick={() => markL3(c.forecastId)}>A0 · Mark L-3 reached (Assumption Owner &amp; Reviewer passes to Region)</Button>}
-          {canStart ? <Button onClick={() => startCycle(c.forecastId)}><Send /> Raise a forecast update request ({c.lifecycle === "afterL3" ? "A1" : "B1"})</Button> : <p className="text-xs text-muted-foreground">Updates are requested by the Forecast Owner, or by authorised stakeholders and Region. You are acting as {ACTOR_LABELS[actor]}.</p>}
+        <div className="flex flex-wrap items-start gap-4">
+          {c.lifecycle === "beforeL3" && (
+            <GatedButton variant="outline" reason={l3Reason} onClick={() => markL3(c.forecastId)}>A0 · Mark L-3 reached (Assumption Reviewer passes to Region)</GatedButton>
+          )}
+          <GatedButton reason={startReason} onClick={() => startCycle(c.forecastId)}><Send /> Raise a forecast update request ({c.lifecycle === "afterL3" ? "A1" : "B1"})</GatedButton>
         </div>
       </CardContent>
     </Card>
@@ -317,10 +331,10 @@ const STAGES = [
   { id: "request", label: "Request submitted", steps: ["A1", "B1"] },
   { id: "decision", label: "Owner decision", steps: ["A2", "B2"] },
   { id: "update", label: "Baseline and update", steps: ["A4", "B4", "B5"] },
-  { id: "countries", label: "Countries update assumptions", steps: ["A5", "A6", "A7"] },
-  { id: "review", label: "Region review and QA", steps: ["A8", "A9", "B6", "B7"] },
-  { id: "handshake", label: "Global and Region confirm", steps: ["A10"] },
-  { id: "published", label: "Published, notified and archived", steps: ["A13"] },
+  { id: "countries", label: "Countries update assumptions", steps: ["A4a", "A7", "A8"] },
+  { id: "review", label: "Region review and QA", steps: ["A9", "A10", "B6", "B7"] },
+  { id: "handshake", label: "Global and Region confirm", steps: ["A11"] },
+  { id: "published", label: "Pushed to SANITY and notified", steps: ["A13"] },
 ];
 
 export function StakeholderView({ c }: { c: GovCase }) {

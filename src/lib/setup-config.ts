@@ -17,7 +17,7 @@ export type SetupField = { id: string; page: SetupPageSlug; label: string; optio
 export const SETUP_FIELDS: SetupField[] = [
   { id: "cco-platform", page: "scope", label: "CCO Platform", options: ["Gx", "AI", "Bio", "GLP-1"], value: "Gx" },
   { id: "project-id", page: "scope", label: "Project ID", value: "SANITY-2026-CA01" },
-  { id: "product-source", page: "scope", label: "Product Source", options: ["In-house Product", "BD Product"], value: "In-house Product" },
+  { id: "product-source", page: "scope", label: "Product Source", options: ["In-house", "BD"], value: "In-house" },
   { id: "molecule", page: "scope", label: "Molecule / Product", value: "Semaglutide" },
   { id: "dosage-form", page: "scope", label: "Dosage Form", options: ["Pre-filled pen", "Pre-filled syringe", "Vial", "Tablet", "Capsule"], value: "Pre-filled pen" },
   { id: "strength", page: "scope", label: "Strength", options: ["0.25 mg", "0.5 mg", "1 mg"], value: "0.25 mg" },
@@ -26,7 +26,7 @@ export const SETUP_FIELDS: SetupField[] = [
   { id: "start-date", page: "scope", label: "Forecast Start Date", value: "2026-01-01" },
   { id: "horizon", page: "scope", label: "Forecast Horizon", options: ["L+3", "L+5", "L+7", "L+10"], value: "L+10" },
   { id: "level", page: "scope", label: "Forecast Level", options: ["Market", "Product", "SKU"], value: "Market" },
-  { id: "scenario", page: "scope", label: "Scenario", options: ["Base", "Low", "High"], value: "Base" },
+  { id: "scenario", page: "scope", label: "Scenario", options: ["Base", "Upside", "Downside"], value: "Base" },
   { id: "indication", page: "scope", label: "Indication", value: "Type 2 Diabetes" },
   { id: "therapy-area", page: "scope", label: "Therapy Area", options: THERAPY_AREAS, value: "Oncology" },
   { id: "atc-code", page: "scope", label: "ATC Code", options: ["ATC1", "ATC2", "ATC3", "NA"], value: "ATC1" },

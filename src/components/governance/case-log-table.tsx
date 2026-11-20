@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useGovernance } from "./governance-store";
-import { platformLabel, sourceLabel } from "@/lib/governance/archetypes";
+import { platformLabel, sourceLabel } from "@/lib/governance/project-profile";
 import { formatDay } from "@/lib/governance/engine";
 import { inputClass } from "@/components/forecast/section";
 

@@ -51,7 +51,7 @@ const COUNTRY_SUBMISSIONS = [
     proposedChange: "Hospital tender discount increased from 35% to 42%",
     netSalesImpact: "-$8.2M (-3.8%)",
     evidence: "AOK & DAK Tender Results Q3 2026 attached",
-    submittedBy: "Claire Dupont (Country Lead DE)",
+    submittedBy: "Claire Dupont (Country Team DE)",
     status: "Pending Regional Decision",
     withinThreshold: true, // within 5% volume/value rule
   },
@@ -65,7 +65,7 @@ const COUNTRY_SUBMISSIONS = [
     proposedChange: "Earlier biosimilar competitor entry by 3 months",
     netSalesImpact: "-$14.5M (-6.4%)",
     evidence: "HAS Transparency Committee fast-track listing",
-    submittedBy: "Jean-Paul M. (Country Lead FR)",
+    submittedBy: "Jean-Paul M. (Country Team FR)",
     status: "Requires Escalation Review",
     withinThreshold: false, // >5% value change triggers regional escalation
   },
@@ -93,7 +93,7 @@ const COUNTRY_SUBMISSIONS = [
     proposedChange: "Pre-filled syringe 60mg/1mL pack structure confirmed",
     netSalesImpact: "Neutral ($0M)",
     evidence: "AIFA registration dossier alignment",
-    submittedBy: "Matteo Rossi (Country Lead IT)",
+    submittedBy: "Matteo Rossi (Country Team IT)",
     status: "Approved",
     withinThreshold: true,
   },

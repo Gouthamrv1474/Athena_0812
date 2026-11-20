@@ -1,0 +1,251 @@
+"use client";
+
+import * as React from "react";
+import { cn } from "@/lib/utils";
+import { aggregate, buildPeriods, expandedFor, spread, visibleColumns, type Agg, type PeriodNode } from "@/lib/granularity";
+import { Dialog } from "../dialog";
+import { Button, CellInput } from "../ui";
+
+/** `agg` says how a summary is made from months: `avg` for rates and prices (the default), `sum` for volumes. */
+export type GranularRow = { label: string; name: string; unit: string; value: number; agg?: Agg };
+/** Rows that must add up (segment shares add to 100). The total is derived and checked in every column. */
+export type GranularTotal = { label: string; target: number };
+
+type Level = "year" | "quarter" | "month";
+const LEVELS: { id: Level; label: string }[] = [
+  { id: "year", label: "Annual" },
+  { id: "quarter", label: "Quarterly" },
+  { id: "month", label: "Monthly" },
+];
+
+const mth = "border-y border-line-200 bg-surface-sunken py-3 px-2 text-start font-semibold text-ink-800";
+const round = (n: number) => Math.round(n * 10) / 10;
+
+type Pending = { row: number; node: PeriodNode; target: number };
+
+/**
+ * The standard input sheet with progressive granularity over time. It opens at the summary (annual) and the user opens
+ * a year into quarters, and a quarter into months, only where detail is needed.
+ * Months are the source of truth: every summary cell is the average of its months, so opening, closing and
+ * reconciling never lose or invent a value. Editing a summary spreads the change over its months.
+ */
+export function GranularMatrix({ caption, rows, monthCount, total }: { caption: string; rows: readonly GranularRow[]; monthCount: number; total?: GranularTotal }) {
+  const periods = React.useMemo(() => buildPeriods(monthCount), [monthCount]);
+  const seed = React.useCallback((r: number, count: number) => Array.from({ length: count }, () => rows[r].value), [rows]);
+  const [values, setValues] = React.useState<number[][]>(() => rows.map((_, r) => seed(r, monthCount)));
+  const [edited, setEdited] = React.useState<boolean[][]>(() => rows.map(() => Array(monthCount).fill(false)));
+  const [expanded, setExpanded] = React.useState<ReadonlySet<string>>(new Set());
+  const [drafts, setDrafts] = React.useState<Record<string, string>>({});
+  const [errors, setErrors] = React.useState<Record<string, string>>({});
+  const [pending, setPending] = React.useState<Pending | null>(null);
+  const [announce, setAnnounce] = React.useState("");
+
+  // A longer or shorter month range keeps what was typed for the months that remain.
+  const [lastCount, setLastCount] = React.useState(monthCount);
+  if (lastCount !== monthCount) {
+    setLastCount(monthCount);
+    setValues((v) => v.map((row, r) => Array.from({ length: monthCount }, (_, i) => row[i] ?? rows[r].value)));
+    setEdited((e) => e.map((row) => Array.from({ length: monthCount }, (_, i) => row[i] ?? false)));
+    setExpanded(new Set());
+    setDrafts({});
+  }
+
+  const columns = visibleColumns(periods, expanded);
+  const level: Level = columns.some((c) => c.level === "month") ? "month" : columns.some((c) => c.level === "quarter") ? "quarter" : "year";
+  const cellKey = (r: number, n: PeriodNode) => `${r}|${n.key}`;
+  const valueOf = (r: number, n: PeriodNode) => round(aggregate(n.months.map((m) => values[r][m]), rows[r].agg ?? "avg"));
+  const totalOf = (n: PeriodNode) => round(rows.reduce((sum, _, r) => sum + valueOf(r, n), 0));
+  const offColumns = total ? columns.filter((n) => Math.abs(totalOf(n) - total.target) > 0.05) : [];
+
+  const toggle = (key: string) => setExpanded((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; });
+  const hiddenEdits = (() => {
+    const shown = new Set(columns.filter((c) => c.level === "month").flatMap((c) => c.months));
+    let n = 0;
+    edited.forEach((row) => row.forEach((e, m) => { if (e && !shown.has(m)) n += 1; }));
+    return n;
+  })();
+  const totalEdits = edited.reduce((s, row) => s + row.filter(Boolean).length, 0);
+
+  const apply = (r: number, n: PeriodNode, target: number, how: "spread" | "overwrite") => {
+    setValues((v) => v.map((row, ri) => {
+      if (ri !== r) return row;
+      const next = [...row];
+      const current = n.months.map((m) => row[m]);
+      const out = how === "overwrite" ? current.map(() => target) : spread(current, target, rows[r].agg ?? "avg");
+      n.months.forEach((m, i) => { next[m] = round(out[i]); });
+      return next;
+    }));
+    // Months set by a summary are derived from it; only a value typed into a month counts as an edit.
+    if (how === "overwrite") setEdited((e) => e.map((row, ri) => (ri === r ? row.map((x, m) => (n.months.includes(m) ? false : x)) : row)));
+    setAnnounce(`${rows[r].label} for ${n.label} is now ${target} ${rows[r].unit}, spread over ${n.months.length} month${n.months.length > 1 ? "s" : ""}.`);
+  };
+
+  const commit = (r: number, n: PeriodNode) => {
+    const key = cellKey(r, n);
+    const draft = drafts[key];
+    if (draft === undefined) return;
+    const target = Number(draft.trim().replace(",", "."));
+    const clear = () => setDrafts((d) => { const x = { ...d }; delete x[key]; return x; });
+    if (draft.trim() === "" || !Number.isFinite(target) || target < 0) {
+      setErrors((e) => ({ ...e, [key]: `${rows[r].label} for ${n.label} must be a number of 0 or more, for example ${rows[r].value}.` }));
+      return;
+    }
+    setErrors((e) => { const x = { ...e }; delete x[key]; return x; });
+    clear();
+    if (target === valueOf(r, n)) return;
+    if (n.level === "month") {
+      setValues((v) => v.map((row, ri) => (ri === r ? row.map((x, m) => (m === n.months[0] ? target : x)) : row)));
+      setEdited((e) => e.map((row, ri) => (ri === r ? row.map((x, m) => (m === n.months[0] ? true : x)) : row)));
+      setAnnounce(`${rows[r].label} for ${n.label} is now ${target} ${rows[r].unit}. The totals above it have updated.`);
+      return;
+    }
+    if (n.months.some((m) => edited[r][m])) setPending({ row: r, node: n, target });
+    else apply(r, n, target, "spread");
+  };
+
+  const reset = () => {
+    setValues(rows.map((_, r) => seed(r, monthCount)));
+    setEdited(rows.map(() => Array(monthCount).fill(false)));
+    setDrafts({});
+    setErrors({});
+    setAnnounce("All edits were reset to the loaded values.");
+  };
+
+  const errorList = Object.entries(errors);
+  return (
+    <div className="space-y-3 px-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div role="group" aria-label="Level of detail over time" className="inline-flex rounded-fx-sm bg-surface-hover p-1">
+          {LEVELS.map((l) => (
+            <button
+              key={l.id}
+              type="button"
+              aria-pressed={level === l.id}
+              onClick={() => setExpanded(expandedFor(periods, l.id))}
+              className={cn("rounded-fx-sm px-3 py-1 text-xs text-ink-500", level === l.id ? "bg-white font-semibold text-ink-900 shadow-fx-xs" : "hover:text-ink-900")}
+            >
+              {l.label}
+            </button>
+          ))}
+        </div>
+        <p className="text-xs leading-4 text-ink-500">Opens at the summary. Open a year or a quarter only where you need the detail.</p>
+      </div>
+
+      {errorList.length > 0 && (
+        <div role="alert" className="rounded-fx-md border border-danger-border bg-danger-bg px-3 py-2 text-xs leading-4 text-danger-text">
+          <p className="font-semibold">{errorList.length === 1 ? "One value was not saved." : `${errorList.length} values were not saved.`} Correct {errorList.length === 1 ? "it" : "them"} and leave the cell again.</p>
+          <ul className="mt-1 list-disc ps-4">{errorList.map(([k, m]) => <li key={k}>{m}</li>)}</ul>
+        </div>
+      )}
+
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[40rem] border-collapse text-xs leading-4 text-ink-800">
+          <caption className="sr-only">{caption}. Each summary column is made from the months under it.</caption>
+          <thead>
+            <tr>
+              <th scope="col" className={`${mth} w-40 ps-4`}>Categories</th>
+              {columns.map((n) => (
+                <th key={n.key} scope="col" className={cn(mth, n.level === "quarter" && "bg-surface-hover", n.level === "month" && "font-medium")}>
+                  {n.children.length > 0 ? (
+                    <button
+                      type="button"
+                      aria-expanded={expanded.has(n.key)}
+                      aria-label={`${n.label}, ${expanded.has(n.key) ? "open. Close to hide" : "closed. Open to show"} its ${n.level === "year" ? "quarters" : "months"}`}
+                      onClick={() => toggle(n.key)}
+                      className="inline-flex items-center gap-1 font-semibold hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600"
+                    >
+                      <span aria-hidden="true">{expanded.has(n.key) ? "▾" : "▸"}</span>
+                      {n.label}
+                    </button>
+                  ) : (
+                    n.label
+                  )}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, r) => (
+              <tr key={row.name} className="border-b border-line-200 last:border-b-0">
+                <th scope="row" className="p-2 ps-4 text-start font-medium text-ink-800">{row.label}<span className="block text-[11px] font-normal text-ink-400">{row.unit}</span></th>
+                {columns.map((n) => {
+                  const key = cellKey(r, n);
+                  const derived = n.level !== "month";
+                  const isEdited = n.months.some((m) => edited[r][m]);
+                  const err = errors[key];
+                  return (
+                    <td key={n.key} className="p-1.5 align-top">
+                      <CellInput
+                        inputMode="decimal"
+                        name={`${row.name}-${n.key}`}
+                        value={drafts[key] ?? String(valueOf(r, n))}
+                        aria-label={`${row.label} (${row.unit}), ${n.label}${derived ? `, ${(row.agg ?? "avg") === "sum" ? "total" : "average"} of ${n.months.length} month${n.months.length > 1 ? "s" : ""}` : ""}`}
+                        aria-invalid={err ? true : undefined}
+                        onChange={(e) => setDrafts((d) => ({ ...d, [key]: e.target.value }))}
+                        onBlur={() => commit(r, n)}
+                        onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); (e.target as HTMLInputElement).blur(); } if (e.key === "Escape") setDrafts((d) => { const x = { ...d }; delete x[key]; return x; }); }}
+                        className={cn(derived && "font-semibold", isEdited && "border-brand-600 ring-1 ring-brand-600", err && "border-danger-border ring-1 ring-danger-border")}
+                      />
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+            {total && (
+              <tr className="border-t-2 border-line-300 bg-surface-sunken">
+                <th scope="row" className="p-2 ps-4 text-start font-semibold text-ink-900">{total.label}<span className="block text-[11px] font-normal text-ink-400">must add to {total.target}</span></th>
+                {columns.map((n) => {
+                  const off = Math.abs(totalOf(n) - total.target) > 0.05;
+                  return (
+                    <td key={n.key} className="p-1.5 align-top">
+                      <span aria-label={`${total.label}, ${n.label}: ${totalOf(n)}. ${off ? `Not ${total.target}.` : "Correct."}`} className={cn("flex h-8 items-center gap-1 rounded-fx-sm px-2 font-semibold", off ? "bg-danger-bg text-danger-text" : "bg-success-bg text-success-700")}>
+                        <span aria-hidden="true">{off ? "⚠" : "✓"}</span>
+                        {totalOf(n)}
+                      </span>
+                    </td>
+                  );
+                })}
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      {total && offColumns.length > 0 && (
+        <div role="alert" className="rounded-fx-md border border-danger-border bg-danger-bg px-3 py-2 text-xs leading-4 text-danger-text">
+          <p className="font-semibold">{total.label} do not add to {total.target} in {offColumns.length === 1 ? offColumns[0].label : `${offColumns.length} columns, starting with ${offColumns[0].label}`}.</p>
+          <p>It adds to {totalOf(offColumns[0])}. Change one of the rows above so the total is {total.target}.</p>
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs leading-4 text-ink-600">
+        <p>
+          {hiddenEdits > 0
+            ? `${hiddenEdits} edited month value${hiddenEdits > 1 ? "s are" : " is"} hidden in closed columns. The totals include ${hiddenEdits > 1 ? "them" : "it"}.`
+            : totalEdits > 0 ? `${totalEdits} month value${totalEdits > 1 ? "s were" : " was"} edited. Outlined cells show where.` : "Summary and detail always agree: each summary is made from its months."}
+        </p>
+        {totalEdits > 0 && <Button variant="tonal" sm onClick={reset}>Reset edits</Button>}
+      </div>
+      <p className="sr-only" role="status" aria-live="polite">{announce}</p>
+
+      <Dialog
+        open={pending !== null}
+        onClose={() => setPending(null)}
+        title="Change the summary?"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setPending(null)}>Cancel</Button>
+            <Button variant="tonal" onClick={() => { if (pending) apply(pending.row, pending.node, pending.target, "overwrite"); setPending(null); }}>Set every month to this value</Button>
+            <Button onClick={() => { if (pending) apply(pending.row, pending.node, pending.target, "spread"); setPending(null); }}>Spread in proportion</Button>
+          </>
+        }
+      >
+        {pending && (
+          <p className="text-sm leading-5 text-ink-700">
+            Some months in {pending.node.label} were edited by hand. {rows[pending.row].label} now averages {valueOf(pending.row, pending.node)} {rows[pending.row].unit}; you entered {pending.target}.
+            Spread in proportion keeps the shape of your edits. Setting every month replaces them.
+          </p>
+        )}
+      </Dialog>
+    </div>
+  );
+}

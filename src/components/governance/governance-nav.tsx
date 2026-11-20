@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClipboardList, HelpCircle, LayoutList, Sparkles, Workflow } from "lucide-react";
+import { ClipboardList, HelpCircle, LayoutList, ShieldCheck, Sparkles, Workflow } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useGovernance } from "./governance-store";
 import { ACTIVE_ACTORS, ACTOR_LABELS, ACTOR_NAMES } from "@/lib/governance/engine";
@@ -13,6 +13,7 @@ const TABS: { href: string; label: string; icon: typeof Sparkles; exact?: boolea
   { href: "/governance/walkthrough", label: "Guided walkthrough", icon: Sparkles, highlight: true },
   { href: "/governance", label: "Forecast cases", icon: LayoutList, exact: true },
   { href: "/governance/flow", label: "Flow chart", icon: Workflow },
+  { href: "/governance/matrix", label: "Who can act", icon: ShieldCheck },
   { href: "/governance/case-log", label: "Case log", icon: ClipboardList },
   { href: "/governance/open-queries", label: "Open queries", icon: HelpCircle, badge: `${OPEN_QUERIES.filter((q) => q.status === "Open").length} open` },
 ];

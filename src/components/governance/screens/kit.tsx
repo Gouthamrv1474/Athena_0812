@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { inputClass } from "@/components/forecast/section";
 import { useGovernance } from "../governance-store";
-import { ACTIVE_ACTORS, ACTOR_LABELS, ACTOR_NAMES, canAct, stepOf, waitingOn, type GovCase } from "@/lib/governance/engine";
+import { ACTIVE_ACTORS, ACTOR_LABELS, ACTOR_NAMES, canAct, stepOf, waitingOn, whyCannotAct, type GovCase } from "@/lib/governance/engine";
 import { ROLES, STEP_MAP } from "@/lib/governance/flow";
 import { blockers, composeRejectNote, inp } from "@/lib/governance/step-rules";
 import { cn } from "@/lib/utils";
@@ -121,13 +121,14 @@ export function ActionBar({ c, stepId }: { c: GovCase; stepId: string }) {
   const step = STEP_MAP[stepId];
   const typed = t.val<string>("note", "").trim();
   // Sending a review back: if no rationale was typed, use the comments left on the rejected assumptions.
-  const composed = stepId === "A8" ? composeRejectNote(c) : "";
+  const composed = stepId === "A9" ? composeRejectNote(c) : "";
   const note = typed || composed;
   const blocked = (id: string) => {
     const a = step.actions.find((x) => x.id === id)!;
-    // Q8 (open): by default only the Country Assumption Editor Lead submits to the Assumption Owner & Reviewer.
-    if (stepId === "A7" && id === "next" && t.state.settings.q8 === "lead" && t.actor === "country-colead") return "Only the Country Assumption Editor Lead can submit (open query Q8).";
-    if (a.note?.required && !note) return a.note.label + " is required.";
+    // The same gates the engine enforces: whose turn it is, and open query Q8.
+    const gate = whyCannotAct(t.state, c, t.actor, id);
+    if (gate) return gate;
+    if (a.note?.required && !note) return `${a.note.label} is required. Write it in the box above.`;
     return blockers(c, stepId, id);
   };
   const messages = step.actions.map((a) => ({ a, msg: blocked(a.id) })).filter((x) => x.msg);
@@ -153,10 +154,13 @@ export function ActionBar({ c, stepId }: { c: GovCase; stepId: string }) {
           </Button>
         )}
       </div>
-      {t.canEdit && primaryMsg && (
-        <p className="flex items-center gap-1.5 text-xs text-amber-800"><AlertTriangle className="size-3.5" /> {primaryMsg}</p>
-      )}
-      {t.canEdit && !primaryMsg && <p className="flex items-center gap-1.5 text-xs text-emerald-700"><CheckCircle2 className="size-3.5" /> Ready to submit.</p>}
+      {/* One live region, so a screen reader hears each change from blocked to ready. */}
+      <div role="status" aria-live="polite">
+        {t.canEdit && primaryMsg && (
+          <p className="flex items-center gap-1.5 text-xs text-amber-800"><AlertTriangle aria-hidden="true" className="size-3.5" /> <span className="sr-only">Not ready: </span>{primaryMsg}</p>
+        )}
+        {t.canEdit && !primaryMsg && <p className="flex items-center gap-1.5 text-xs text-emerald-700"><CheckCircle2 aria-hidden="true" className="size-3.5" /> Ready to submit.</p>}
+      </div>
     </div>
   );
 }

@@ -64,7 +64,7 @@ async function OutputsContent({ params, searchParams }: OutputsPageProps) {
 
 export default function OutputsPage(props: OutputsPageProps) {
   return (
-    <Suspense fallback={<p className="text-sm text-muted-foreground">Loading forecast outputs…</p>}>
+    <Suspense fallback={<p role="status" className="text-sm text-muted-foreground">Loading forecast outputs…</p>}>
       <OutputsContent {...props} />
     </Suspense>
   );

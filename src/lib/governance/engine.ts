@@ -12,12 +12,12 @@ import {
   type RoleId,
   type StepAction,
 } from "./flow";
-import type { PlatformId, SourceId } from "./archetypes";
+import type { PlatformId, SourceId } from "./project-profile";
 import { ASSUMPTIONS, ASSUMPTION_MAP, COUNTRIES, COUNTRY_MAP, SCENARIOS, round1, type Proposal, type Review } from "./assumptions";
 import { autofill, blockers, composeRejectNote, evaluateChecks, inp } from "./step-rules";
 
 export type GovSettings = {
-  /** Q8 (still open): who may submit the Country team's assumptions to the Assumption Owner & Reviewer. */
+  /** Q8 (still open): who may submit the Country team's assumptions to the Assumption Reviewer. */
   q8: "lead" | "any";
 };
 
@@ -74,7 +74,7 @@ export type VersionRecord = {
   scenarios: VersionScenario[];
   /** Q5: set when Global and Region both confirmed an aligned version. */
   aligned: boolean;
-  /** Day the version was archived in SANITY, once the Archive step has run. */
+  /** Day the final version was stored in SANITY, once the push has completed. */
   archivedDay?: number;
 };
 
@@ -102,7 +102,7 @@ export type GovCase = {
   assumptions: Record<string, number>;
   /** CoE's pending global changes for this cycle. */
   draft: Record<string, { value: number; note: string }>;
-  /** Countries notified (automatically, at A5) for this cycle. */
+  /** Countries notified (automatically, at A4a) for this cycle. */
   countries: string[];
   /** Country submissions (the shared file) and Region's review of them. */
   proposals: Record<string, Record<string, Proposal>>;
@@ -166,11 +166,11 @@ export const ACTOR_NAMES: Record<ActorId, string> = {
 
 export const ACTOR_LABELS: Record<ActorId, string> = {
   accountable: "Forecast Owner",
-  "fc-coe": "Forecasting CoE",
-  region: "Regional Lead",
-  country: "Country Lead (Editor Lead)",
-  "country-colead": "Country Co-lead",
-  stakeholders: "Cross-Functional Stakeholder",
+  "fc-coe": "CoE / Co-owners",
+  region: "Assumption Reviewer (Region)",
+  country: "Country Team (Editor Lead)",
+  "country-colead": "Country Team (Co-lead)",
+  stakeholders: "Requestor",
   governance: "Governance Board",
   audience: "Audience (read-only)",
 };
@@ -279,7 +279,7 @@ function versionScenarios(c: GovCase, netSales: number): VersionScenario[] {
   });
 }
 
-/** Automatic "Notify Countries" (A5): countries in scope are notified, the Editor Lead role and local copies are created. */
+/** Automatic "Notify Countries" (A4a): countries in scope are notified, the Editor Lead role and local copies are created. */
 function notifyCountries(s: GovState, c: GovCase) {
   const scope = inp<string[]>(c, "I1", "scope", []);
   const inScope = COUNTRIES.filter((k) => scope.includes(k.name)).map((k) => k.code);
@@ -296,10 +296,10 @@ function notifyCountries(s: GovState, c: GovCase) {
     received: false,
     remindersSent: [],
   };
-  log(s, c, { actor: actorStamp("system"), action: `A5 · Countries notified automatically: ${c.countries.join(", ")}`, note: "The Country Assumption Editor Lead role is created for each country, with a local country copy (changes auto-save until submission).", kind: "role", stepId: "A5" });
+  log(s, c, { actor: actorStamp("system"), action: `A4a · Countries notified automatically: ${c.countries.join(", ")}`, note: "The Country Assumption Editor Lead role is created for each country, with a local country copy (changes auto-save until submission).", kind: "role", stepId: "A4a" });
 }
 
-/** Moves a case to a step, running automatic steps (publish in Athena, archive in SANITY, notify Countries). */
+/** Moves a case to a step, running automatic steps (push the final version to SANITY, store it there, notify Countries). */
 function goto(s: GovState, c: GovCase, to: string) {
   if (to === "end") {
     c.stepId = null;
@@ -317,7 +317,7 @@ function goto(s: GovState, c: GovCase, to: string) {
       c.versions.push({ n: c.version, day: s.day, cycle: c.cycle, netSales: c.netSales, delta, summary, scenarios: versionScenarios(c, c.netSales), aligned });
       log(s, c, {
         actor: actorStamp("system"),
-        action: `V${c.version} published in Athena${aligned ? " (aligned by Global and Region)" : ""}: now the Source of Truth (2031 net sales $${c.netSales.toFixed(1)}M)`,
+        action: `V${c.version} pushed to SANITY${aligned ? " (aligned by Global and Region)" : ""}: now the Source of Truth (2031 net sales $${c.netSales.toFixed(1)}M)`,
         note: summary.length ? summary.join("; ") : "Drafts and intermediate files stay in Athena.",
         kind: "version",
         stepId: step.id,
@@ -328,7 +328,7 @@ function goto(s: GovState, c: GovCase, to: string) {
         v.archivedDay = s.day;
         log(s, c, {
           actor: actorStamp("system"),
-          action: `V${v.n} archived in SANITY with ${v.scenarios.length} scenarios`,
+          action: `V${v.n} stored in SANITY with ${v.scenarios.length} scenarios`,
           note: `${v.scenarios.map((x) => `${x.label} $${x.netSales.toFixed(1)}M`).join("; ")}${v.aligned ? ". Aligned version stored for leadership review." : ""}`,
           kind: "version",
           stepId: step.id,
@@ -364,7 +364,7 @@ export function canAct(state: GovState, c: GovCase, actor: ActorId): boolean {
   const step = stepOf(c);
   if (!step) return false;
   const roles = rolesOf(c, actor);
-  if (step.id === "A10") return roles.includes("forecast-owner") || roles.includes("aor");
+  if (step.id === "A11") return roles.includes("forecast-owner") || roles.includes("aor");
   if (step.also?.includes(actor)) return true;
   return roles.includes(step.role);
 }
@@ -373,19 +373,57 @@ export function canAct(state: GovState, c: GovCase, actor: ActorId): boolean {
 export function waitingOn(state: GovState, c: GovCase): RoleId[] {
   const step = stepOf(c);
   if (!step) return [];
-  if (step.id === "A10") {
+  if (step.id === "A11") {
     const out: RoleId[] = [];
     if (!c.handshake.global) out.push("forecast-owner");
     if (!c.handshake.region) out.push("aor");
     return out;
   }
   const roles: RoleId[] = [step.role];
-  if (step.id === "A6" || step.id === "A7") roles.push("country-lead");
+  if (step.id === "A7" || step.id === "A8") roles.push("country-lead");
   return roles;
 }
 
 export function actionsFor(c: GovCase): StepAction[] {
   return stepOf(c)?.actions ?? [];
+}
+
+// ---------- gates: why an action is not available ----------
+// One place for the rules and the words. The engine uses these to refuse an action; the interface shows the same
+// sentence to the user. Each reason says what is in the way and who can act, so it needs no decoding.
+
+const REQUESTERS: ActorId[] = ["accountable", "stakeholders", "region"];
+
+function roleList(roles: RoleId[]) {
+  return roles.map((r) => ROLES[r].label).join(" and ");
+}
+
+/** Why `actor` cannot take `actionId` on the case's current step, or null when the gate is open. */
+export function whyCannotAct(state: GovState, c: GovCase, actor: ActorId, actionId?: string): string | null {
+  const step = stepOf(c);
+  if (!step) return "There is no task in progress on this forecast.";
+  if (!canAct(state, c, actor)) return `This task belongs to ${roleList(waitingOn(state, c))}. You are acting as ${ACTOR_LABELS[actor]}, so you can read it but not act on it.`;
+  if (actionId && !step.actions.some((a) => a.id === actionId)) return "That action is not available at this step.";
+  // Q8 (still open): by default only the Country Assumption Editor Lead submits to the Assumption Reviewer.
+  if (step.id === "A8" && actionId === "next" && state.settings.q8 === "lead" && actor === "country-colead") return "Only the Country Assumption Editor Lead can submit (open query Q8).";
+  return null;
+}
+
+/** Why a new update cycle (B1 or A1) cannot be started now, or null when it can. */
+export function whyCannotStartCycle(c: GovCase, actor: ActorId): string | null {
+  if (c.lifecycle === "initial") return "Update cycles start once V1 is published. This forecast is still being created.";
+  if (c.stepId !== null) return `An update cycle is already running (step ${c.stepId}). Finish it before starting another.`;
+  if (!REQUESTERS.includes(actor)) return `Only the Forecast Owner, authorised stakeholders or Region can request an update. You are acting as ${ACTOR_LABELS[actor]}.`;
+  return null;
+}
+
+/** Why L-3 cannot be marked as reached now, or null when it can. */
+export function whyCannotMarkL3(c: GovCase, actor: ActorId): string | null {
+  if (c.lifecycle === "afterL3") return "L-3 has already been reached for this forecast. This cannot be undone.";
+  if (c.lifecycle !== "beforeL3") return "L-3 can only be marked once V1 is published and the forecast is in its Before L-3 life cycle.";
+  if (c.stepId !== null) return `An update cycle is running (step ${c.stepId}). Mark L-3 between cycles.`;
+  if (!isOwner(c, actor)) return `Only the ${c.regionOwned ? "Region" : "Forecast Owner"} can mark L-3 as reached. You are acting as ${ACTOR_LABELS[actor]}.`;
+  return null;
 }
 
 // ---------- transitions ----------
@@ -398,14 +436,11 @@ export function act(state: GovState, forecastId: string, input: ActInput): GovSt
   if (!c) return state;
   if (input.day !== undefined) s.day = input.day;
   const step = stepOf(c);
-  if (!step || !canAct(s, c, input.actor)) return state;
-  const action = step.actions.find((a) => a.id === input.actionId);
-  if (!action) return state;
-  // Q8 (still open): by default only the Country Assumption Editor Lead submits to the Assumption Owner & Reviewer.
-  if (step.id === "A7" && action.id === "next" && s.settings.q8 === "lead" && input.actor === "country-colead") return state;
+  if (!step || whyCannotAct(s, c, input.actor, input.actionId)) return state;
+  const action = step.actions.find((a) => a.id === input.actionId)!;
   if (input.autofill) autofill(c, step.id, action.id);
   let note = input.note?.trim() || inp<string>(c, step.id, "note", "").trim() || undefined;
-  if (!note && step.id === "A8" && action.id === "reject") note = composeRejectNote(c) || undefined;
+  if (!note && step.id === "A9" && action.id === "reject") note = composeRejectNote(c) || undefined;
   // Keep the rationale with the step's inputs so the requirement checks see it however the action was submitted.
   if (note) c.inputs[step.id] = { ...(c.inputs[step.id] ?? {}), note };
   if (action.note?.required && !note) return state;
@@ -432,9 +467,9 @@ export function act(state: GovState, forecastId: string, input: ActInput): GovSt
     if (owner && !c.regionOwned) c.holders["forecast-owner"] = [owner];
     if (co) c.holders.coe = [co, ...(backup ? [backup] : [])];
   }
-  if (step.id === "A6" && c.deadline) {
+  if (step.id === "A7" && c.deadline) {
     // Q1: the requester (the Country team) proposes the due date.
-    const days = Math.max(1, Math.round(input.days ?? inp<number>(c, "A6", "days", c.deadline.requestedDays)));
+    const days = Math.max(1, Math.round(input.days ?? inp<number>(c, "A7", "days", c.deadline.requestedDays)));
     if (days !== c.deadline.requestedDays || c.deadline.requestedBy.startsWith("Default")) {
       c.deadline.requestedBy = actorStamp(input.actor);
       c.deadline.requestedDays = days;
@@ -443,7 +478,7 @@ export function act(state: GovState, forecastId: string, input: ActInput): GovSt
       log(s, c, { actor: actorStamp(input.actor), action: `Country team proposes a response date: ${formatDay(c.deadline.dueDay)} (${days} days)`, kind: "deadline" });
     }
   }
-  if (step.id === "A7" && c.deadline) {
+  if (step.id === "A8" && c.deadline) {
     c.deadline.received = true;
     log(s, c, { actor: actorStamp("system"), action: "Input received — deadline met", kind: "deadline" });
   }
@@ -452,28 +487,28 @@ export function act(state: GovState, forecastId: string, input: ActInput): GovSt
   return s;
 }
 
-/** A10 / A11: the Global ⇄ Region handshake. Both confirmations plus a rationale are recorded. */
+/** A11 / A12: the Global ⇄ Region handshake. Both confirmations plus a rationale are recorded. */
 export function confirmHandshake(state: GovState, forecastId: string, input: { actor: ActorId; side: "global" | "region"; note: string; day?: number; ack?: boolean }): GovState {
   const s = cloneState(state);
   const c = s.cases[forecastId];
-  if (!c || c.stepId !== "A10") return state;
+  if (!c || c.stepId !== "A11") return state;
   if (input.day !== undefined) s.day = input.day;
   const roles = rolesOf(c, input.actor);
   const role: RoleId = input.side === "global" ? "forecast-owner" : "aor";
   if (!roles.includes(role) || !input.note.trim() || c.handshake[input.side]) return state;
   // A version prepared while AI services were degraded needs Global to acknowledge it.
-  if (c.ai === "degraded" && input.side === "global" && !input.ack && !inp<boolean>(c, "A10", "ackDegraded", false)) return state;
+  if (c.ai === "degraded" && input.side === "global" && !input.ack && !inp<boolean>(c, "A11", "ackDegraded", false)) return state;
   c.handshake[input.side] = true;
   c.handshake.notes.push(`${input.side === "global" ? "Global" : "Region"}: ${input.note.trim()}`);
   log(s, c, {
     actor: actorStamp(input.actor),
-    action: input.side === "global" ? "A10 · Global confirms" : "A11 · Region confirms (Assumption Owner & Reviewer)",
+    action: input.side === "global" ? "A11 · Global confirms" : "A12 · Region confirms (Assumption Reviewer)",
     note: input.note.trim(),
     kind: "step",
   });
   if (c.handshake.global && c.handshake.region) {
     log(s, c, { actor: actorStamp("system"), action: "Handshake complete — aligned: both confirmations and rationale recorded", note: "A common baseline is maintained from both the Global and Regional perspectives. Alignment itself happens offline for now.", kind: "system" });
-    goto(s, c, "A12");
+    goto(s, c, "A12a");
   }
   return s;
 }
@@ -482,11 +517,11 @@ export function confirmHandshake(state: GovState, forecastId: string, input: { a
 export function recordNotAligned(state: GovState, forecastId: string, input: { actor: ActorId; note: string; day?: number }): GovState {
   const s = cloneState(state);
   const c = s.cases[forecastId];
-  if (!c || c.stepId !== "A10" || !input.note.trim()) return state;
+  if (!c || c.stepId !== "A11" || !input.note.trim()) return state;
   const roles = rolesOf(c, input.actor);
   if (!roles.includes("forecast-owner") && !roles.includes("aor")) return state;
   if (input.day !== undefined) s.day = input.day;
-  log(s, c, { actor: actorStamp(input.actor), action: "A10 · Alignment not yet reached: continue offline", note: `${input.note.trim()} (Alignment is required before the version is published.)`, kind: "challenge" });
+  log(s, c, { actor: actorStamp(input.actor), action: "A11 · Alignment not yet reached: continue offline", note: `${input.note.trim()} (Alignment is required before the version is published.)`, kind: "challenge" });
   return s;
 }
 
@@ -504,8 +539,7 @@ export function challenge(state: GovState, forecastId: string, input: { actor: A
 export function startCycle(state: GovState, forecastId: string, input: { actor: ActorId; day?: number }): GovState {
   const s = cloneState(state);
   const c = s.cases[forecastId];
-  if (!c || c.stepId !== null || c.lifecycle === "initial") return state;
-  if (!(["accountable", "stakeholders", "region"] as ActorId[]).includes(input.actor)) return state;
+  if (!c || whyCannotStartCycle(c, input.actor)) return state;
   if (input.day !== undefined) s.day = input.day;
   const phase = c.lifecycle as "beforeL3" | "afterL3";
   c.cycle += 1;
@@ -522,18 +556,18 @@ export function startCycle(state: GovState, forecastId: string, input: { actor: 
   return s;
 }
 
-/** A0: L-3 reached; the Assumption Owner & Reviewer role passes from Global holders to someone from Region. */
+/** A0: L-3 reached; the Assumption Reviewer role passes from Global holders to someone from Region. */
 export function markL3(state: GovState, forecastId: string, input: { actor: ActorId; day?: number }): GovState {
   const s = cloneState(state);
   const c = s.cases[forecastId];
-  if (!c || c.stepId !== null || c.lifecycle !== "beforeL3" || !isOwner(c, input.actor)) return state;
+  if (!c || whyCannotMarkL3(c, input.actor)) return state;
   if (input.day !== undefined) s.day = input.day;
   c.lifecycle = "afterL3";
   c.holders.aor = [`${ACTOR_NAMES.region} (Region)`];
   c.holders["region-input"] = [];
   log(s, c, {
     actor: actorStamp(input.actor),
-    action: "A0 · L-3 reached — Assumption Owner & Reviewer passes from Global to Region",
+    action: "A0 · L-3 reached — Assumption Reviewer passes from Global to Region",
     note: "Global keeps the right to challenge and edit.",
     kind: "role",
     stepId: "A0",
@@ -587,7 +621,7 @@ function mutable(state: GovState, forecastId: string, actor: ActorId, step: stri
 export function setInput(state: GovState, forecastId: string, input: { actor: ActorId; step: string; key: string; value: unknown }): GovState {
   const s = cloneState(state);
   const c = s.cases[forecastId];
-  const onStep = c && (c.stepId === input.step || (input.step === "A11" && c.stepId === "A10"));
+  const onStep = c && (c.stepId === input.step || (input.step === "A12" && c.stepId === "A11"));
   if (!c || !onStep || !canAct(s, c, input.actor)) return state;
   c.inputs[input.step] = { ...(c.inputs[input.step] ?? {}), [input.key]: input.value };
   return s;
@@ -606,7 +640,7 @@ export function setDraft(state: GovState, forecastId: string, input: { actor: Ac
 /** A Co-lead edits the shared file for their country. Editing a row clears any earlier review of it. */
 export function setProposal(state: GovState, forecastId: string, input: { actor: ActorId; country: string; assumptionId: string; value: number | null; evidence?: string }): GovState {
   const s = cloneState(state);
-  const c = mutable(s, forecastId, input.actor, "A7");
+  const c = mutable(s, forecastId, input.actor, "A8");
   if (!c || !c.countries.includes(input.country)) return state;
   const map = (c.proposals[input.country] = { ...(c.proposals[input.country] ?? {}) });
   if (input.value === null) delete map[input.assumptionId];
@@ -615,10 +649,10 @@ export function setProposal(state: GovState, forecastId: string, input: { actor:
   return s;
 }
 
-/** Region's per-assumption review (A8). The overall decision is still accept / reject. */
+/** Region's per-assumption review (A9). The overall decision is still accept / reject. */
 export function setReview(state: GovState, forecastId: string, input: { actor: ActorId; country: string; assumptionId: string; status: "accepted" | "rejected" | null; comment?: string }): GovState {
   const s = cloneState(state);
-  const c = mutable(s, forecastId, input.actor, "A8");
+  const c = mutable(s, forecastId, input.actor, "A9");
   if (!c) return state;
   c.review[input.country] = { ...(c.review[input.country] ?? {}) };
   if (input.status === null) delete c.review[input.country][input.assumptionId];
@@ -626,8 +660,8 @@ export function setReview(state: GovState, forecastId: string, input: { actor: A
   return s;
 }
 
-/** Runs the technical QA checks for B5 (model) or A9 (consolidation) and stores the results. */
-export function runChecks(state: GovState, forecastId: string, input: { actor: ActorId; step: "B5" | "A9" }): GovState {
+/** Runs the technical QA checks for B5 (model) or A10 (consolidation) and stores the results. */
+export function runChecks(state: GovState, forecastId: string, input: { actor: ActorId; step: "B5" | "A10" }): GovState {
   const s = cloneState(state);
   const c = mutable(s, forecastId, input.actor, input.step);
   if (!c) return state;
@@ -688,7 +722,7 @@ export function requestRegionInput(state: GovState, forecastId: string, input: {
     impact: "",
     status: "WIP",
   });
-  const step = c.lifecycle === "initial" ? "I9" : "B10";
+  const step = c.lifecycle === "initial" ? "I8" : "B4a";
   log(s, c, { actor: actorStamp(input.actor), action: `${step} · ${direct ? "Country" : "Region"} input requested (case by case)`, note: input.feedbackRequest.trim() || undefined, kind: "case-log", stepId: step });
   return s;
 }
@@ -705,7 +739,7 @@ export function closeCaseLog(state: GovState, caseId: string, input: { actor: Ac
   row.impact = input.impact.trim() || "None";
   row.status = "Closed";
   const c = s.cases[row.forecastId];
-  if (c) log(s, c, { actor: actorStamp(input.actor), action: `${row.direct ? "Country" : "Region"} input provided (${row.id})`, note: row.feedback, kind: "case-log", stepId: c.lifecycle === "initial" ? "I9" : "B10" });
+  if (c) log(s, c, { actor: actorStamp(input.actor), action: `${row.direct ? "Country" : "Region"} input provided (${row.id})`, note: row.feedback, kind: "case-log", stepId: c.lifecycle === "initial" ? "I8" : "B4a" });
   return s;
 }
 
@@ -760,10 +794,10 @@ export function tasksFor(state: GovState, actor: ActorId): GovTask[] {
   for (const c of Object.values(state.cases)) {
     const step = stepOf(c);
     if (step) {
-      if (step.id === "A10") {
+      if (step.id === "A11") {
         const roles = rolesOf(c, actor);
-        if (roles.includes("forecast-owner") && !c.handshake.global) tasks.push({ forecastId: c.forecastId, stepId: "A10", phase: c.phase, title: "A10 · Global confirms", hint: "Handshake: record Global's confirmation and rationale", tone: "action" });
-        if (roles.includes("aor") && !c.handshake.region) tasks.push({ forecastId: c.forecastId, stepId: "A11", phase: c.phase, title: "A11 · Region confirms", hint: "Handshake: record Region's confirmation and rationale", tone: "action" });
+        if (roles.includes("forecast-owner") && !c.handshake.global) tasks.push({ forecastId: c.forecastId, stepId: "A11", phase: c.phase, title: "A11 · Global confirms", hint: "Handshake: record Global's confirmation and rationale", tone: "action" });
+        if (roles.includes("aor") && !c.handshake.region) tasks.push({ forecastId: c.forecastId, stepId: "A12", phase: c.phase, title: "A12 · Region confirms", hint: "Handshake: record Region's confirmation and rationale", tone: "action" });
       } else if (canAct(state, c, actor)) {
         tasks.push({ forecastId: c.forecastId, stepId: step.id, phase: c.phase, title: `${step.id} · ${step.label}`, hint: step.detail, tone: "action" });
       }

@@ -28,6 +28,7 @@ const REVENUE: Row[] = [
 ];
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
+/** Standard input sheet for Demand & Revenue: opens at Annual and opens up to Quarterly and Monthly on demand (24 months from January 2026). */
 function Matrix({ prefix, rows }: { prefix: string; rows: Row[] }) {
   const months = useVisibleMonths();
   return (

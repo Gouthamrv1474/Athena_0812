@@ -2,25 +2,37 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { BookOpenCheck } from "lucide-react";
 
 const WORKING_DEFINITIONS = [
-  { term: "Accountable", definition: "The role with final ownership of the business outcome." },
-  { term: "Responsible", definition: "The role that performs or coordinates the activity." },
-  { term: "Contributor", definition: "Provides information, evidence or specialist input but does not own the final decision." },
-  { term: "Reviewer", definition: "Challenges, validates or assesses the output before approval." },
-  { term: "Approver", definition: "Has formal authority to accept, reject or return an item within its delegated scope." },
+  { term: "A/R", definition: "Accountable and Responsible: owns the outcome and performs the activity." },
+  { term: "A", definition: "Accountable: has final ownership of the outcome." },
+  { term: "R", definition: "Responsible: performs or coordinates the activity." },
+  { term: "C", definition: "Consulted: gives input before the activity is completed." },
+  { term: "I", definition: "Informed: is told the outcome." },
 ];
 
 const GLOSSARY = [
-  { abbr: "IH", full: "In-House" },
+  { abbr: "ATHENA", full: "Forecasting platform. Drafts and intermediate files stay here" },
+  { abbr: "SANITY", full: "Storage. Only final versions (Vn, Vn+1) are pushed here" },
+  { abbr: "SoT", full: "Source of Truth: the latest final version (Vn, Vn+1), read-only" },
+  { abbr: "CCO", full: "Commercial (Global). Holds the Forecast Owner role" },
+  { abbr: "CCO Platform", full: "Biosimilars, GLP-1, Generics and AI" },
+  { abbr: "Product Source", full: "In-house or BD" },
+  { abbr: "IH", full: "In-house" },
   { abbr: "BD", full: "Business Development" },
+  { abbr: "BD&L", full: "Business Development & Licensing" },
   { abbr: "Gx", full: "Generics" },
   { abbr: "AI", full: "Anti-infectives" },
   { abbr: "GLP-1", full: "Glucagon like peptide-1" },
   { abbr: "Bio", full: "Biosimilars" },
   { abbr: "CoE", full: "Center of Excellence" },
   { abbr: "FC", full: "Forecast" },
-  { abbr: "PM", full: "Project Management" },
-  { abbr: "LM", full: "Launch Management" },
+  { abbr: "PM", full: "Project Manager" },
   { abbr: "L-3", full: "3 years before first key-country launch" },
+  { abbr: "Vn / Vn+1", full: "Current final version / the new version after an update" },
+  { abbr: "LoE", full: "Loss of Exclusivity" },
+  { abbr: "OoE", full: "Order of Entry" },
+  { abbr: "TTP", full: "Time to Peak" },
+  { abbr: "TPC", full: "Total cost to manufacture, package and distribute" },
+  { abbr: "GTN", full: "Gross-to-net" },
   { abbr: "IBP", full: "Integrated Business Planning" },
 ];
 
@@ -40,11 +52,11 @@ export function RaciLegend() {
       </CardHeader>
       <CardContent className="grid gap-6 sm:grid-cols-2">
         <div>
-          <p className="text-[11px] font-semibold text-muted-foreground">Decision-right terms</p>
+          <p className="text-[11px] font-semibold text-muted-foreground">RACI terms</p>
           <dl className="mt-2 space-y-2">
             {WORKING_DEFINITIONS.map((d) => (
               <div key={d.term} className="flex gap-2.5 text-xs">
-                <dt className="w-24 shrink-0 font-semibold text-navy-900">{d.term}</dt>
+                <dt className="w-10 shrink-0 font-semibold text-navy-900">{d.term}</dt>
                 <dd className="text-muted-foreground leading-relaxed">{d.definition}</dd>
               </div>
             ))}

@@ -20,9 +20,9 @@ function destination(c: GovCase, to: string): string {
   let step = STEP_MAP[to];
   let prefix = "";
   while (step.kind === "system") {
-    prefix = step.effect === "publish" ? "Version published in Athena, then " : step.effect === "archive" ? "Archived in SANITY, then " : "Countries notified automatically, then ";
+    prefix = step.effect === "publish" ? "Version pushed to SANITY, then " : step.effect === "archive" ? "Stored in SANITY, then " : "Countries notified automatically, then ";
     const next = step.actions[0].to;
-    if (next === "end") return step.effect === "archive" ? "Archived in SANITY; the cycle ends" : "The cycle ends";
+    if (next === "end") return step.effect === "archive" ? "Stored in SANITY; the cycle ends" : "The cycle ends";
     step = STEP_MAP[next];
   }
   const who = c.holders[step.role].length ? c.holders[step.role][0] : ROLES[step.role].label;
@@ -39,7 +39,7 @@ export function TaskGuide({ c }: { c: GovCase }) {
   const query = step.openQuery ? OPEN_QUERIES.find((q) => q.id === step.openQuery) : undefined;
   const hs = c.handshake;
 
-  const groups = step.id === "A10"
+  const groups = step.id === "A11"
     ? [{ label: "To complete the handshake", items: [{ label: "Global confirms with a rationale", ok: hs.global }, { label: "Region confirms with a rationale", ok: hs.region }] }]
     : step.actions.map((a) => ({ label: step.actions.length > 1 ? a.label : "Before you submit", items: requirements(c, step.id, a.id).map((r) => ({ label: r.label, ok: r.ok })) })).filter((g) => g.items.length > 0);
 
