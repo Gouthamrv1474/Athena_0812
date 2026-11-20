@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, CheckCircle2, Download, Plus } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
+import { KpiPortfolio } from "@/components/dashboard/kpi-portfolio";
 import { PortfolioChart } from "@/components/dashboard/portfolio-chart";
 import { StageMeter } from "@/components/dashboard/stage-meter";
 import { StatusBadge } from "@/components/forecast/status-badge";
@@ -10,13 +11,6 @@ import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ACTIVITY, CYCLE, FORECASTS } from "@/lib/forecast-data";
 import { cn } from "@/lib/utils";
-
-const KPIS = [
-  { label: "2031 net sales (base)", value: `$${(FORECASTS.reduce((total, item) => total + item.netSales2031, 0) / 1000).toFixed(3)}bn`, delta: `Total across ${FORECASTS.length} portfolio forecasts`, good: null },
-  { label: "Portfolio forecasts", value: String(FORECASTS.length), delta: `${FORECASTS.filter((item) => item.status === "Draft").length} in draft, ${FORECASTS.filter((item) => item.status === "In review").length} in review`, good: null },
-  { label: "Avg. peak share", value: `${(FORECASTS.reduce((total, item) => total + item.peakShare, 0) / FORECASTS.length).toFixed(1)}%`, delta: `Across ${FORECASTS.length} products`, good: null },
-  { label: "Portfolio forecasts in review", value: String(FORECASTS.filter((item) => item.status === "In review").length), delta: "Portfolio cycle status; local iterations are tracked in Review", good: null },
-];
 
 export default function Dashboard() {
   return (
@@ -40,19 +34,7 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <section aria-label="Key metrics" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {KPIS.map((k) => (
-            <Card key={k.label} className="gap-1 py-5">
-              <CardContent className="px-5">
-                <p className="text-xs font-medium tracking-wide text-muted-foreground">{k.label}</p>
-                <p className="tabular mt-2 text-3xl font-semibold tracking-tight text-navy-800">{k.value}</p>
-                <p className={cn("mt-1 text-xs", k.good ? "text-navy-400" : k.good === false ? "text-gold-700" : "text-muted-foreground")}>
-                  {k.delta}
-                </p>
-              </CardContent>
-            </Card>
-          ))}
-        </section>
+        <KpiPortfolio />
 
         <section className="grid gap-4 lg:grid-cols-3">
           <Card className="lg:col-span-2">

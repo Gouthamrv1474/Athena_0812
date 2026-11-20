@@ -4,17 +4,23 @@ import * as React from "react";
 import { Badge, Button, Callout, CellInput, CellTextarea, DataCard, Icon, PlainButton, td, th } from "../ui";
 import { SetupPage } from "../chrome";
 
-type Sku = { pack: string; volume: string; description: string };
+type Sku = { pack: string; description: string };
 
 const LOREM = "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.";
 const INITIAL: Sku[] = [
-  { pack: "1 Pre-filled pen", volume: "0.25 mg", description: LOREM },
-  { pack: "1 Pre-filled Syring", volume: "0.25 mg", description: LOREM },
-  { pack: "1 VIAL", volume: "300 mg", description: "" },
+  { pack: "1 Pre-filled pen (0.25 mg)", description: LOREM },
+  { pack: "1 Pre-filled Syring (0.25 mg)", description: LOREM },
+  { pack: "1 VIAL (0.25 mg)", description: "" },
 ];
-const EMPTY: Sku = { pack: "", volume: "", description: "" };
+const EMPTY: Sku = { pack: "", description: "" };
 
-const COLS = ["w-[17%]", "w-[16%]", "w-[42%]", "w-[13%]", "w-[12%]"];
+const COLS = ["w-[26%]", "w-[46%]", "w-[14%]", "w-[14%]"];
+
+/** "1 VIAL (0.25 mg)": the trailing strength is shown bold on its own line when there is one. */
+function PackLabel({ pack }: { pack: string }) {
+  const m = /^(.*?)\s*(\([^)]*\))$/.exec(pack);
+  return m ? <>{m[1]} <b className="font-bold text-ink-900">{m[2]}</b></> : <>{pack}</>;
+}
 
 /** Editable row: used both to edit an existing SKU ("Update") and to add one ("Done"). */
 function EditRow({ value, onChange, action, onSubmit, placeholders }: { value: Sku; onChange: (v: Sku) => void; action: string; onSubmit: () => void; placeholders?: boolean }) {
@@ -22,9 +28,6 @@ function EditRow({ value, onChange, action, onSubmit, placeholders }: { value: S
     <tr>
       <td className="p-3 align-top">
         <CellInput aria-label="Pack details" value={value.pack} placeholder={placeholders ? "Enter Details" : undefined} onChange={(e) => onChange({ ...value, pack: e.target.value })} />
-      </td>
-      <td className="p-3 align-top">
-        <CellInput aria-label="Volume definition" value={value.volume} placeholder={placeholders ? "Enter Volume" : undefined} onChange={(e) => onChange({ ...value, volume: e.target.value })} />
       </td>
       <td colSpan={2} className="p-3 align-top">
         <CellTextarea aria-label="Description (optional)" value={value.description} placeholder={placeholders ? "Enter Description" : undefined} onChange={(e) => onChange({ ...value, description: e.target.value })} />
@@ -69,7 +72,6 @@ export function SkuPackScreen({ id }: { id: string }) {
           <thead>
             <tr>
               <th scope="col" className={th}>Pack Details</th>
-              <th scope="col" className={th}>Volume Definition</th>
               <th scope="col" className={th}>
                 Description <small className="block font-normal tracking-normal normal-case">(Optional)</small>
               </th>
@@ -92,8 +94,7 @@ export function SkuPackScreen({ id }: { id: string }) {
                 />
               ) : (
                 <tr key={i}>
-                  <td className={td}>{s.pack}</td>
-                  <td className={`${td} font-bold text-ink-900`}>{s.volume}</td>
+                  <td className={td}><PackLabel pack={s.pack} /></td>
                   <td className={td}><span className="text-ink-500">{s.description || "-"}</span></td>
                   <td className={td}><Badge dot>Active</Badge></td>
                   <td className={td}>

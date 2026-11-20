@@ -3,25 +3,16 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { Badge, Button, Icon } from "../ui";
+import { MonthRangeChip } from "./month-range";
 import { WorkspacePage } from "../chrome";
-import { ExportButton, MATRIX_BAR, MATRIX_TITLE, MatrixGroup, SelectChip, SKUS, SkuSplitShell, slug } from "./sku-split-parts";
-import { GranularMatrix, type GranularRow } from "./granular-matrix";
+import { segKey, useSegments } from "../segment-store";
+import { evenShares, ExportButton, MATRIX_BAR, MATRIX_TITLE, MatrixGroup, MatrixTable, SKUS, SkuSplitShell } from "./sku-split-parts";
 
-/** Segment shares start as an even-ish split that adds to 100, so the sheet opens reconciled. */
-const shares = (labels: string[], values: number[]) => labels.map((label, i) => ({ label, value: values[i] }));
-const toRows = (prefix: string, rows: { label: string; value: number }[]): GranularRow[] =>
-  rows.map((r) => ({ label: r.label, name: `${prefix}-${slug(r.label)}`, unit: "%", value: r.value, agg: "avg" }));
+const SKU_ROWS = evenShares(SKUS.map((s) => `${s.n} - ${s.d}`));
 
-const GROUPS = [
-  { title: "Product Type (2)", caption: "type", prefix: "type", label: "Product Type shares", rows: shares(["Retail", "Hospital"], [60, 40]) },
-  { title: "Payer (3)", caption: "payer", prefix: "payer", label: "Payer shares", rows: shares(["Public", "Private or Medicare", "Medicaid"], [50, 30, 20]) },
-];
-
-const TABS = ["Product Type - Retail", "Product Type - Hospital", "Payer - Public", "Payer - Private or Medicare", "Payer - Medicaid", "Payer - Medicaid"];
-const SKU_ROWS = shares(SKUS.map((s) => `${s.n} - ${s.d}`), [25, 25, 25, 25]);
-
-function SegmentTabs({ openNewSku }: { openNewSku: () => void }) {
-  const [active, setActive] = React.useState(0);
+function SegmentTabs({ openNewSku, tabs: TABS }: { openNewSku: () => void; tabs: string[] }) {
+  const [picked, setActive] = React.useState(0);
+  const active = Math.min(picked, TABS.length - 1); // segments can be removed on the setup page
   return (
     <div className="flex flex-col gap-6 pb-6">
       <div role="tablist" aria-label="Market segments" className="flex flex-wrap items-center gap-2 px-4">
@@ -51,7 +42,7 @@ function SegmentTabs({ openNewSku }: { openNewSku: () => void }) {
               {t} <Badge tone="count">3 SKUs Configured</Badge>
             </h3>
             <div className="flex flex-wrap gap-2">
-              <SelectChip />
+              <MonthRangeChip />
               <ExportButton />
               <Button sm onClick={openNewSku}>
                 <Icon name="plus" />
@@ -60,7 +51,7 @@ function SegmentTabs({ openNewSku }: { openNewSku: () => void }) {
             </div>
           </div>
           <div className="overflow-x-auto">
-            <GranularMatrix caption={`SKU shares for ${t}`} rows={toRows(`seg${i}`, SKU_ROWS)} monthCount={24} total={{ label: "SKU shares", target: 100 }} />
+            <MatrixTable caption={`seg${i}`} first="SKU'S" prefix={`seg${i}`} rows={SKU_ROWS} total />
           </div>
         </section>
       ))}
@@ -68,7 +59,21 @@ function SegmentTabs({ openNewSku }: { openNewSku: () => void }) {
   );
 }
 
+/** Selected segments from the Market & Channel setup page (including custom categories). */
+function useSelectedSegments() {
+  const { groups, checked } = useSegments();
+  const on = new Set(checked);
+  const rows = groups
+    .map((g) => ({ g, leaves: g.leaves.length ? g.leaves.filter((l) => on.has(segKey(g.name, l))) : on.has(g.name) ? [g.name] : [] }))
+    .filter((x) => x.leaves.length);
+  return {
+    groups: rows.map(({ g, leaves }, i) => ({ title: `${g.name} (${leaves.length})`, caption: `seg-group-${i}`, prefix: `seg-group-${i}`, rows: evenShares(leaves) })),
+    tabs: rows.flatMap(({ g, leaves }) => leaves.map((l) => (g.leaves.length ? segKey(g.name, l) : l))),
+  };
+}
+
 export function MarketSegmentationScreen({ id }: { id: string }) {
+  const { groups: GROUPS, tabs } = useSelectedSegments();
   return (
     <WorkspacePage id={id} slug="market-segmentation">
       <SkuSplitShell
@@ -78,11 +83,11 @@ export function MarketSegmentationScreen({ id }: { id: string }) {
           split === "no" ? (
             GROUPS.map((g) => (
               <MatrixGroup key={g.prefix} title={g.title} defaultOpen>
-                <GranularMatrix caption={`${g.caption} shares by month`} rows={toRows(g.prefix, g.rows)} monthCount={24} total={{ label: g.label, target: 100 }} />
+                <MatrixTable caption={g.caption} first="Categories" prefix={g.prefix} rows={g.rows} total />
               </MatrixGroup>
             ))
           ) : (
-            <SegmentTabs openNewSku={openNewSku} />
+            <SegmentTabs openNewSku={openNewSku} tabs={tabs} />
           )
         }
       />

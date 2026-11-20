@@ -5,14 +5,14 @@ import { SetupPage } from "../chrome";
 import { ScopeFields, type FieldDef } from "./scope";
 
 const FIELDS: FieldDef[] = [
-  { id: "product-lifecycle", label: "Product Life cycle", source: "SANITY", kind: "select", options: ["Initial", "Before L-3", "After L-3"] },
-  { id: "launch-type", label: "Launch Type", source: "SANITY", kind: "select", options: ["First to file", "Shared first to file"] },
-  { id: "loe-date", label: "LoE Date (Loss of Exclusivity)", source: "SANITY", kind: "date", value: "2026-11-15" },
-  { id: "sandoz-launch-date", label: "Sandoz Launch Date", source: "SANITY", kind: "date", value: "2027-01-01" },
-  { id: "ooe", label: "OoE (Order of Entry)", source: "SANITY", kind: "select", options: ["1st", "2nd", "3rd", "4th+"] },
-  { id: "competition", label: "Competition (Number of Competitors)", source: "SANITY", kind: "select", options: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10+"] },
-  { id: "development-pos", label: "Development PoS (%)", source: "SANITY", kind: "text", value: "85%" },
-  { id: "ip-pos", label: "IP PoS (%)", source: "SANITY", kind: "text", value: "70%" },
+  { id: "product-lifecycle", label: "Product Life cycle", source: "Sanity", kind: "select", options: ["Initial", "Before L-3", "After L-3"] },
+  { id: "launch-type", label: "Launch Type", source: "Sanity", kind: "select", options: ["First to file", "Shared first to file"] },
+  { id: "loe-date", label: "LoE Date (Loss of Exclusivity)", source: "Sanity", kind: "date", value: "2026-11-15" },
+  { id: "sandoz-launch-date", label: "Sandoz Launch Date", source: "Sanity", kind: "date", value: "2027-01-01" },
+  { id: "ooe", label: "OoE (Order of Entry)", source: "Sanity", kind: "select", options: ["1st", "2nd", "3rd", "4th+"] },
+  { id: "competition", label: "Competition (Number of Competitors)", source: "Sanity", kind: "select", options: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10+"] },
+  { id: "development-pos", label: "Development PoS (%)", source: "Sanity", kind: "text", value: "85%" },
+  { id: "ip-pos", label: "IP PoS (%)", source: "Sanity", kind: "text", value: "70%" },
 ];
 
 export function LaunchLifecycleScreen({ id }: { id: string }) {

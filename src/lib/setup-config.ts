@@ -8,6 +8,11 @@ export type SetupPageSlug = "scope" | "launch-lifecycle" | "sku-pack" | "market-
 export const SETUP_PAGES: { slug: SetupPageSlug; label: string }[] = SETUP_STEPS.map((step) => ({ slug: step.slug as SetupPageSlug, label: step.label }));
 export const setupPageLabel = (slug: string) => SETUP_PAGES.find((page) => page.slug === slug)?.label ?? slug;
 
+export const THERAPY_AREAS = [
+  "Anti-infectives / infectious diseases", "Cardiovascular", "Central nervous system (CNS)", "Oncology", "Pain", "Respiratory", "Immunology",
+  "Rheumatology", "Dermatology", "Endocrinology", "Gastroenterology", "Nephrology", "Ophthalmology",
+];
+
 export type SetupField = { id: string; page: SetupPageSlug; label: string; options?: string[]; value: string };
 export const SETUP_FIELDS: SetupField[] = [
   { id: "cco-platform", page: "scope", label: "CCO Platform", options: ["Gx", "AI", "Bio", "GLP-1"], value: "Gx" },
@@ -23,7 +28,7 @@ export const SETUP_FIELDS: SetupField[] = [
   { id: "level", page: "scope", label: "Forecast Level", options: ["Market", "Product", "SKU"], value: "Market" },
   { id: "scenario", page: "scope", label: "Scenario", options: ["Base", "Upside", "Downside"], value: "Base" },
   { id: "indication", page: "scope", label: "Indication", value: "Type 2 Diabetes" },
-  { id: "therapy-area", page: "scope", label: "Therapy Area", options: ["Rare", "Non-rare"], value: "Rare" },
+  { id: "therapy-area", page: "scope", label: "Therapy Area", options: THERAPY_AREAS, value: "Oncology" },
   { id: "atc-code", page: "scope", label: "ATC Code", options: ["ATC1", "ATC2", "ATC3", "NA"], value: "ATC1" },
   { id: "nfc-code", page: "scope", label: "NFC Code", options: ["NFC1", "NFC2", "NFC3", "NA"], value: "NFC1" },
   { id: "volume-definition", page: "scope", label: "Volume Definition", options: ["SU", "Units"], value: "SU" },
@@ -47,12 +52,12 @@ export const BASE_SKUS: SetupSku[] = [
 ];
 
 /** Market & Channel Segmentation: segmentation type and the checked options, as "Group - Option". */
-export const SEGMENT_TYPES = ["Product Type/ Payer/ Procurement/ Sub-national or Provinces", "Product Type", "Payer", "Procurement", "Sub-national or Provinces"];
+export const SEGMENT_TYPES = ["Product Type", "Payer", "Procurement", "Sub-national or Provinces"];
 export const SEGMENT_GROUPS: { name: string; leaves: string[] }[] = [
-  { name: "Product Type", leaves: ["Retail", "Hospital"] }, { name: "Payer", leaves: ["Public", "Private or Medicare", "Medicaid"] }, { name: "Procurement", leaves: ["Tender", "Non - Tender"] },
+  { name: "Product Type", leaves: ["Retail", "Hospital"] }, { name: "Payer", leaves: ["Public", "Private", "Medicare", "Medicaid"] }, { name: "Procurement", leaves: ["Tender", "Non - Tender"] },
 ];
 export const ALL_SEGMENT_OPTIONS = SEGMENT_GROUPS.flatMap((group) => group.leaves.map((leaf) => `${group.name} - ${leaf}`));
-export const BASE_SEGMENTS = ["Product Type - Retail", "Product Type - Hospital", "Payer - Public", "Payer - Private or Medicare", "Payer - Medicaid"];
+export const BASE_SEGMENTS = ["Product Type - Retail", "Product Type - Hospital", "Payer - Public", "Payer - Private", "Payer - Medicare", "Payer - Medicaid"];
 export const BASE_SEGMENT_TYPE = SEGMENT_TYPES[0];
 
 export type SetupChangeLike = { kind: string; page?: string; fieldId?: string; subject: string; before: string; after: string; at: string };
