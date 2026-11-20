@@ -69,6 +69,14 @@ export const CHANNELS = [
   { id: "hospital", name: "Hospital", factor: 0.35 },
 ];
 
+/** KPI Analysis segmentation: product type and payer. */
+export const SEGMENTS = [
+  { id: "retail", name: "Retail", factor: 0.65 },
+  { id: "hospital", name: "Hospital", factor: 0.35 },
+  { id: "public", name: "Public", factor: 0.42 },
+  { id: "private", name: "Private", factor: 0.33 },
+];
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 export type ComparisonPoint = {
@@ -164,7 +172,7 @@ export const INPUT_FLOW: { id: InputStepId; label: string; detail: string }[] = 
   { id: "segment", label: "Market Segmentation", detail: "Retail and Hospital channels, plus payer mix" },
   { id: "launch", label: "Launch Details", detail: "LoE date, Sandoz launch date, OoE, and competition" },
   { id: "demand", label: "Demand Estimation", detail: "GX/Bio penetration and Sandoz share" },
-  { id: "price", label: "Revenue Estimation", detail: "Cost Plus Approach" },
+  { id: "price", label: "Revenue Estimation", detail: "Originator Benchmark" },
 ];
 
 export type AssumptionCompareRow = {
@@ -210,7 +218,7 @@ const ASSUMPTION_CATALOG: {
 }[] = [
   { key: "historical-volume", stepId: "market", assumption: "Historical Market Volume", detail: "Volume", unit: "percent", base: 90 },
   { key: "custom-baseline", stepId: "market", assumption: "Custom Baseline (Units)", detail: "Volume", unit: "number", base: 56343 },
-  { key: "prevalence", stepId: "market", assumption: "Prevalent / Incidence Pop", detail: "Epidemiology", unit: "percent", base: 90 },
+  { key: "prevalence", stepId: "market", assumption: "Prevalent / Incidence Pop", detail: "Epidemiology", unit: "number", base: 90000 },
   { key: "dx", stepId: "market", assumption: "DX Rate", detail: "Epidemiology", unit: "percent", base: 90 },
   { key: "tx", stepId: "market", assumption: "TX Rate", detail: "Epidemiology", unit: "percent", base: 70 },
   { key: "eligibility", stepId: "market", assumption: "Eligibility %", detail: "Epidemiology", unit: "percent", base: 90 },
@@ -227,16 +235,16 @@ const ASSUMPTION_CATALOG: {
   { key: "retail", stepId: "segment", assumption: "Retail", detail: "Product type", unit: "percent", base: 35 },
   { key: "hospital", stepId: "segment", assumption: "Hospital", detail: "Product type", unit: "percent", base: 35 },
   { key: "public", stepId: "segment", assumption: "Public", detail: "Payer", unit: "percent", base: 35 },
-  { key: "private", stepId: "segment", assumption: "Private or Medicare", detail: "Payer", unit: "percent", base: 35 },
-  { key: "medicaid", stepId: "segment", assumption: "Medicaid", detail: "Payer", unit: "percent", base: 35 },
+  { key: "private", stepId: "segment", assumption: "Private", detail: "Payer", unit: "percent", base: 35 },
   { key: "loe", stepId: "launch", assumption: "LoE Date", detail: "Launch", unit: "text", base: 0, baseLabel: "30-01-2032" },
   { key: "sandoz-launch", stepId: "launch", assumption: "Sandoz Launch Date", detail: "Launch", unit: "text", base: 0, baseLabel: "30-06-2026" },
   { key: "ooe", stepId: "launch", assumption: "OoE", detail: "Launch", unit: "percent", base: 35 },
   { key: "competition", stepId: "launch", assumption: "Competition Scenario", detail: "Launch", unit: "percent", base: 35 },
   { key: "penetration", stepId: "demand", assumption: "GX/Bio Penetration", detail: "Demand", unit: "percent", base: 35 },
   { key: "share", stepId: "demand", assumption: "Sandoz Share", detail: "Demand", unit: "percent", base: 35 },
-  { key: "tpc", stepId: "price", assumption: "Sandoz TPC", detail: "Cost Plus", unit: "currency", base: 1000 },
-  { key: "gm", stepId: "price", assumption: "GM Target (%)", detail: "Cost Plus", unit: "percent", base: 35 },
+  { key: "originator", stepId: "price", assumption: "Originator list Price", detail: "Price", unit: "currency", base: 2500 },
+  { key: "list-discount", stepId: "price", assumption: "List price discount vs originator", detail: "Price", unit: "percent", base: 40 },
+  { key: "net-discount", stepId: "price", assumption: "Sandoz list to net discount", detail: "Price", unit: "percent", base: 25 },
 ];
 
 function catalogRows(
@@ -275,7 +283,7 @@ const countryForecaster = "Daniel Brooks";
 /** Every input from the forecast screens. Only edited rows carry a rationale and a name. */
 export const ASSUMPTION_ROWS: AssumptionCompareRow[] = [
   ...catalogRows("United States", "us", 2026, {
-    prevalence: { values: { high: 94 }, rationale: "High case uses a larger treated population.", suggestedBy: analyst },
+    prevalence: { values: { high: 94000 }, rationale: "High case uses a larger treated population.", suggestedBy: analyst },
     algorithm: { labels: { high: "ARIMA" }, rationale: "High case switches the volume trend from Linear to ARIMA.", suggestedBy: analyst },
     yoy: { values: { high: 4 }, rationale: "Custom year-on-year growth applied in the high case.", suggestedBy: analyst },
     dot: { values: { low: 300 }, rationale: "Low case shortens days of therapy.", suggestedBy: analyst },
@@ -285,14 +293,15 @@ export const ASSUMPTION_ROWS: AssumptionCompareRow[] = [
     category: { labels: { low: "Guideline change" }, rationale: "Low case files the event under a guideline change.", suggestedBy: globalTeam },
     start: { labels: { high: "30-06-2026" }, rationale: "Event start moved later in the high case.", suggestedBy: globalTeam },
     share: { values: { high: 42, low: 28 }, rationale: "Sandoz share follows the uptake case.", suggestedBy: countryForecaster },
-    tpc: { values: { high: 1080, low: 920 }, rationale: "Transfer price updated for the case.", suggestedBy: countryForecaster },
+    originator: { values: { high: 2525, low: 2475 }, rationale: "Originator list price updated for the case.", suggestedBy: countryForecaster },
+    "list-discount": { values: { high: 41, low: 39 }, rationale: "List price discount versus the originator revised for the case.", suggestedBy: countryForecaster },
   }),
   ...catalogRows("United States", "us", 2027, {
     dx: { values: { high: 95 }, rationale: "Higher diagnosis rate from expanded screening.", suggestedBy: analyst },
     eligibility: { values: { low: 80 }, rationale: "Tighter eligibility in the low case.", suggestedBy: countryForecaster },
     retail: { values: { high: 42 }, rationale: "More volume routed through retail.", suggestedBy: globalTeam },
     penetration: { values: { high: 44, low: 30 }, rationale: "Biosimilar penetration follows the scenario curve.", suggestedBy: countryForecaster },
-    gm: { values: { high: 40 }, rationale: "Margin target raised with the price case.", suggestedBy: globalTeam },
+    "net-discount": { values: { high: 26 }, rationale: "Sandoz list to net discount raised in the high case.", suggestedBy: globalTeam },
   }),
   ...catalogRows("United States", "us", 2028, {
     dosage: { values: { high: 360 }, rationale: "Higher average dose in the high case.", suggestedBy: analyst },
@@ -345,7 +354,11 @@ export function chartTitle(id: KpiId, grain: Grain) {
   return `${kpiOption(id).label} (${period})`;
 }
 
-function sliceFactor(sliceId: string) {
+function sliceFactor(sliceId: string, sliceIds?: string[]) {
+  if (sliceIds && sliceIds.length > 0) {
+    const total = SKUS.filter((item) => sliceIds.includes(item.id)).reduce((sum, item) => sum + item.factor, 0);
+    return total || 1;
+  }
   return (
     LEQ_FORMS.find((item) => item.id === sliceId)?.factor ??
     SKUS.find((item) => item.id === sliceId)?.factor ??
@@ -354,7 +367,7 @@ function sliceFactor(sliceId: string) {
 }
 
 function channelFactor(channelId: string) {
-  return CHANNELS.find((item) => item.id === channelId)?.factor ?? 1;
+  return SEGMENTS.find((item) => item.id === channelId)?.factor ?? CHANNELS.find((item) => item.id === channelId)?.factor ?? 1;
 }
 
 export function countryById(countryId: string) {
@@ -489,6 +502,7 @@ export function buildComparisonSeries({
   countryId,
   compareCountryId,
   sliceId,
+  sliceIds,
   channelId = "retail",
   grain,
   mode,
@@ -500,6 +514,7 @@ export function buildComparisonSeries({
   countryId: string;
   compareCountryId?: string;
   sliceId: string;
+  sliceIds?: string[];
   channelId?: string;
   grain: Grain;
   mode: SeriesMode;
@@ -507,10 +522,10 @@ export function buildComparisonSeries({
   endYear: number;
   draftScale?: number;
 }): ComparisonPoint[] {
-  const factor = countryFactor(countryId) * sliceFactor(sliceId) * channelFactor(channelId);
+  const factor = countryFactor(countryId) * sliceFactor(sliceId, sliceIds) * channelFactor(channelId);
   const compareFactor =
     compareCountryId && compareCountryId !== countryId
-      ? countryFactor(compareCountryId) * sliceFactor(sliceId) * channelFactor(channelId)
+      ? countryFactor(compareCountryId) * sliceFactor(sliceId, sliceIds) * channelFactor(channelId)
       : null;
   const start = Math.max(FY_MIN, Math.min(startYear, endYear));
   const end = Math.min(FY_MAX, Math.max(startYear, endYear));
@@ -577,23 +592,21 @@ export type BridgeBar = {
 };
 
 const BRIDGE_STEPS: { id: string; label: string; dimension: BridgeDimension }[] = [
-  { id: "share", label: "Sandoz share", dimension: "Numerical assumption" },
-  { id: "price", label: "Price", dimension: "Numerical assumption" },
-  { id: "event-impact", label: "Event impact", dimension: "Numerical assumption" },
-  { id: "launch", label: "Launch date", dimension: "Timings" },
-  { id: "competitor", label: "Competitor launch", dimension: "Timings" },
-  { id: "event-timing", label: "Event timing", dimension: "Timings" },
-  { id: "uptake", label: "Uptake speed", dimension: "Shape of curve" },
-  { id: "event-curve", label: "Event curve", dimension: "Shape of curve" },
+  { id: "baseline", label: "Baseline Market", dimension: "Numerical assumption" },
+  { id: "expansion", label: "Market Expansion", dimension: "Numerical assumption" },
+  { id: "penetration", label: "GX/Bio Penetration", dimension: "Numerical assumption" },
+  { id: "launch", label: "Launch Date", dimension: "Timings" },
+  { id: "share", label: "Sandoz Share", dimension: "Numerical assumption" },
+  { id: "pricing-gtn", label: "Pricing/GTN", dimension: "Numerical assumption" },
 ];
 
 /** Share of the gap explained by each dimension. Missing steps stay at zero. */
 const CASE_BRIDGE_SHARE: Record<string, Record<string, number>> = {
-  low: { share: 0.4, price: 0.18, "event-impact": 0.12, competitor: 0.12, uptake: 0.18 },
-  high: { share: 0.34, price: 0.12, "event-impact": 0.24, "event-timing": 0.08, uptake: 0.22 },
-  "base-v31": { share: 0.65, price: 0.35 },
-  "base-v32": { share: 0.4, price: 0.15, uptake: 0.3, "event-curve": 0.15 },
-  "early-access": { launch: 0.46, competitor: 0.12, "event-timing": 0.1, uptake: 0.2, "event-curve": 0.12 },
+  low: { baseline: 0.2, expansion: 0.15, penetration: 0.18, launch: 0.1, share: 0.22, "pricing-gtn": 0.15 },
+  high: { baseline: 0.18, expansion: 0.16, penetration: 0.22, launch: 0.1, share: 0.2, "pricing-gtn": 0.14 },
+  "base-v31": { baseline: 0.35, share: 0.4, "pricing-gtn": 0.25 },
+  "base-v32": { baseline: 0.25, expansion: 0.2, share: 0.3, "pricing-gtn": 0.25 },
+  "early-access": { expansion: 0.15, penetration: 0.2, launch: 0.35, share: 0.18, "pricing-gtn": 0.12 },
 };
 
 function bridgeAnchor(id: string, label: string, total: number, kind: "start" | "end"): BridgeBar {
@@ -789,15 +802,15 @@ const SENSITIVITY_WEIGHT: Record<string, { volume: number; sales: number }> = {
   hospital: { volume: 0.22, sales: 0.2 },
   public: { volume: 0.08, sales: 0.1 },
   private: { volume: 0.08, sales: 0.1 },
-  medicaid: { volume: 0.06, sales: 0.08 },
   loe: { volume: 0.2, sales: 0.22 },
   "sandoz-launch": { volume: 0.18, sales: 0.18 },
   ooe: { volume: 0.1, sales: 0.1 },
   competition: { volume: 0.16, sales: 0.18 },
   penetration: { volume: 0.6, sales: 0.55 },
   share: { volume: 0.8, sales: 0.85 },
-  tpc: { volume: 0.05, sales: 0.7 },
-  gm: { volume: 0, sales: 0.25 },
+  originator: { volume: 0.05, sales: 0.55 },
+  "list-discount": { volume: 0.02, sales: 0.45 },
+  "net-discount": { volume: 0, sales: 0.4 },
 };
 
 export type SensitivityRow = {
@@ -901,4 +914,34 @@ export function buildSensitivity({
   });
 
   return { baseValue, rows };
+}
+
+/** Illustrative L+10 net sales when one driver sits at its downside or upside. */
+export const SENSITIVITY_DRIVERS = [
+  { assumption: "Sandoz share", downside: "22%", base: "24.5%", upside: "27%", downsideSales: 228.3, upsideSales: 280.2 },
+  { assumption: "Market growth", downside: "3%", base: "4%", upside: "5%", downsideSales: 240.5, upsideSales: 268.8 },
+  { assumption: "Launch timing", downside: "+6 months", base: "On time", upside: "−3 months", downsideSales: 242.4, upsideSales: 260.1 },
+  { assumption: "Price discount", downside: "10%", base: "8%", upside: "6%", downsideSales: 248.7, upsideSales: 259.8 },
+] as const;
+
+export type TornadoBar = {
+  assumption: string;
+  downside: string;
+  base: string;
+  upside: string;
+  downsideSales: number;
+  upsideSales: number;
+  lowImpact: number;
+  highImpact: number;
+};
+
+export function sensitivityTornado(): TornadoBar[] {
+  return SENSITIVITY_DRIVERS.map((driver) => {
+    const mid = (driver.downsideSales + driver.upsideSales) / 2;
+    return {
+      ...driver,
+      lowImpact: (driver.downsideSales - mid) * 1_000_000,
+      highImpact: (driver.upsideSales - mid) * 1_000_000,
+    };
+  }).sort((left, right) => (right.upsideSales - right.downsideSales) - (left.upsideSales - left.downsideSales));
 }

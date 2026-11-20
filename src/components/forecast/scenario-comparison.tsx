@@ -21,6 +21,7 @@ import {
   FY_MAX,
   FY_MIN,
   CHANNELS,
+  SEGMENTS,
   SKUS,
   KPI_OPTIONS,
   axisMax,
@@ -59,6 +60,7 @@ type PanelState = {
   country: string;
   compareCountry: string;
   slice: string;
+  skuIds: string[];
   channel: string;
   grain: Grain;
   mode: SeriesMode;
@@ -79,6 +81,7 @@ const CHART_DEFAULT: PanelState = {
   kpi: "net-sales",
   country: "us",
   slice: "10mg",
+  skuIds: ["10mg"],
   channel: "retail",
   grain: "year",
   mode: "ini",
@@ -488,6 +491,78 @@ function ScenarioMultiSelect({ value, onChange }: { value: string[]; onChange: (
   );
 }
 
+function SkuMultiSelect({ value, onChange }: { value: string[]; onChange: (next: string[]) => void }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const selected = SKUS.filter((item) => value.includes(item.id));
+  const summary = selected.length === 0 ? "Select a SKU" : selected.map((item) => item.name).join(", ");
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: MouseEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const toggle = (id: string) => {
+    if (value.includes(id)) {
+      if (value.length === 1) return;
+      onChange(value.filter((item) => item !== id));
+      return;
+    }
+    onChange([...value, id]);
+  };
+
+  return (
+    <div ref={rootRef} className={cn("relative block min-w-0", open && "z-40")}>
+      <span className="mb-1.5 block text-xs font-semibold text-navy-500">SKU</span>
+      <button
+        type="button"
+        aria-label="SKU"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+        className={cn(
+          "flex h-12 w-full items-center gap-2.5 rounded-xl border-2 bg-white px-3 text-left shadow-sm outline-none transition-colors",
+          open ? "border-navy-500 ring-4 ring-navy-500/10" : "border-navy-200 hover:border-navy-500",
+        )}
+      >
+        <span className="min-w-0 flex-1 truncate text-sm font-semibold text-navy-800">{summary}</span>
+        <span className="rounded-full bg-gold-400 px-2 py-0.5 text-[11px] font-bold text-navy-800">
+          {selected.length}/{SKUS.length}
+        </span>
+        <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-full", open ? "bg-gold-400 text-navy-800" : "bg-navy-500 text-white")}>
+          <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
+        </span>
+      </button>
+      {open ? (
+        <ul className="absolute z-30 mt-2 max-h-72 w-full overflow-auto rounded-xl border border-navy-200 bg-white py-1.5 shadow-xl">
+          {SKUS.map((item) => {
+            const checked = value.includes(item.id);
+            return (
+              <li key={item.id}>
+                <label className={cn("mx-1.5 flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-sm text-navy-800", checked ? "bg-navy-50 font-semibold" : "hover:bg-gold-50")}>
+                  <input type="checkbox" className="size-4 accent-navy-500" checked={checked} onChange={() => toggle(item.id)} />
+                  <span className="min-w-0 flex-1 truncate">{item.name}</span>
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
 function ComparisonPanel({
   state,
   onChange,
@@ -503,6 +578,7 @@ function ComparisonPanel({
     countryId: state.country,
     compareCountryId: state.compareCountry,
     sliceId: state.slice,
+    sliceIds: state.skuIds,
     channelId: state.channel,
     mode: state.mode,
     startYear: state.start,
@@ -709,8 +785,6 @@ function AssumptionVariance({
   rows,
   scenarioIds,
   countryId,
-  skuId,
-  channelId,
   yearStart,
   yearEnd,
   onYearChange,
@@ -718,14 +792,12 @@ function AssumptionVariance({
   rows: AssumptionCompareRow[];
   scenarioIds: string[];
   countryId: string;
-  skuId: string;
-  channelId: string;
   yearStart: number;
   yearEnd: number;
   onYearChange: (start: number, end: number) => void;
 }) {
   const scenarios = FORECAST_CASES.filter((item) => scenarioIds.includes(item.id)).slice(0, SCENARIO_LIMIT);
-  const scopedRows = rows.filter((row) => row.year >= yearStart && row.year <= yearEnd && assumptionVisible(row, countryId, skuId, channelId));
+  const scopedRows = rows.filter((row) => row.year >= yearStart && row.year <= yearEnd && !["Historical Market Volume", "Trending Algorithm", "Custom YOY Growth"].includes(row.assumption) && assumptionVisible(row, countryId, "all", ""));
   const steps = INPUT_FLOW.map((step, index) => ({
     ...step,
     index,
@@ -919,8 +991,14 @@ function bridgeFill(bar: BridgeBar) {
 }
 
 function bridgeLabel(value: number, axis: "k" | "m") {
-  if (value === 0) return axis === "k" ? "+0.0" : "+0.0M";
-  return formatSigned(value, axis);
+  const sign = value > 0 ? "+" : value < 0 ? "−" : "";
+  const abs = Math.abs(value);
+  if (axis === "k") {
+    return `${sign}${abs.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
+  }
+  const millions = abs / 1_000_000;
+  const digits = millions > 0 && millions < 1 ? 2 : 1;
+  return `${sign}${millions.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}M`;
 }
 
 function BridgeTick({ x, y, payload }: { x?: string | number; y?: string | number; payload?: { value?: string } }) {
@@ -1155,10 +1233,19 @@ export function ScenarioComparison() {
         <ViewTabs value={view} onChange={setView} />
 
         <div className="px-5 pt-4">
-          <div className={cn("grid gap-4 rounded-xl border border-navy-100 bg-navy-50 p-3", view === "outcome" ? "sm:grid-cols-2 lg:grid-cols-5" : "sm:grid-cols-2 lg:grid-cols-4")}>
+          <div className={cn("grid gap-4 rounded-xl border border-navy-100 bg-navy-50 p-3", view === "assumptions" ? "sm:grid-cols-2" : view === "outcome" ? "sm:grid-cols-2 lg:grid-cols-5" : "sm:grid-cols-2 lg:grid-cols-4")}>
             <FilterSelect label="Country" value={chart.country} options={COUNTRY_OPTIONS} onChange={(country) => updateChart({ ...chart, country })} />
-            <FilterSelect label="SKU" value={chart.slice} options={SKUS} onChange={(slice) => updateChart({ ...chart, slice })} />
-            <FilterSelect label="Channel" value={chart.channel} options={CHANNELS} onChange={(channel) => updateChart({ ...chart, channel })} />
+            {view === "assumptions" ? null : view === "outcome" ? (
+              <>
+                <FilterSelect label="Segmentation" value={chart.channel} options={SEGMENTS} onChange={(channel) => updateChart({ ...chart, channel })} />
+                <SkuMultiSelect value={chart.skuIds} onChange={(skuIds) => updateChart({ ...chart, skuIds })} />
+              </>
+            ) : (
+              <>
+                <FilterSelect label="SKU" value={chart.slice} options={SKUS} onChange={(slice) => updateChart({ ...chart, slice })} />
+                <FilterSelect label="Channel" value={CHANNELS.some((item) => item.id === chart.channel) ? chart.channel : "retail"} options={CHANNELS} onChange={(channel) => updateChart({ ...chart, channel })} />
+              </>
+            )}
             {view === "outcome" ? (
               <FilterSelect
                 label="KPI"
@@ -1182,8 +1269,6 @@ export function ScenarioComparison() {
             rows={assumptionRows}
             scenarioIds={chart.scenarioIds}
             countryId={chart.country}
-            skuId={chart.slice}
-            channelId={chart.channel}
             yearStart={assumptionStart}
             yearEnd={assumptionEnd}
             onYearChange={(start, end) => {
