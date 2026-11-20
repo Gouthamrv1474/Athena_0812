@@ -8,7 +8,7 @@ import { SetupPage } from "../chrome";
 type FieldDef = {
   id: string;
   label: string;
-  source: "User Input" | "Sanity";
+  source: "User Input" | "SANITY";
   optional?: boolean;
 } & (
   | { kind: "select"; options: string[] }
@@ -47,23 +47,23 @@ function BulkUp({ f }: { f: FieldDef }) {
 
 const FIELDS: FieldDef[] = [
   { id: "cco-platform", label: "CCO Platform", source: "User Input", kind: "select", options: ["Gx", "AI", "Bio", "GLP-1"] },
-  { id: "project-id", label: "Project ID", source: "Sanity", kind: "verified", value: "SANITY-2026-CA01", optional: true },
-  { id: "product-source", label: "Product Source", source: "Sanity", kind: "select", options: ["In-house Product", "BD Product"], optional: true },
-  { id: "molecule", label: "Molecule / Product", source: "Sanity", kind: "text", value: "Semaglutide" },
-  { id: "dosage-form", label: "Dosage Form", source: "Sanity", kind: "select", options: ["Pre-filled pen", "Pre-filled syringe", "Vial", "Tablet", "Capsule"] },
-  { id: "strength", label: "Strength", source: "Sanity", kind: "select", options: ["0.25 mg", "0.5 mg", "1 mg"] },
-  { id: "geography", label: "Geography", source: "Sanity", kind: "multiselect", options: ["Canada", "United States", "United Kingdom", "Germany", "France"], selected: ["Canada"] },
+  { id: "project-id", label: "Project ID", source: "SANITY", kind: "verified", value: "SANITY-2026-CA01", optional: true },
+  { id: "product-source", label: "Product Source", source: "SANITY", kind: "select", options: ["In-house", "BD"], optional: true },
+  { id: "molecule", label: "Molecule / Product", source: "SANITY", kind: "text", value: "Semaglutide" },
+  { id: "dosage-form", label: "Dosage Form", source: "SANITY", kind: "select", options: ["Pre-filled pen", "Pre-filled syringe", "Vial", "Tablet", "Capsule"] },
+  { id: "strength", label: "Strength", source: "SANITY", kind: "select", options: ["0.25 mg", "0.5 mg", "1 mg"] },
+  { id: "geography", label: "Geography", source: "SANITY", kind: "multiselect", options: ["Canada", "United States", "United Kingdom", "Germany", "France"], selected: ["Canada"] },
   { id: "bulk-up", label: "Bulk-up", source: "User Input", kind: "bulkup", optional: true },
   { id: "granularity", label: "Forecast Granularity", source: "User Input", kind: "select", options: ["Monthly", "Quarterly", "Annual"] },
   { id: "start-date", label: "Forecast Start Date", source: "User Input", kind: "date", value: "2026-01-01" },
   { id: "horizon", label: "Forecast Horizon", source: "User Input", kind: "select", options: ["L+3", "L+5", "L+7", "L+10"] },
   { id: "level", label: "Forecast Level", source: "User Input", kind: "select", options: ["Market", "Product", "SKU"] },
-  { id: "scenario", label: "Scenario", source: "Sanity", kind: "select", options: ["Base", "Low", "High"] },
-  { id: "indication", label: "Indication", source: "Sanity", kind: "text", value: "Type 2 Diabetes" },
-  { id: "therapy-area", label: "Therapy Area", source: "Sanity", kind: "select", options: THERAPY_AREAS },
-  { id: "atc-code", label: "ATC Code", source: "Sanity", kind: "select", options: ["ATC1", "ATC2", "ATC3", "NA"] },
-  { id: "nfc-code", label: "NFC Code", source: "Sanity", kind: "select", options: ["NFC1", "NFC2", "NFC3", "NA"] },
-  { id: "volume-definition", label: "Volume Definition", source: "Sanity", kind: "select", options: ["SU", "Units"] },
+  { id: "scenario", label: "Scenario", source: "SANITY", kind: "select", options: ["Base", "Upside", "Downside"] },
+  { id: "indication", label: "Indication", source: "SANITY", kind: "text", value: "Type 2 Diabetes" },
+  { id: "therapy-area", label: "Therapy Area", source: "SANITY", kind: "select", options: THERAPY_AREAS },
+  { id: "atc-code", label: "ATC Code", source: "SANITY", kind: "select", options: ["ATC1", "ATC2", "ATC3", "NA"] },
+  { id: "nfc-code", label: "NFC Code", source: "SANITY", kind: "select", options: ["NFC1", "NFC2", "NFC3", "NA"] },
+  { id: "volume-definition", label: "Volume Definition", source: "SANITY", kind: "select", options: ["SU", "Units"] },
 ];
 
 /** Select defaults that aren't the first option. */

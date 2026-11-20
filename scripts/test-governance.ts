@@ -8,6 +8,8 @@ import { STEPS as FLOW_STEPS } from "@/lib/governance/flow";
 import { requirements as stepRequirements } from "@/lib/governance/step-rules";
 import { aggregate, buildPeriods, expandedFor, reconciles, sharesAddUp, spread, visibleColumns } from "@/lib/granularity";
 import * as Engine from "@/lib/governance/engine";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
 import {
   ACTIVE_ACTORS,
   DEFAULT_WINDOW_DAYS,
@@ -669,6 +671,25 @@ test("terminology: role, persona and storage names match the WS1 workbook and RA
   ok(ROLES_LABELS().includes("SANITY (storage)") && ROLES_LABELS().includes("Region Assumption Input / Editor") && ROLES_LABELS().includes("Country Assumption Editor Lead"), "lane names match the workbook");
 });
 function ROLES_LABELS(): string[] { return Object.values(ROLES).map((r) => r.label); }
+
+test("terminology: UI source files use the workbook wording", () => {
+  const files: string[] = [];
+  const walk = (d: string) => { for (const n of readdirSync(d)) { const f = join(d, n); statSync(f).isDirectory() ? walk(f) : /\.(tsx?|mjs)$/.test(n) && files.push(f); } };
+  walk(join(process.cwd(), "src"));
+  const banned: [RegExp, string][] = [
+    [/"Sanity"|Sanity(?! ?[a-z])/, "write SANITY in capitals"],
+    [/"In-house Product"|"BD Product"/, "Product Source is In-house or BD"],
+    [/options: \["Base", "Low", "High"\]/, "scenarios are Base, Upside and Downside"],
+    [/Assumption Owner|Regional Lead|Country Lead|Forecasting CoE/, "use the workbook role names"],
+  ];
+  for (const f of files) {
+    const text = readFileSync(f, "utf8");
+    for (const [re, why] of banned) {
+      const hit = text.match(re);
+      ok(!hit, `${f.replace(process.cwd(), "")}: "${hit?.[0]}" must not appear: ${why}`);
+    }
+  }
+});
 
 console.log(`\ngovernance tests: ${pass} passed, ${fail} failed`);
 failures.forEach((f) => console.log("  FAIL " + f));
