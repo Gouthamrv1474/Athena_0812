@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/notice";
 import * as React from "react";
 import { usePathname } from "next/navigation";
 import {
@@ -26,12 +27,12 @@ import {
   type GovState,
 } from "@/lib/governance/engine";
 import { seedState, walkthroughStart } from "@/lib/governance/seed";
-import type { PlatformId, SourceId } from "@/lib/governance/archetypes";
+import type { PlatformId, SourceId } from "@/lib/governance/project-profile";
 import type { ActorId } from "@/lib/governance/flow";
 
 // Bump the version whenever the saved state's shape changes; older saves are then ignored instead of breaking screens.
-const STORAGE_KEY = "athena-governance-v4";
-const OLD_KEYS = ["athena-governance-v1", "athena-governance-v2", "athena-governance-v3"];
+const STORAGE_KEY = "athena-governance-v5";
+const OLD_KEYS = ["athena-governance-v1", "athena-governance-v2", "athena-governance-v3", "athena-governance-v4"];
 
 /** Cheap shape check so a corrupt or outdated save falls back to the seed. */
 function looksValid(x: unknown): x is GovState {
@@ -62,7 +63,7 @@ type Store = {
   setDraft: (forecastId: string, assumptionId: string, value: number, note?: string) => void;
   setProposal: (forecastId: string, country: string, assumptionId: string, value: number | null, evidence?: string) => void;
   setReview: (forecastId: string, country: string, assumptionId: string, status: "accepted" | "rejected" | null, comment?: string) => void;
-  runChecks: (forecastId: string, step: "B5" | "A9") => void;
+  runChecks: (forecastId: string, step: "B5" | "A10") => void;
   fill: (forecastId: string, actionId?: string) => void;
   fillAs: (actor: ActorId, forecastId: string, actionId?: string) => void;
   confirmAs: (actor: ActorId, forecastId: string, side: "global" | "region", note: string, ack?: boolean) => void;
@@ -93,6 +94,7 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
   const [hydrated, setHydrated] = React.useState(false);
   const [handoff, setHandoff] = React.useState<Handoff | null>(null);
   const [epoch, setEpoch] = React.useState(0);
+  const [notice, setNotice] = React.useState<null | "unreadable" | "unsaved">(null);
   const stateRef = React.useRef(state);
   const pathname = usePathname();
 
@@ -103,14 +105,23 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
       const raw = window.localStorage.getItem(STORAGE_KEY);
       OLD_KEYS.forEach((k) => window.localStorage.removeItem(k));
       if (raw) {
-        const parsed: unknown = JSON.parse(raw);
+        let parsed: unknown = null;
+        try {
+          parsed = JSON.parse(raw);
+        } catch {
+          // handled below: not valid JSON
+        }
         if (looksValid(parsed)) setState(parsed);
-        else window.localStorage.removeItem(STORAGE_KEY);
+        else {
+          // The saved copy is damaged. Start from the sample data and say so, instead of resetting silently.
+          window.localStorage.removeItem(STORAGE_KEY);
+          setNotice("unreadable");
+        }
       }
       const a = window.localStorage.getItem(ACTOR_KEY) as ActorId | null;
       if (a && VALID_ACTORS.includes(a)) setActorState(a);
     } catch {
-      // storage unavailable or corrupt: keep the seed
+      // storage unavailable: keep the seed; the save effect below reports it if saving fails too
     }
     setHydrated(true);
   }, []);
@@ -125,7 +136,9 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
-      // ignore quota / privacy-mode errors
+      // Quota full or private browsing: the demo keeps working, but changes will not survive a reload.
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reporting a failed save to the user
+      setNotice("unsaved");
     }
   }, [state, hydrated]);
 
@@ -206,7 +219,24 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
     [state, actor, setActor, handoff, commit, epoch],
   );
 
-  return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider value={store}>
+      {children}
+      {notice && (
+        <div className="fixed bottom-4 left-4 z-50 w-[min(30rem,calc(100%-2rem))] shadow-lg">
+          {notice === "unreadable" ? (
+            <Notice tone="warning" title="Your saved demo data could not be read" onDismiss={() => setNotice(null)}>
+              We started again from the sample data, so earlier changes are not shown. You can carry on as normal.
+            </Notice>
+          ) : (
+            <Notice tone="warning" title="Your changes cannot be saved in this browser" onDismiss={() => setNotice(null)}>
+              The demo still works, but changes will be lost when you reload. Allow site data for this page, or leave private browsing, to keep them.
+            </Notice>
+          )}
+        </div>
+      )}
+    </Ctx.Provider>
+  );
 }
 
 export function useGovernance() {

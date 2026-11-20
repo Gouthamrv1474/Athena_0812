@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { CheckCircle2, CircleDashed, Play, XCircle } from "lucide-react";
+import { CheckCircle2, ChevronDown, ChevronRight, CircleDashed, Play, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { YEARS } from "@/lib/forecast-data";
 import {
@@ -124,6 +124,9 @@ export function BaselineTable({ c, title = "Current Source of Truth assumptions"
 
 export function GlobalEditTable({ c, stepId }: { c: GovCase; stepId: "I4" | "B4" }) {
   const t = useTask(c, stepId);
+  // Progressive granularity: start with the global value, open a changed assumption to see where it lands by country.
+  const [open, setOpen] = React.useState<ReadonlySet<string>>(new Set());
+  const toggleOpen = (id: string) => setOpen((o) => { const n = new Set(o); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const total = Object.entries(c.draft).reduce((s, [id, d]) => s + impactOf(ASSUMPTION_MAP[id], c.assumptions[id], d.value), 0);
   return (
     <div className="space-y-2">
@@ -134,9 +137,21 @@ export function GlobalEditTable({ c, stepId }: { c: GovCase; stepId: "I4" | "B4"
           <tbody className="divide-y">
             {GROUP_ORDER.flatMap((g) => ASSUMPTIONS.filter((a) => a.group === g)).map((a) => {
               const d = c.draft[a.id];
+              const isOpen = !!d && open.has(a.id);
+              const globalEffect = d ? impactOf(a, c.assumptions[a.id], d.value) : 0;
               return (
-                <tr key={a.id} className={d ? "bg-gold-50/50" : undefined}>
-                  <td className={td}>{a.label}<span className="block text-[11px] text-muted-foreground">{a.hint}</span></td>
+                <React.Fragment key={a.id}>
+                <tr className={d ? "bg-gold-50/50" : undefined}>
+                  <td className={td}>
+                    {d ? (
+                      <button type="button" aria-expanded={isOpen} aria-controls={`by-country-${a.id}`} onClick={() => toggleOpen(a.id)} className="flex items-center gap-1.5 text-left font-medium hover:text-navy-600 focus-visible:outline-2">
+                        {isOpen ? <ChevronDown aria-hidden="true" className="size-4 shrink-0" /> : <ChevronRight aria-hidden="true" className="size-4 shrink-0" />}
+                        {a.label}
+                        <span className="sr-only">{isOpen ? ", showing countries" : ", countries hidden. Open to see the effect by country"}</span>
+                      </button>
+                    ) : a.label}
+                    <span className={cn("block text-[11px] text-muted-foreground", d && "pl-5")}>{a.hint}</span>
+                  </td>
                   <td className={cn(td, "text-right tabular-nums")}>{fmtValue(a, c.assumptions[a.id])}</td>
                   <td className={td}>
                     <input
@@ -151,8 +166,33 @@ export function GlobalEditTable({ c, stepId }: { c: GovCase; stepId: "I4" | "B4"
                   <td className={td}>
                     {d ? <input className={inputClass} disabled={!t.canEdit} placeholder="Why did this change?" value={d.note} onChange={(e) => t.setDraft(c.forecastId, a.id, d.value, e.target.value)} /> : <span className="text-xs text-muted-foreground">—</span>}
                   </td>
-                  <td className={cn(td, "text-right tabular-nums", d && (impactOf(a, c.assumptions[a.id], d.value) < 0 ? "text-red-700" : "text-emerald-700"))}>{d ? fmtImpact(impactOf(a, c.assumptions[a.id], d.value)) : "—"}</td>
+                  <td className={cn(td, "text-right tabular-nums", d && (globalEffect < 0 ? "text-red-700" : "text-emerald-700"))}>{d ? fmtImpact(globalEffect) : "—"}</td>
                 </tr>
+                {isOpen && (
+                  <>
+                    {COUNTRIES.map((k) => {
+                      const eff = impactOf(a, c.assumptions[a.id], d.value, k.weight);
+                      return (
+                        <tr key={k.code} id={k.code === COUNTRIES[0].code ? `by-country-${a.id}` : undefined} className="text-muted-foreground">
+                          <th scope="row" className={cn(td, "pl-9 text-left font-normal")}>{k.name} <span className="text-[11px]">({Math.round(k.weight * 100)}% share)</span></th>
+                          <td className={cn(td, "text-right tabular-nums")}>{fmtValue(a, c.assumptions[a.id])}</td>
+                          <td className={cn(td, "tabular-nums")}>{fmtValue(a, d.value)}</td>
+                          <td className={cn(td, "text-xs")}>Spread by country share. A country can override this after L-3.</td>
+                          <td className={cn(td, "text-right tabular-nums")}>{fmtImpact(eff)}</td>
+                        </tr>
+                      );
+                    })}
+                    <tr>
+                      <td className={cn(td, "pl-9 text-xs")} colSpan={4}>
+                        {Math.abs(COUNTRIES.reduce((sum, k) => sum + impactOf(a, c.assumptions[a.id], d.value, k.weight), 0) - globalEffect) <= 0.15
+                          ? <span role="status" className="flex items-center gap-1.5 text-emerald-800"><CheckCircle2 aria-hidden="true" className="size-3.5" /> The countries add up to the global effect.</span>
+                          : <span role="alert" className="text-red-800">The countries do not add up to the global effect. Check the country shares.</span>}
+                      </td>
+                      <td className={cn(td, "text-right text-xs font-semibold tabular-nums")}>{fmtImpact(globalEffect)}</td>
+                    </tr>
+                  </>
+                )}
+                </React.Fragment>
               );
             })}
           </tbody>
@@ -163,10 +203,10 @@ export function GlobalEditTable({ c, stepId }: { c: GovCase; stepId: "I4" | "B4"
   );
 }
 
-// ---------- Country shared file (A6) ----------
+// ---------- Country shared file (A7) ----------
 
 export function CountryEditor({ c }: { c: GovCase }) {
-  const t = useTask(c, "A7");
+  const t = useTask(c, "A8");
   const notified = c.countries;
   const [picked, setCountry] = React.useState<string>(notified[0] ?? "");
   const country = notified.includes(picked) ? picked : notified[0] ?? "";
@@ -265,7 +305,7 @@ export function VersionCompare({ c }: { c: GovCase }) {
   );
 }
 
-// ---------- Read-only list of changes (A7, A9, A10) ----------
+// ---------- Read-only list of changes (A8, A10, A11) ----------
 
 export function ChangesTable({ c, showStatus }: { c: GovCase; showStatus?: boolean }) {
   const rows = changedRows(c);
@@ -296,10 +336,10 @@ export function ChangesTable({ c, showStatus }: { c: GovCase; showStatus?: boole
   );
 }
 
-// ---------- Region review (A8) ----------
+// ---------- Region review (A9) ----------
 
 export function ReviewTable({ c }: { c: GovCase }) {
-  const t = useTask(c, "A8");
+  const t = useTask(c, "A9");
   const rows = changedRows(c);
   if (rows.length === 0) return <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">Nothing has been pushed for review.</p>;
   return (
@@ -340,9 +380,9 @@ export function ReviewTable({ c }: { c: GovCase }) {
   );
 }
 
-// ---------- QA checks (B5, A9) ----------
+// ---------- QA checks (B5, A10) ----------
 
-export function ChecksPanel({ c, stepId }: { c: GovCase; stepId: "B5" | "A9" }) {
+export function ChecksPanel({ c, stepId }: { c: GovCase; stepId: "B5" | "A10" }) {
   const t = useTask(c, stepId);
   const list = QA_CHECKS[stepId === "B5" ? "model" : "consolidation"];
   const results = t.val<Record<string, CheckResult> | undefined>("results", undefined);

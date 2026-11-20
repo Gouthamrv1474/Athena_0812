@@ -935,13 +935,24 @@ export type TornadoBar = {
   highImpact: number;
 };
 
-export function sensitivityTornado(): TornadoBar[] {
+export const PEAK_YEAR = 2030;
+
+export function sensitivityTornado(countryId: string, year: number): TornadoBar[] {
+  const country = COUNTRIES.find((item) => item.id === countryId);
+  const unitedStates = COUNTRIES.find((item) => item.id === "us");
+  const countryScale = country && unitedStates ? country.factor / unitedStates.factor : 1;
+  const yearScale = Math.max(0.45, 1 - Math.abs(year - PEAK_YEAR) * 0.08);
+  const scale = countryScale * yearScale;
   return SENSITIVITY_DRIVERS.map((driver) => {
-    const mid = (driver.downsideSales + driver.upsideSales) / 2;
+    const downsideSales = Math.round(driver.downsideSales * scale * 10) / 10;
+    const upsideSales = Math.round(driver.upsideSales * scale * 10) / 10;
+    const mid = (downsideSales + upsideSales) / 2;
     return {
       ...driver,
-      lowImpact: (driver.downsideSales - mid) * 1_000_000,
-      highImpact: (driver.upsideSales - mid) * 1_000_000,
+      downsideSales,
+      upsideSales,
+      lowImpact: (downsideSales - mid) * 1_000_000,
+      highImpact: (upsideSales - mid) * 1_000_000,
     };
   }).sort((left, right) => (right.upsideSales - right.downsideSales) - (left.upsideSales - left.downsideSales));
 }

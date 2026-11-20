@@ -47,8 +47,8 @@ const PERSONA_STEPS: TourStep[] = [
   },
   {
     route: "/persona/fc-coe",
-    persona: "Forecasting Center of Excellence",
-    title: "Forecasting Center of Excellence",
+    persona: "CoE / Co-owners",
+    title: "CoE / Co-owners",
     kicker: "Step 4 of 9",
     talkingPoints: [
       "Before Nalina ever sees numbers, Gaurav's team builds them.",
@@ -59,8 +59,8 @@ const PERSONA_STEPS: TourStep[] = [
   },
   {
     route: "/persona/region",
-    persona: "Regional Lead",
-    title: "Regional Lead",
+    persona: "Assumption Reviewer (Region)",
+    title: "Assumption Reviewer (Region)",
     kicker: "Step 5 of 9",
     talkingPoints: [
       "Once a forecast reaches a market, Region is the approval gate — walk the country submissions table.",
@@ -71,8 +71,8 @@ const PERSONA_STEPS: TourStep[] = [
   },
   {
     route: "/persona/country",
-    persona: "Country Lead",
-    title: "Country Lead",
+    persona: "Country Team",
+    title: "Country Team",
     kicker: "Step 6 of 9",
     talkingPoints: [
       "Claire is where local evidence enters the system — fill in a channel split or discount and Submit.",
@@ -83,8 +83,8 @@ const PERSONA_STEPS: TourStep[] = [
   },
   {
     route: "/persona/stakeholders",
-    persona: "Cross-Functional Stakeholders",
-    title: "Cross-Functional Stakeholders",
+    persona: "Requestors",
+    title: "Requestors",
     kicker: "Step 7 of 9",
     talkingPoints: [
       "Not everyone touches the forecast for pricing reasons — sometimes it's a BD deal or a launch delay.",

@@ -1,13 +1,18 @@
 "use client";
 
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Bar, BarChart, CartesianGrid, ReferenceLine, Tooltip, XAxis, YAxis } from "recharts";
-import { X } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 import { ChartContainer, type ChartConfig } from "@/components/ui/chart";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
+  FY_MAX,
+  PEAK_YEAR,
   formatSigned,
   kpiOption,
+  sensitivityCountries,
   sensitivityTornado,
   type TornadoBar,
 } from "@/lib/scenario-comparison-data";
@@ -17,10 +22,117 @@ const chartConfig = {
   highImpact: { label: "Upside", color: "var(--chart-3)" },
 } satisfies ChartConfig;
 
+function RadioMark({ selected }: { selected: boolean }) {
+  return (
+    <span
+      className={cn(
+        "flex size-4 shrink-0 items-center justify-center rounded-full border-2",
+        selected ? "border-navy-500" : "border-navy-300",
+      )}
+      aria-hidden="true"
+    >
+      {selected ? <span className="size-2 rounded-full bg-navy-500" /> : null}
+    </span>
+  );
+}
+
+function FilterSelect({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: { id: string; name: string }[];
+  onChange: (next: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const selected = options.find((option) => option.id === value) ?? options[0];
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: MouseEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={rootRef} className={cn("relative block min-w-0", open && "z-40")}>
+      <span className="mb-1.5 block text-xs font-semibold text-navy-500">{label}</span>
+      <button
+        type="button"
+        aria-label={label}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+        className={cn(
+          "flex h-12 w-full items-center gap-2.5 rounded-xl border-2 bg-white px-3 text-left shadow-sm outline-none transition-colors",
+          open ? "border-navy-500 ring-4 ring-navy-500/10" : "border-navy-200 hover:border-navy-500",
+        )}
+      >
+        <span className="min-w-0 flex-1 truncate text-sm font-semibold text-navy-800">{selected?.name}</span>
+        <span
+          className={cn(
+            "flex size-7 shrink-0 items-center justify-center rounded-full transition-colors",
+            open ? "bg-gold-400 text-navy-800" : "bg-navy-500 text-white",
+          )}
+        >
+          <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
+        </span>
+      </button>
+      {open ? (
+        <ul className="absolute z-30 mt-2 max-h-72 w-full overflow-auto rounded-xl border border-navy-200 bg-white py-1.5 shadow-xl">
+          {options.map((option) => {
+            const active = option.id === value;
+            return (
+              <li key={option.id}>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={active}
+                  onClick={() => {
+                    onChange(option.id);
+                    setOpen(false);
+                  }}
+                  className={cn(
+                    "mx-1.5 flex w-[calc(100%-0.75rem)] items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-left text-sm text-navy-800",
+                    active ? "bg-navy-50 font-semibold" : "hover:bg-gold-50",
+                  )}
+                >
+                  <RadioMark selected={active} />
+                  <span className="min-w-0 flex-1 truncate">{option.name}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
 export function SensitivityAnalysis() {
   const router = useRouter();
+  const countries = sensitivityCountries();
+  const [country, setCountry] = useState(countries.find((item) => item.id === "us")?.id ?? countries[0]?.id ?? "us");
+  const [year, setYear] = useState(String(PEAK_YEAR));
   const kpiMeta = kpiOption("net-sales");
-  const tornado = sensitivityTornado();
+  const yearOptions = Array.from({ length: FY_MAX - 2026 + 1 }, (_, index) => 2026 + index).map((item) => ({
+    id: String(item),
+    name: item === PEAK_YEAR ? `${item} (peak year)` : String(item),
+  }));
+  const tornado = useMemo(() => sensitivityTornado(country, Number(year)), [country, year]);
 
   return (
     <div className="mx-auto flex min-h-full max-w-[1400px] flex-col rounded-xl border bg-card shadow-sm">
@@ -41,12 +153,19 @@ export function SensitivityAnalysis() {
         </button>
       </header>
 
+      <div className="px-5 pt-4">
+        <div className="grid gap-4 rounded-xl border border-navy-100 bg-navy-50 p-3 sm:grid-cols-2">
+          <FilterSelect label="Country" value={country} options={countries} onChange={setCountry} />
+          <FilterSelect label="Year" value={year} options={yearOptions} onChange={setYear} />
+        </div>
+      </div>
+
       <section className="m-4 rounded-xl border p-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold text-navy-800">Tornado · L+10 net sales</h2>
+            <h2 className="text-sm font-semibold text-navy-800">Tornado · L+10 net sales · {year}</h2>
             <p className="mt-1 max-w-2xl text-xs leading-[1.4] text-muted-foreground">
-              A bar to the left is the downside value. A bar to the right is the upside value. Amounts are USD million versus the middle of that driver’s L+10 range.
+              2030 is the peak year. A bar to the left is the downside value. A bar to the right is the upside value.
             </p>
           </div>
           <div className="flex items-center gap-4 text-xs font-semibold text-navy-800">
@@ -84,7 +203,7 @@ export function SensitivityAnalysis() {
 
       <section className="mx-4 mb-4 rounded-xl border border-navy-100 p-3">
         <h2 className="text-sm font-semibold text-navy-800">Driver ranges and impact</h2>
-        <p className="mt-1 text-xs leading-[1.4] text-muted-foreground">L+10 net sales, USD m, when that driver is at its downside or upside value.</p>
+        <p className="mt-1 text-xs leading-[1.4] text-muted-foreground">L+10 net sales, USD m, when that driver is at its downside or upside value. 2030 is the peak year.</p>
         <div className="mt-3 overflow-auto rounded-lg border border-navy-100">
           <table className="w-full text-xs">
             <thead>

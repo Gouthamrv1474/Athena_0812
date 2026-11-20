@@ -2,120 +2,154 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { MonthRangeChip, useVisibleMonths } from "./month-range";
 import { WorkspacePage } from "../chrome";
 import { Dialog } from "../dialog";
 import { Field, SelectInput } from "../form";
 import { Button, Callout, CellInput, Icon } from "../ui";
-import { ExportButton, MONTHS, Matrix, MatrixBar, MonthSelect, matrixCard } from "./market-parts";
+import { ExportButton, FORECAST_MONTHS, Matrix, MatrixBar, matrixCard } from "./market-parts";
 
 const METHODS = { epi: "Epidemiology", vol: "Volume" } as const;
 type Method = keyof typeof METHODS;
 
-const MONTH_RANGES = ["Jan 2026 – May 2026", "Jan 2026 – Dec 2026", "Jan 2026 – Dec 2027"] as const;
 const ABOUT = "Defines baseline physical packs and conversion factors essential for subsequent market tier calculations and manufacturing runs.";
 
 // ---- Epidemiology view ----
 const EPI_ROWS = [
-  { label: "DX Rate", name: "dx-rate", value: "90 %" },
-  { label: "TX Rate", name: "tx-rate", value: "70 %" },
+  { label: "Dx Rate", name: "dx-rate", value: "90 %" },
+  { label: "Tx Rate", name: "tx-rate", value: "70 %" },
   { label: "Eligibility %", name: "eligibility", value: "90 %" },
   { label: "Dosage (In Mg)", name: "dosage-in-mg", value: "300 mg" },
-  { label: "DOT (# of days)", name: "dot-of-days", value: "365 days" },
+  { label: "DoT (# of days)", name: "dot-of-days", value: "365 days" },
   { label: "Compliance (%)", name: "compliance", value: "90 %" },
 ];
 
 // ---- Volume view ----
-const YEARS = [2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033];
-const EXP = ["63,214", "74,967", "88,906", "105,435", "125,038", "148,286", "175,856", "208,552"];
-const STAT_ROWS: { label: string; values: string[] }[] = [
-  { label: "Linear", values: ["56,343", "61,259", "66,175", "71,105", "76,021", "80,938", "85,854", "90,784"] },
-  { label: "Exponential Smoothing", values: EXP },
-  { label: "ARIMA", values: Array(8).fill("41,583") },
-  { label: "SARIMA", values: Array(8).fill("41,583") },
-  { label: "SMA-Auto", values: ["47,008", "48,484", "49,843", "48,445", "48,924", "49,071", "48,813", "48,936"] },
-  { label: "Holt-Winter (Add/Mul)", values: EXP },
-];
-const BASELINE = Array(8).fill("56,343");
+const HISTORY = 12; // first 12 months are actuals
+// Mock monthly forecast per algorithm (same order and labels as the chart series).
+const ALGO_VALUES: Record<string, (i: number) => number> = {
+  linear: (i) => 56343 + 380 * i,
+  exp: (i) => 56343 * 1.012 ** i,
+  arima: () => 41583,
+  sarima: () => 41583,
+  sma: (i) => 48000 + 700 * Math.sin(i / 3),
+  holt: (i) => 56343 * 1.012 ** i,
+};
+const fmtNum = (n: number) => Math.round(n).toLocaleString("en-US");
 
 // ---- Chart ----
 type Series = "linear" | "exp" | "arima" | "sarima" | "sma" | "holt";
-const OBJ = (key: Series, label: string, tip: string, points: string, stroke: string, text: string, bg: string) => ({ key, label, tip, points, stroke, text, bg });
-const SERIES = [
-  OBJ("linear", "Linear", "80,938", "214.3,282.8 286.4,282.8 358.6,280.4 430.7,278.0 502.9,275.6 575.0,273.3 647.1,270.9 719.3,268.5 791.4,266.1 863.6,263.7 935.7,261.4 1007.9,259.0 1080.0,256.6", "stroke-chart-linear", "fill-chart-linear", "bg-chart-linear"),
-  OBJ("exp", "Exponential Smoothing", "148,286", "214.3,282.8 286.4,279.4 358.6,273.8 430.7,267.0 502.9,259.0 575.0,249.6 647.1,238.3 719.3,225.0 791.4,209.2 863.6,190.6 935.7,168.5 1007.9,142.3 1080.0,111.2", "stroke-chart-exp", "fill-chart-exp", "bg-chart-exp"),
-  OBJ("arima", "ARIMA", "41,583", "214.3,282.8 286.4,289.9 358.6,289.9 430.7,289.9 502.9,289.9 575.0,289.9 647.1,289.9 719.3,289.9 791.4,289.9 863.6,289.9 935.7,289.9 1007.9,289.9 1080.0,289.9", "stroke-chart-arima", "fill-chart-arima", "bg-chart-arima"),
-  OBJ("sarima", "SARIMA", "41,583", "214.3,282.8 286.4,289.9 358.6,289.9 430.7,289.9 502.9,289.9 575.0,289.9 647.1,289.9 719.3,289.9 791.4,289.9 863.6,289.9 935.7,289.9 1007.9,289.9 1080.0,289.9", "stroke-chart-sarima", "fill-chart-sarima", "bg-chart-sarima"),
-  OBJ("sma", "SMA-Auto", "49,071", "214.3,282.8 286.4,287.3 358.6,286.6 430.7,285.9 502.9,286.6 575.0,286.4 647.1,286.3 719.3,286.4 791.4,286.3 863.6,286.4 935.7,286.4 1007.9,286.4 1080.0,286.4", "stroke-chart-sma", "fill-chart-sma", "bg-chart-sma"),
-  OBJ("holt", "Holt-Winter (Add/Mul)", "148,286", "214.3,282.8 286.4,279.4 358.6,273.8 430.7,267.0 502.9,259.0 575.0,249.6 647.1,238.3 719.3,225.0 791.4,209.2 863.6,190.6 935.7,168.5 1007.9,142.3 1080.0,111.2", "stroke-chart-holt", "fill-chart-holt", "bg-chart-holt"),
+const SERIES: { key: Series; label: string; stroke: string; text: string; bg: string; fill: string }[] = [
+  { key: "linear", label: "Linear", stroke: "stroke-chart-linear", text: "fill-chart-linear", bg: "bg-chart-linear", fill: "fill-chart-linear" },
+  { key: "exp", label: "Exponential Smoothing", stroke: "stroke-chart-exp", text: "fill-chart-exp", bg: "bg-chart-exp", fill: "fill-chart-exp" },
+  { key: "arima", label: "ARIMA", stroke: "stroke-chart-arima", text: "fill-chart-arima", bg: "bg-chart-arima", fill: "fill-chart-arima" },
+  { key: "sarima", label: "SARIMA", stroke: "stroke-chart-sarima", text: "fill-chart-sarima", bg: "bg-chart-sarima", fill: "fill-chart-sarima" },
+  { key: "sma", label: "SMA-Auto", stroke: "stroke-chart-sma", text: "fill-chart-sma", bg: "bg-chart-sma", fill: "fill-chart-sma" },
+  { key: "holt", label: "Holt-Winter (Add/Mul)", stroke: "stroke-chart-holt", text: "fill-chart-holt", bg: "bg-chart-holt", fill: "fill-chart-holt" },
 ];
-const ACTUAL_POINTS = "70.0,296.5 142.1,292.6 214.3,282.8";
+const actualAt = (idx: number) => (idx < HISTORY ? 40000 + 450 * idx : null);
+const valueAt = (key: Series, idx: number) => (idx < HISTORY ? null : ALGO_VALUES[key](idx));
 // Tooltip rows and legend are listed alphabetically, as in the design.
-const TIP_ORDER: Series[] = ["arima", "exp", "holt", "linear", "sarima", "sma"];
-const TIPS = TIP_ORDER.map((k) => SERIES.find((s) => s.key === k)!);
-const LEGEND = [{ label: "Actual", bg: "bg-chart-actual" }, { label: "User Customization", bg: "bg-chart-custom" }, ...TIPS];
-const CHART_YEARS = Array.from({ length: 15 }, (_, i) => 2023 + i);
-const xAt = (i: number) => 70 + (1010 / 14) * i;
+const TIPS = [...SERIES].sort((a, b) => a.label.localeCompare(b.label));
+const LEGEND = [{ label: "Actual", bg: "bg-chart-actual" }, ...TIPS];
 const CHART_TYPES = ["Line", "Area", "Bar"] as const;
+const X0 = 70, X1 = 1080, Y0 = 310, YT = 20;
 
-function Chart() {
-  const [algo, setAlgo] = React.useState<Series>("linear");
+function Chart({ algo, setAlgo }: { algo: Series; setAlgo: (a: Series) => void }) {
+  const months = useVisibleMonths();
   const [type, setType] = React.useState<(typeof CHART_TYPES)[number]>("Line");
+  const [hover, setHover] = React.useState<number | null>(null);
+  const n = months.length;
+  const all = months.flatMap((m) => [actualAt(m.idx), ...SERIES.map((s) => valueAt(s.key, m.idx))]).filter((v): v is number => v !== null);
+  const raw = Math.max(...all, 1) / 4;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const step = Math.ceil(raw / mag) * mag;
+  const x = (i: number) => X0 + ((X1 - X0) * (i + 0.5)) / n;
+  const y = (v: number) => Y0 - ((Y0 - YT) * v) / (step * 4);
+  const pts = (get: (idx: number) => number | null) =>
+    months.flatMap((m, i) => { const v = get(m.idx); return v === null ? [] : [[x(i), y(v)] as const]; });
+  const str = (p: readonly (readonly [number, number])[]) => p.map(([px, py]) => `${px.toFixed(1)},${py.toFixed(1)}`).join(" ");
+  const sel = SERIES.find((s) => s.key === algo)!;
+  const selPts = pts((idx) => valueAt(algo, idx));
+  const actPts = pts(actualAt);
+  const barW = Math.max(1, ((X1 - X0) / n) * 0.7);
+  const labelEvery = Math.ceil(n / 8);
+  const tip = hover === null ? null : months[hover];
+  const tipLeft = hover === null ? 0 : x(hover) > 700 ? x(hover) - 224 : x(hover) + 10;
+
   return (
     <section aria-labelledby="chart-title" className="mx-4 rounded-fx-lg border border-line-200 bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 id="chart-title" className="text-sm leading-5 font-bold text-ink-900">Base Line Volume Trending (Units)</h3>
         <div className="flex items-center gap-3 text-xs leading-4 font-semibold text-ink-800">
           <label htmlFor="f-algo">Select the Algorithm:</label>
-          <select
-            id="f-algo"
-            value={algo}
-            onChange={(e) => setAlgo(e.target.value as Series)}
-            className="h-8 rounded-fx-sm border border-line-200 bg-surface-sunken px-2 text-xs font-normal text-ink-500"
-          >
+          <select id="f-algo" value={algo} onChange={(e) => setAlgo(e.target.value as Series)} className="h-8 rounded-fx-sm border border-line-200 bg-surface-sunken px-2 text-xs font-normal text-ink-500">
             {SERIES.map((s) => (
               <option key={s.key} value={s.key}>{s.label}</option>
             ))}
           </select>
           <div role="group" aria-label="Chart type" className="inline-flex rounded-fx-sm bg-surface-hover p-1">
             {CHART_TYPES.map((t) => (
-              <button
-                key={t}
-                type="button"
-                aria-pressed={type === t}
-                onClick={() => setType(t)}
-                className={cn("rounded-fx-sm px-2 py-1 text-xs font-normal text-ink-500", type === t && "bg-white font-semibold text-ink-900 shadow-fx-xs")}
-              >
+              <button key={t} type="button" aria-pressed={type === t} onClick={() => setType(t)} className={cn("rounded-fx-sm px-2 py-1 text-xs font-normal text-ink-500", type === t && "bg-white font-semibold text-ink-900 shadow-fx-xs")}>
                 {t}
               </button>
             ))}
           </div>
         </div>
       </div>
-      <svg viewBox="0 0 1100 360" role="img" aria-label="Line chart of baseline volume by forecasting algorithm, 2023 to 2037. Values are listed in the table above." className="mt-4 block h-auto w-full font-mono">
+      <svg
+        viewBox="0 0 1100 360"
+        role="img"
+        aria-label={`${type} chart of monthly baseline volume, ${months[0].label} to ${months[n - 1].label}. Values are listed in the table above.`}
+        className="mt-4 block h-auto w-full font-mono"
+        onMouseLeave={() => setHover(null)}
+        onMouseMove={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          const i = Math.floor((((e.clientX - r.left) / r.width) * 1100 - X0) / ((X1 - X0) / n));
+          setHover(i >= 0 && i < n ? i : null);
+        }}
+      >
         {[0, 1, 2, 3, 4].map((i) => (
           <g key={i}>
-            <line x1="70" x2="1080" y1={310 - 72.5 * i} y2={310 - 72.5 * i} strokeDasharray="3 3" className="stroke-chart-grid" />
-            <text x="60" y={314 - 72.5 * i} textAnchor="end" className="fill-chart-axis text-xs">{(i * 150000).toLocaleString("en-US")}</text>
+            <line x1={X0} x2={X1} y1={Y0 - 72.5 * i} y2={Y0 - 72.5 * i} strokeDasharray="3 3" className="stroke-chart-grid" />
+            <text x="60" y={Y0 + 4 - 72.5 * i} textAnchor="end" className="fill-chart-axis text-xs">{(i * step).toLocaleString("en-US")}</text>
           </g>
         ))}
-        {CHART_YEARS.map((y, i) => (
-          <text key={y} x={xAt(i)} y="334" textAnchor="middle" className={cn("text-xs", y === 2031 ? "fill-ink-900 font-bold" : "fill-chart-axis")}>{y}</text>
+        {months.map((m, i) => i % labelEvery === 0 && (
+          <text key={m.label} x={x(i)} y="334" textAnchor="middle" className="fill-chart-axis text-xs">{m.label}</text>
         ))}
-        {SERIES.map((s) => (
-          <polyline key={s.key} points={s.points} fill="none" strokeWidth="2" className={cn(s.stroke, algo !== s.key && "opacity-20")} />
-        ))}
-        <polyline points={ACTUAL_POINTS} fill="none" strokeWidth="2" className="stroke-chart-actual" />
-        <line x1="647.1" x2="647.1" y1="20" y2="310" strokeDasharray="3 3" className="stroke-line-300" />
-        <g transform="translate(540.1,26)">
-          <rect width="214" height="114" rx="6" className="fill-white stroke-line-200" />
-          <text x="10" y="18" className="fill-ink-900 text-xs font-bold">2031</text>
-          {TIPS.map((s, i) => (
-            <React.Fragment key={s.key}>
-              <text x="10" y={36 + 14 * i} className={cn(s.text, "text-[11px]")}>{s.label} :</text>
-              <text x="204" y={36 + 14 * i} textAnchor="end" className={cn(s.text, "text-[11px]")}>{s.tip}</text>
-            </React.Fragment>
-          ))}
-        </g>
+        {type === "Area" && selPts.length > 0 && (
+          <polygon points={`${str(selPts)} ${selPts[selPts.length - 1][0]},${Y0} ${selPts[0][0]},${Y0}`} className={cn(sel.fill, "opacity-20")} />
+        )}
+        {type === "Bar" ? (
+          months.map((m, i) => {
+            const v = actualAt(m.idx) ?? valueAt(algo, m.idx);
+            if (v === null) return null;
+            return <rect key={m.idx} x={x(i) - barW / 2} y={y(v)} width={barW} height={Y0 - y(v)} className={m.idx < HISTORY ? "fill-chart-actual" : sel.fill} />;
+          })
+        ) : (
+          <>
+            {SERIES.map((s) => (
+              <polyline key={s.key} points={str(pts((idx) => valueAt(s.key, idx)))} fill="none" strokeWidth="2" className={cn(s.stroke, algo !== s.key && "opacity-20")} />
+            ))}
+            <polyline points={str(actPts)} fill="none" strokeWidth="2" className="stroke-chart-actual" />
+          </>
+        )}
+        {tip && hover !== null && (
+          <>
+            <line x1={x(hover)} x2={x(hover)} y1={YT} y2={Y0} strokeDasharray="3 3" className="stroke-line-300" />
+            <g transform={`translate(${tipLeft},26)`}>
+              <rect width="214" height="128" rx="6" className="fill-white stroke-line-200" />
+              <text x="10" y="18" className="fill-ink-900 text-xs font-bold">{tip.label}</text>
+              {[{ label: "Actual", text: "fill-chart-actual", v: actualAt(tip.idx) }, ...TIPS.map((s) => ({ label: s.label, text: s.text, v: valueAt(s.key, tip.idx) }))].map((r, i) => (
+                <React.Fragment key={r.label}>
+                  <text x="10" y={36 + 14 * i} className={cn(r.text, "text-[11px]")}>{r.label} :</text>
+                  <text x="204" y={36 + 14 * i} textAnchor="end" className={cn(r.text, "text-[11px]")}>{r.v === null ? "–" : fmtNum(r.v)}</text>
+                </React.Fragment>
+              ))}
+            </g>
+          </>
+        )}
       </svg>
       <ul aria-label="Legend" className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-2 rounded-fx-lg border border-line-200 px-4 py-2 text-[11px] text-ink-600">
         {LEGEND.map((l) => (
@@ -129,61 +163,67 @@ function Chart() {
   );
 }
 
-const trendCell = "border border-line-200 px-3 py-2";
+const cell = "border border-line-200 px-3 py-2";
+const stickyHead = "sticky z-10 bg-surface-sunken";
 
-function GroupHead({ rows, label }: { rows: number; label: string }) {
-  return (
-    <th scope="rowgroup" rowSpan={rows} className={cn(trendCell, "w-14 bg-surface-sunken text-center align-middle text-xs font-medium text-ink-400")}>
-      <span className="inline-block rotate-180 [writing-mode:vertical-rl]">{label}</span>
-    </th>
-  );
-}
-
-function VolumeTable() {
+function VolumeTable({ algo, setAlgo }: { algo: Series; setAlgo: (a: Series) => void }) {
+  const f = ALGO_VALUES[algo];
+  const months = useVisibleMonths();
+  const baseline = (i: number) => fmtNum(f(i));
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[52rem] border-collapse text-xs leading-4 text-ink-800">
-        <caption className="sr-only">Baseline volume by trending algorithm, 2026 to 2033</caption>
+      <table className="w-max min-w-full border-collapse text-xs leading-4 text-ink-800">
+        <caption className="sr-only">Monthly baseline volume for the selected algorithm, Jun 2021 to May 2031</caption>
         <thead>
           <tr>
-            {["Category", "Trending Algorithms", ...YEARS].map((h, i) => (
-              <th key={h} scope="col" className={cn(trendCell, "bg-surface-sunken text-start font-semibold", i === 0 && " text-ink-500 ")}>{h}</th>
+            <th scope="col" className={cn(cell, stickyHead, "left-0 w-44 text-start font-semibold text-ink-500")}>Categories</th>
+            <th scope="col" className={cn(cell, stickyHead, "left-44 w-48 text-start font-semibold")}>Select Algorithm</th>
+            {months.map(({ label: m }) => (
+              <th key={m} scope="col" className={cn(cell, "min-w-24 bg-surface-sunken text-start font-semibold")}>{m}</th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {STAT_ROWS.map((r, i) => (
-            <tr key={r.label}>
-              {i === 0 && <GroupHead rows={STAT_ROWS.length} label="Statistical Models" />}
-              <th scope="row" className={cn(trendCell, "text-start font-medium text-ink-800")}>{r.label}</th>
-              {r.values.map((v, j) => (
-                <td key={j} className={cn(trendCell, "text-center tabular-nums")}>{v}</td>
-              ))}
-            </tr>
-          ))}
+          <tr>
+            <th scope="row" className={cn(cell, "sticky left-0 z-10 bg-white text-start font-medium")}>Historical Market Volume</th>
+            <td rowSpan={4} className={cn(cell, "sticky left-44 z-10 bg-white align-top")}>
+              <select
+                aria-label="Select algorithm"
+                value={algo}
+                onChange={(e) => setAlgo(e.target.value as Series)}
+                className="h-8 w-full rounded-fx-sm border border-line-200 bg-surface-sunken px-2 text-xs"
+              >
+                {SERIES.map((s) => (
+                  <option key={s.key} value={s.key}>{s.label}</option>
+                ))}
+              </select>
+            </td>
+            {months.map(({ label: m, idx: i }) => (
+              <td key={m} className={cn(cell, "text-center tabular-nums")}>{i < HISTORY ? fmtNum(40000 + 450 * i) : "–"}</td>
+            ))}
+          </tr>
+          <tr>
+            <th scope="row" className={cn(cell, "sticky left-0 z-10 bg-white text-start font-medium")}>Forecast Volume (Units)</th>
+            {months.map(({ label: m, idx: i }) => (
+              <td key={m} className={cn(cell, "text-center tabular-nums")}>{i < HISTORY ? "–" : baseline(i)}</td>
+            ))}
+          </tr>
           <tr className="bg-warning-bg">
-            <GroupHead rows={2} label="Customization" />
-            <th scope="row" className={cn(trendCell, "text-start font-bold")}>
+            <th scope="row" className={cn(cell, "sticky left-0 z-10 bg-warning-bg text-start font-bold")}>
               Custom YOY Growth (%) <span className="float-end text-[11px] font-normal text-ink-400">Editable</span>
             </th>
-            {YEARS.map((y) => (
-              <td key={y} className={cn(trendCell, "text-center")}>
-                <input
-                  type="text"
-                  name={`yoy-${y}`}
-                  defaultValue="0 %"
-                  aria-label={`Custom YOY growth ${y}`}
-                  className="h-[30px] w-full max-w-20 rounded-fx-sm border border-warning-border bg-white px-2 text-center text-xs"
-                />
+            {months.map(({ label: m, idx: i }) => (
+              <td key={m} className={cell}>
+                <input type="text" name={`yoy-${i + 1}`} defaultValue="0 %" aria-label={`Custom YOY growth ${m}`} className="h-[30px] w-full min-w-16 rounded-fx-sm border border-warning-border bg-white px-2 text-center text-xs" />
               </td>
             ))}
           </tr>
           <tr>
-            <th scope="row" className={cn(trendCell, "text-start font-medium text-ink-800")}>
+            <th scope="row" className={cn(cell, "sticky left-0 z-10 bg-white text-start font-medium")}>
               Custom Baseline (Units) <span className="float-end text-[11px] font-normal text-ink-400">Projected</span>
             </th>
-            {BASELINE.map((v, j) => (
-              <td key={j} className={cn(trendCell, "text-center tabular-nums")}>{v}</td>
+            {months.map(({ label: m, idx: i }) => (
+              <td key={m} className={cn(cell, "text-center tabular-nums")}>{i < HISTORY ? "–" : baseline(i)}</td>
             ))}
           </tr>
         </tbody>
@@ -192,9 +232,19 @@ function VolumeTable() {
   );
 }
 
+function VolumeView() {
+  const [algo, setAlgo] = React.useState<Series>("linear");
+  return (
+    <>
+      <VolumeTable algo={algo} setAlgo={setAlgo} />
+      <Chart algo={algo} setAlgo={setAlgo} />
+    </>
+  );
+}
+
 export function MarketEstimationScreen({ id }: { id: string }) {
-  const [method, setMethod] = React.useState<Method>("epi");
-  const [draft, setDraft] = React.useState<Method>("epi");
+  const [method, setMethod] = React.useState<Method>("vol");
+  const [draft, setDraft] = React.useState<Method>("vol");
   const [config, setConfig] = React.useState(false);
   const [warning, setWarning] = React.useState(false);
 
@@ -225,7 +275,7 @@ export function MarketEstimationScreen({ id }: { id: string }) {
       {method === "epi" ? (
         <div className={matrixCard}>
           <MatrixBar title="Market Estimation" titleId="estimation-title" lead={lead}>
-            <MonthSelect options={MONTH_RANGES} />
+            <MonthRangeChip />
             <ExportButton />
           </MatrixBar>
           <Matrix
@@ -237,8 +287,8 @@ export function MarketEstimationScreen({ id }: { id: string }) {
                 <CellInput
                   type="text"
                   name={`${r.name}-${ci + 1}`}
-                  defaultValue={r.name === "dot-of-days" && ci === 6 ? "no" : r.value}
-                  aria-label={`${r.label} ${MONTHS[ci]}`}
+                  defaultValue={r.value}
+                  aria-label={`${r.label} ${FORECAST_MONTHS[ci]}`}
                 />
               );
             }}
@@ -248,15 +298,14 @@ export function MarketEstimationScreen({ id }: { id: string }) {
       ) : (
         <div className={matrixCard}>
           <MatrixBar title="Market Estimation" titleId="vol-title" lead={lead}>
-            <MonthSelect options={MONTH_RANGES} />
+            <MonthRangeChip />
             <ExportButton />
             <Button variant="tonal" sm>
               <Icon name="filter" />
               Import from IQVIA
             </Button>
           </MatrixBar>
-          <VolumeTable />
-          <Chart />
+          <VolumeView />
           {about}
         </div>
       )}

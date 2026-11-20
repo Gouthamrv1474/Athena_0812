@@ -7,14 +7,14 @@ import { FlowDiagram, FlowLegend } from "./flow-diagram";
 import { StepDetail } from "./step-detail";
 import { useGovernance } from "./governance-store";
 import { PHASES, PHASE_ORDER, rolesFor, type PhaseId } from "@/lib/governance/flow";
-import { PLATFORMS, SOURCES, overrideCount, type PlatformId, type SourceId } from "@/lib/governance/archetypes";
+import { PLATFORMS, SOURCES, overrideCount, type PlatformId, type SourceId } from "@/lib/governance/project-profile";
 import { ACTOR_LABELS } from "@/lib/governance/engine";
 import { cn } from "@/lib/utils";
 
 export function FlowExplorer() {
   const { actor } = useGovernance();
   const [phase, setPhase] = React.useState<PhaseId>("afterL3");
-  const [selected, setSelected] = React.useState<string>("A5");
+  const [selected, setSelected] = React.useState<string>("A4a");
   const [platform, setPlatform] = React.useState<PlatformId>("biosimilars");
   const [source, setSource] = React.useState<SourceId>("in-house");
   const profile = { platform, source };
@@ -28,7 +28,7 @@ export function FlowExplorer() {
         <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-navy-800 text-gold-300"><Sparkles className="size-4" /></span>
         <span className="min-w-0 flex-1 text-sm">
           <span className="block font-semibold text-navy-900">See how the roles work together: guided walkthrough</span>
-          <span className="block text-xs text-muted-foreground">This page is the SME chart, as a map. The walkthrough plays one update across the Forecast Owner, CoE, Country Lead and Co-lead, and Region, switching persona at every step.</span>
+          <span className="block text-xs text-muted-foreground">This page is the SME chart, as a map. The walkthrough plays one update across the Forecast Owner, CoE / Co-owners, Country Team (Editor Lead and Co-lead) and Assumption Reviewer (Region), switching persona at every step.</span>
         </span>
         <ArrowRight className="size-4 text-navy-700 transition-transform group-hover:translate-x-0.5" />
       </Link>

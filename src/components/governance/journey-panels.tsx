@@ -30,7 +30,7 @@ export function DemoClock() {
 export function VersionChain({ c, hideDraft = false }: { c: GovCase; hideDraft?: boolean }) {
   return (
     <Card>
-      <CardHeader className="pb-2"><CardTitle>Versions &amp; SANITY</CardTitle><CardDescription>Published in Athena, then archived in SANITY with their scenarios. The latest is the Source of Truth.</CardDescription></CardHeader>
+      <CardHeader className="pb-2"><CardTitle>Versions &amp; SANITY</CardTitle><CardDescription>Only final versions are pushed to SANITY, with their scenarios. Drafts stay in Athena. The latest is the Source of Truth.</CardDescription></CardHeader>
       <CardContent className="space-y-2">
         {c.versions.length === 0 && <p className="text-xs text-muted-foreground">Nothing pushed to SANITY yet.</p>}
         <ol className="space-y-1.5">
@@ -92,7 +92,7 @@ export function DeadlinePanel({ c }: { c: GovCase }) {
       </CardHeader>
       <CardContent className="space-y-3 text-xs">
         {!d ? (
-          <p className="text-muted-foreground">No request open. Countries are notified automatically after the central baseline (A5), with a default response window the Country team can change.</p>
+          <p className="text-muted-foreground">No request open. Countries are notified automatically after the central baseline (A4a), with a default response window the Country team can change.</p>
         ) : (
           <>
             <div className="grid grid-cols-2 gap-2">

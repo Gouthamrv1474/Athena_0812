@@ -39,7 +39,7 @@ async function StepContent({ params }: StepPageProps) {
 
 export default function StepPage(props: StepPageProps) {
   return (
-    <Suspense fallback={<p className="text-sm text-muted-foreground">Loading step…</p>}>
+    <Suspense fallback={<p role="status" className="text-sm text-muted-foreground">Loading step…</p>}>
       <StepContent {...props} />
     </Suspense>
   );

@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { FORECASTS } from "@/lib/forecast-data";
 import { PHASES, ROLES, STEP_MAP } from "@/lib/governance/flow";
-import { platformLabel, sourceLabel } from "@/lib/governance/archetypes";
+import { platformLabel, sourceLabel } from "@/lib/governance/project-profile";
 import { ACTIVE_ACTORS, ACTOR_LABELS, canAct, formatDay, stepOf, waitingOn } from "@/lib/governance/engine";
 import { useGovernance } from "./governance-store";
 import { DemoClock } from "./journey-panels";

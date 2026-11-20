@@ -3,12 +3,12 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { Badge, Button, CellInput, Icon, PlainButton } from "@/components/fx/ui";
-import { CONTROL, SelectInput } from "@/components/fx/form";
+import { CONTROL } from "@/components/fx/form";
 import { Dialog } from "@/components/fx/dialog";
 import { WorkspacePage } from "@/components/fx/chrome";
+import { MonthRangeChip, useVisibleMonths } from "./month-range";
+import { useSplit } from "./sku-split-parts";
 
-const MONTHS = ["Jan 2021", "Feb 2021", "Mar 2021", "Apr 2021", "May 2021", "Jun 2021", "Jul 2021"];
-const RANGES = ["2026 – 2033", "2026 – 2030", "2026 – 2028"];
 const METHODS = ["Cost Plus Approach", "Originator Benchmark", "Market Price Parity"];
 const SKUS = [
   { n: "SKU 1", d: "10mg Oral" },
@@ -28,14 +28,16 @@ const REVENUE: Row[] = [
 ];
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
+/** Standard input sheet for Demand & Revenue: opens at Annual and opens up to Quarterly and Monthly on demand (24 months from January 2026). */
 function Matrix({ prefix, rows }: { prefix: string; rows: Row[] }) {
+  const months = useVisibleMonths();
   return (
-    <table className="w-full min-w-[62rem] table-fixed border-collapse text-xs leading-4 text-ink-800">
+    <table className="w-max min-w-full border-collapse text-xs leading-4 text-ink-800">
       <caption className="sr-only">{prefix}</caption>
       <thead>
         <tr>
           <th scope="col" className="w-36 border-y border-line-200 bg-surface-sunken py-4 ps-4 pe-2 text-start font-semibold text-ink-800">Categories</th>
-          {MONTHS.map((m) => (
+          {months.map(({ label: m }) => (
             <th key={m} scope="col" className="border-y border-line-200 bg-surface-sunken py-4 ps-4 pe-2 text-start font-semibold text-ink-800">{m}</th>
           ))}
         </tr>
@@ -44,9 +46,9 @@ function Matrix({ prefix, rows }: { prefix: string; rows: Row[] }) {
         {rows.map((r) => (
           <tr key={r.label} className="border-b border-line-200 last:border-b-0">
             <th scope="row" className="py-2 ps-4 pe-2 text-start font-medium text-ink-800">{r.label}</th>
-            {MONTHS.map((m, i) => (
+            {months.map(({ label: m, idx }) => (
               <td key={m} className="p-2">
-                <CellInput type="text" name={`${prefix}-${slug(r.label)}-${i + 1}`} defaultValue={r.value} aria-label={`${r.label} ${m}`} />
+                <CellInput type="text" name={`${prefix}-${slug(r.label)}-${idx + 1}`} defaultValue={r.value} aria-label={`${r.label} ${m}`} />
               </td>
             ))}
           </tr>
@@ -66,18 +68,6 @@ function SelectChip({ children, label, className }: { children: React.ReactNode;
   );
 }
 const CHIP_SELECT = "cursor-pointer appearance-none border-0 bg-transparent pe-2 text-ink-800 focus-visible:outline-none";
-
-function RangeChip() {
-  return (
-    <SelectChip>
-      <Icon name="calendar-blue" className="pointer-events-none" />
-      <span>Months:</span>
-      <select aria-label="Month range" defaultValue={RANGES[0]} className={CHIP_SELECT}>
-        {RANGES.map((r) => <option key={r}>{r}</option>)}
-      </select>
-    </SelectChip>
-  );
-}
 
 function MethodChip({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
@@ -142,7 +132,6 @@ function SkuChips() {
   );
 }
 
-const SECTION_LABEL = "mb-1.5 text-xs leading-4 font-bold text-accent-800 ";
 const HINT = "text-[11px] leading-4 text-ink-500";
 const LINK_BTN = "p-0 text-xs font-medium text-brand-600 hover:underline";
 
@@ -160,14 +149,11 @@ function SearchField({ id, label, lg, children, ...props }: React.InputHTMLAttri
   );
 }
 
-const Req = () => <span aria-hidden className="text-req">*</span>;
-
 export function DemandRevenueScreen({ id }: { id: string }) {
-  const [split, setSplit] = React.useState<"yes" | "no">("no"); // applied view
-  const [draftSplit, setDraftSplit] = React.useState<"yes" | "no">("no");
+  const split = useSplit(); // chosen on Market Segmentation
   const [tab, setTab] = React.useState(0);
   const [open, setOpen] = React.useState<Record<string, boolean>>({ d1: true, r1: true, d2: true, r2: true });
-  const [dialog, setDialog] = React.useState<null | "config" | "sku" | "new-sku">(null);
+  const [dialog, setDialog] = React.useState<null | "new-sku">(null);
   const [method, setMethod] = React.useState(METHODS[0]);
   const [pending, setPending] = React.useState<string | null>(null);
 
@@ -179,29 +165,13 @@ export function DemandRevenueScreen({ id }: { id: string }) {
     <WorkspacePage id={id} slug="demand-revenue">
       {split === "no" && (
         <>
-          <aside aria-labelledby="split-title" className="flex flex-wrap items-center gap-3.5 rounded-fx-lg border border-brand-border bg-brand-50 px-[17px] pb-[17px] pt-[25px]">
-            <span className="flex size-9 flex-none items-center justify-center">
-              <Icon name="callout-archive" />
-            </span>
-            <div className="flex min-w-48 flex-1 flex-col gap-2">
-              <h2 id="split-title" className="text-xs leading-4 font-bold text-brand-800">Do you want SKU Split?</h2>
-              <p className="text-xs leading-[19.5px] text-ink-600">
-                SKU Split allows aggregated demand volume to be calculated based on individual SKU product pack sizes. Add SKU splits to proceed with SKU-level demand estimation.
-              </p>
-            </div>
-            <Button sm className="ms-auto" onClick={() => setDialog("sku")}>Add SKU Split</Button>
-          </aside>
-
           <section aria-label="Demand Estimation" className={card}>
             <div className={BAR}>
               <div className="flex items-center gap-3">
                 <h2 className={TITLE}>Demand Estimation</h2>
-                <Button variant="tonal" sm aria-haspopup="dialog" onClick={() => { setDraftSplit(split); setDialog("config"); }}>
-                  SKU Split <Icon name="chevron-grey" />
-                </Button>
               </div>
               <div className={ACTIONS}>
-                <RangeChip />
+                <MonthRangeChip />
                 <ExportBtn />
                 <CollapseBtn title="Demand Estimation" open={open.d1} onToggle={() => toggle("d1")} />
               </div>
@@ -220,7 +190,7 @@ export function DemandRevenueScreen({ id }: { id: string }) {
                 <MethodChip value={method} onChange={setPending} />
               </div>
               <div className={ACTIONS}>
-                <RangeChip />
+                <MonthRangeChip />
                 <ExportBtn />
                 <CollapseBtn title="Revenue Estimation" open={open.r1} onToggle={() => toggle("r1")} />
               </div>
@@ -265,7 +235,7 @@ export function DemandRevenueScreen({ id }: { id: string }) {
                   {i === 1 && <MethodChip value={method} onChange={setPending} />}
                 </div>
                 <div className={ACTIONS}>
-                  <RangeChip />
+                  <MonthRangeChip />
                   <ExportBtn />
                   <Button sm onClick={() => setDialog("new-sku")}>
                     <Icon name="plus" />Add New SKU
@@ -278,102 +248,6 @@ export function DemandRevenueScreen({ id }: { id: string }) {
           ))}
         </div>
       )}
-
-      <Dialog
-        open={dialog === "config"}
-        onClose={close}
-        title="Configuration"
-        footer={
-          <>
-            <Button variant="secondary" onClick={close}>Cancel</Button>
-            <Button variant="dark" onClick={() => { setSplit(draftSplit); close(); }}>
-              Save Configuration &amp; Proceed <Icon name="check" />
-            </Button>
-          </>
-        }
-      >
-        <div>
-          <h3 className={SECTION_LABEL}>Module Settings 1</h3>
-          <p className="text-lg leading-[26px] font-bold text-ink-900">Demand Estimation</p>
-        </div>
-        <div className="flex flex-col gap-3 rounded-fx-lg border border-line-200 bg-surface-sunken p-4">
-          <div className="flex items-center justify-between gap-3">
-            <h4 id="q-split" className="text-sm leading-5 font-bold text-ink-900">Do you want SKU Split?</h4>
-            <span className="text-[11px] italic text-ink-400">Mandatory</span>
-          </div>
-          <fieldset aria-labelledby="q-split" className="grid grid-cols-2 gap-3 border-0 p-0">
-            {([
-              ["yes", "Yes", "Enabled", "bg-success-bg text-success-700"],
-              ["no", "No", "Selected", "bg-brand-100 text-brand-600"],
-            ] as const).map(([v, label, badge, tone]) => (
-              <label
-                key={v}
-                className="group flex cursor-pointer items-center gap-2 rounded-fx-md border border-line-200 bg-surface-sunken p-3 text-xs text-ink-400 has-[:checked]:border-2 has-[:checked]:border-brand-900 has-[:checked]:bg-white has-[:checked]:font-bold has-[:checked]:text-ink-900 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-600"
-              >
-                <input type="radio" name="split" value={v} checked={draftSplit === v} onChange={() => setDraftSplit(v)} className="m-0 accent-brand-600" /> {label}
-                <span className={cn("ms-auto hidden rounded-fx-sm px-2 text-[10px] leading-4 font-semibold group-has-[:checked]:inline-block", tone)}>{badge}</span>
-              </label>
-            ))}
-          </fieldset>
-          {draftSplit === "no" && <p className={HINT}>Aggregated demand volume will be computed without dis-aggregating individual product pack sizes.</p>}
-        </div>
-        {draftSplit === "yes" && (
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between gap-3">
-              <label htmlFor="f-cfg-sku" className={cn(SECTION_LABEL, "mb-0")}>Select SKU&apos;s</label>
-              <button type="button" className={LINK_BTN}>Select All (4)</button>
-            </div>
-            <div className="relative flex">
-              <input id="f-cfg-sku" type="text" defaultValue="SKU" className={cn(CONTROL, "ps-10")} />
-              <Icon name="search" className="pointer-events-none absolute inset-y-0 start-3 my-auto" />
-            </div>
-            <p className={HINT}>Selected SKU Portfolio (4):</p>
-            <SkuChips />
-          </div>
-        )}
-        <hr className="my-2 border-0 border-t border-line-200" />
-        <div>
-          <h3 className={SECTION_LABEL}>Module Settings 2</h3>
-          <p className="text-lg leading-[26px] font-bold text-ink-900">Price Input</p>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="f-price-method" className="text-xs leading-4 font-bold text-ink-900">
-            Select Methodology <Req />
-          </label>
-          <div className="relative flex">
-            <SelectInput id="f-price-method" options={["Originator / Cost Plus", "Cost Plus", "Originator"]} defaultValue="Originator / Cost Plus" className="h-[41px] text-sm text-ink-900" />
-          </div>
-          <p className={HINT}>Cost benchmarked relative to original innovator brand with manufacturing delta.</p>
-        </div>
-      </Dialog>
-
-      <Dialog
-        open={dialog === "sku"}
-        onClose={close}
-        title="Add SKU Split"
-        footer={
-          <>
-            <Button variant="secondary" onClick={close}>Cancel</Button>
-            <Button variant="dark" onClick={close}>Update Calculation <Icon name="check" /></Button>
-          </>
-        }
-      >
-        <h3 className={SECTION_LABEL}>SKU Selection</h3>
-        <SearchField
-          id="f-new-sku"
-          placeholder="Search"
-          label={
-            <div className="flex items-center justify-between gap-3">
-              <label htmlFor="f-new-sku" className="text-xs leading-4 font-bold text-ink-900">New SKU&apos;s <Req /></label>
-              <button type="button" className={LINK_BTN}>No Selection</button>
-            </div>
-          }
-        >
-          <p className={HINT}>Add SKU splits to proceed with SKU-level demand estimation.</p>
-        </SearchField>
-        <p className={HINT}>Selected SKU Portfolio (4):</p>
-        <SkuChips />
-      </Dialog>
 
       <Dialog
         open={dialog === "new-sku"}

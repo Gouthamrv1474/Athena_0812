@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Database, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { PLATFORMS, SOURCES } from "@/lib/governance/archetypes";
+import { PLATFORMS, SOURCES } from "@/lib/governance/project-profile";
 import { GAP_ITEMS, GAP_STATUSES, METHODS, PEOPLE, SCENARIOS, fmtImpact, fmtValue, ASSUMPTION_MAP, impactOf, QA_CHECKS } from "@/lib/governance/assumptions";
 import { formatDay, type GovCase } from "@/lib/governance/engine";
 import { projectedNetSales, scenarioNetSales } from "@/lib/governance/step-rules";
@@ -61,14 +61,14 @@ export function CreateRequestScreen({ c }: P) {
 export function AssignRolesScreen({ c }: P) {
   const t = useTask(c, "I2");
   return (
-    <ScreenFrame c={c} stepId="I2" title="Assign Owner and Co-owner" intro="The CCO names the Forecast Owner (a role held by one or more people) and the CoE Co-owner who will generate and update the forecast, with a back-up." noteLabel="Assignment note">
+    <ScreenFrame c={c} stepId="I2" title="Assign Owner and Co-owner" intro="The CCO names the Forecast Owner (a role held by one or more people) and the CoE Co-owner who will generate and update the forecast, for primary and bulk-up markets." noteLabel="Assignment note">
       <div className="grid gap-4 md:grid-cols-3">
         <Field label="Forecast Owner" required><SelectInput value={t.val("owner", "")} onChange={(v) => t.set("owner", v)} options={PEOPLE.owners} /></Field>
         <Field label="Co-owner (primary, CoE)" required><SelectInput value={t.val("coowner", "")} onChange={(v) => t.set("coowner", v)} options={PEOPLE.coe} /></Field>
         <Field label="Back-up Co-owner"><SelectInput value={t.val("backup", "")} onChange={(v) => t.set("backup", v)} options={PEOPLE.coe.filter((p) => p !== t.val("coowner", ""))} /></Field>
       </div>
       <div className="rounded-lg border bg-muted/30 p-3 text-sm text-muted-foreground">
-        These people will hold the <b>Forecast Owner</b> and <b>CoE / Co-owners</b> roles for this forecast. The Assumption Owner &amp; Reviewer role is held by Global until L-3.
+        These people will hold the <b>Forecast Owner</b> and <b>CoE / Co-owners</b> roles for this forecast. The Assumption Reviewer role is held by Global until L-3.
       </div>
     </ScreenFrame>
   );
@@ -231,10 +231,10 @@ export function ModelQaScreen({ c }: P) {
 
 // ---------- system steps: SANITY receipt ----------
 
-export function ReceiptScreen({ c, stepId }: P & { stepId: "I7" | "B8" | "A12" }) {
+export function ReceiptScreen({ c, stepId }: P & { stepId: "I7" | "B8" | "A12a" }) {
   const v = c.versions[c.versions.length - 1];
   return (
-    <ScreenFrame c={c} stepId={stepId} title="Published in Athena, archived in SANITY" intro="The final version is published in Athena as the Source of Truth, then archived in SANITY with its scenarios. Drafts and intermediate files stay in Athena. These steps run automatically." noFooter>
+    <ScreenFrame c={c} stepId={stepId} title="Pushed to SANITY" intro="Only the final version is pushed to SANITY, along with its scenarios. It becomes the Source of Truth. Drafts and intermediate files stay in Athena. These steps run automatically." noFooter>
       {v ? (
         <>
           <Facts items={[{ label: "Version", value: `V${v.n}` }, { label: "2031 net sales", value: `$${v.netSales.toFixed(1)}M` }, { label: "Change vs previous", value: fmtImpact(v.delta) }, { label: "Pushed", value: formatDay(v.day) }]} />

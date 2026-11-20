@@ -40,7 +40,7 @@ export const COUNTRIES: Country[] = [
 
 export const COUNTRY_MAP: Record<string, Country> = Object.fromEntries(COUNTRIES.map((c) => [c.code, c]));
 
-/** The country the "Country Lead / Co-lead" demo users belong to. Other countries appear as submitted by their own teams. */
+/** The country the "Country Team (Editor Lead / Co-lead)" demo users belong to. Other countries appear as submitted by their own teams. */
 export const OWN_COUNTRY = "DE";
 
 export type Proposal = { value: number; evidence: string; by: string };

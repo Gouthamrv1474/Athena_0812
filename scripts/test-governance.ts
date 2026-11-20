@@ -2,7 +2,14 @@
 // No framework: a tiny harness, so the suite has no extra dependencies beyond esbuild (used to bundle it).
 
 import { seedState, walkthroughStart } from "@/lib/governance/seed";
+import { whyCannotAct, whyCannotMarkL3, whyCannotStartCycle, newCase, initialState } from "@/lib/governance/engine";
+import { gatingMatrix } from "@/lib/governance/gating-matrix";
+import { STEPS as FLOW_STEPS } from "@/lib/governance/flow";
+import { requirements as stepRequirements } from "@/lib/governance/step-rules";
+import { aggregate, buildPeriods, expandedFor, reconciles, sharesAddUp, spread, visibleColumns } from "@/lib/granularity";
 import * as Engine from "@/lib/governance/engine";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
 import {
   ACTIVE_ACTORS,
   DEFAULT_WINDOW_DAYS,
@@ -32,7 +39,7 @@ import {
   tasksFor,
   type GovState,
 } from "@/lib/governance/engine";
-import { rolesFor, STEPS, type ActorId } from "@/lib/governance/flow";
+import { rolesFor, ROLES, STEPS, type ActorId } from "@/lib/governance/flow";
 import { beatsFor, WALKTHROUGH_FORECAST as WT, type Beat } from "@/lib/governance/walkthrough";
 import { blockers, changedRows, requirements } from "@/lib/governance/step-rules";
 import { STEP_GUIDE } from "@/lib/governance/step-guide";
@@ -85,7 +92,7 @@ test("seed: six forecasts sit at the intended steps", () => {
   eq(Object.keys(s.cases).length, FORECASTS.length);
   eq(
     ["sdz-ustekinumab", "sdz-denosumab", "sdz-edaravone", "sdz-liraglutide", "sdz-aflibercept", "sdz-daptomycin"].map((id) => step(s, id)),
-    ["A7", "A10", "B2", "A4", "A8", "I3"],
+    ["A8", "A11", "B2", "A4", "A9", "I3"],
   );
 });
 
@@ -139,7 +146,7 @@ test("full lifecycle: every step enforces who may act and what must be valid", (
     if (st) {
       visited.add(st.id);
       const allowed = ACTORS.filter((a) => canAct(s, c, a));
-      const expected = ACTORS.filter((a) => st.id === "A10" ? ["accountable", "region"].includes(a) : st.also?.includes(a) || rolesFor(a, c.lifecycle).includes(st.role));
+      const expected = ACTORS.filter((a) => st.id === "A11" ? ["accountable", "region"].includes(a) : st.also?.includes(a) || rolesFor(a, c.lifecycle).includes(st.role));
       eq([...allowed].sort(), [...expected].sort(), `who can act at ${st.id}`);
       for (const a of ACTORS.filter((x) => !allowed.includes(x))) {
         for (const action of st.actions) ok(act(s, WT, { actor: a, actionId: action.id, autofill: true }) === s, `${a} must not act at ${st.id}`);
@@ -153,7 +160,7 @@ test("full lifecycle: every step enforces who may act and what must be valid", (
     s = perform(s, WT, b);
     ok(b.done!(s.cases[WT]), `beat ${b.id} did not complete`);
   }
-  const needed = STEPS.filter((x) => x.kind !== "optional" && x.kind !== "event" && x.kind !== "system" && !["A3", "B3", "A11"].includes(x.id)).map((x) => x.id);
+  const needed = STEPS.filter((x) => x.kind !== "optional" && x.kind !== "event" && x.kind !== "system" && !["A3", "B3", "A12"].includes(x.id)).map((x) => x.id);
   eq(needed.filter((id) => !visited.has(id)), [], "steps never exercised");
   eq(s.cases[WT].version, 3);
 });
@@ -172,7 +179,7 @@ test("both walkthrough modes end on the same versions", () => {
 
 // ---------------------------------------------------------------- publish, archive and scenarios (Q7)
 
-test("approving publishes in Athena and archives in SANITY with the chosen scenarios", () => {
+test("approving pushes the final version to SANITY with the chosen scenarios", () => {
   let s = walkthroughStart(seedState(), WT, "full");
   for (const b of beatsFor("full").slice(0, 6)) s = perform(s, WT, b);
   const c = s.cases[WT];
@@ -180,7 +187,7 @@ test("approving publishes in Athena and archives in SANITY with the chosen scena
   const v = c.versions[0];
   eq(v.scenarios.map((x) => x.id), ["base", "upside", "downside"]);
   ok(v.archivedDay !== undefined, "archived");
-  ok(c.audit.some((a) => a.action.includes("published in Athena")) && c.audit.some((a) => a.action.includes("archived in SANITY")), "both steps logged");
+  ok(c.audit.some((a) => a.action.includes("pushed to SANITY")) && c.audit.some((a) => a.action.includes("stored in SANITY")), "both steps logged");
 });
 
 test("the aligned version is marked aligned; the archive follows the notification", () => {
@@ -220,21 +227,21 @@ test("B7 reject returns to B4; approve publishes the next version", () => {
   eq([step(done, id), done.cases[id].version], [null, 2]);
 });
 
-test("A8: one rejected assumption sends the submission back to A7; accept needs every row accepted", () => {
+test("A9: one rejected assumption sends the submission back to A8; accept needs every row accepted", () => {
   const s = seedState();
   const id = "sdz-aflibercept";
   ok(act(s, id, { actor: "region", actionId: "accept" }) === s, "accept before reviewing must be blocked");
   const rej = go(s, id, "region", "reject");
-  eq(step(rej, id), "A7");
-  ok(blockers(rej.cases[id], "A7", "next"), "resubmitting without editing the rejected row must be blocked");
+  eq(step(rej, id), "A8");
+  ok(blockers(rej.cases[id], "A8", "next"), "resubmitting without editing the rejected row must be blocked");
   const rejected = Object.entries(rej.cases[id].review).flatMap(([k, m]) => Object.entries(m).filter(([, v]) => v.status === "rejected").map(([a]) => [k, a] as const))[0];
   let r2 = setProposal(rej, id, { actor: "country-colead", country: rejected[0], assumptionId: rejected[1], value: 41, evidence: "Tender dossier attached" });
-  eq(blockers(r2.cases[id], "A7", "next"), null);
+  eq(blockers(r2.cases[id], "A8", "next"), null);
   r2 = go(r2, id, "country", "next");
   r2 = go(r2, id, "region", "accept");
-  eq(step(r2, id), "A9");
+  eq(step(r2, id), "A10");
   const mixed = setReview(s, id, { actor: "region", country: "DE", assumptionId: "tender-discount", status: "rejected", comment: "no" });
-  ok(blockers(mixed.cases[id], "A8", "accept"), "accept must be blocked with a rejected row");
+  ok(blockers(mixed.cases[id], "A9", "accept"), "accept must be blocked with a rejected row");
 });
 
 test("confirm as is (B3 / A3) records a reason and creates no new version", () => {
@@ -268,7 +275,7 @@ test("only authorised actors can start a cycle; only the Owner can mark L-3", ()
   ok(markL3(s, id, { actor: "region" }) === s, "Region must not mark L-3 on a Global-owned project");
   const l3 = markL3(s, id, { actor: "accountable" });
   eq(l3.cases[id].lifecycle, "afterL3");
-  ok(l3.cases[id].holders.aor[0].includes("Region"), "Assumption Owner & Reviewer passes to Region");
+  ok(l3.cases[id].holders.aor[0].includes("Region"), "Assumption Reviewer passes to Region");
   ok(markL3(l3, id, { actor: "accountable" }) === l3, "L-3 can only be marked once");
   for (const a of ["accountable", "stakeholders", "region"] as ActorId[]) ok(startCycle(l3, id, { actor: a }) !== l3, `${a} may start a cycle`);
 });
@@ -298,13 +305,13 @@ test("Q4: on a regional Generics and AI BD project the Region is the Forecast Ow
 
 // ---------------------------------------------------------------- Country steps, Q1 and Q8
 
-test("A4 baseline notifies Countries automatically (A5) and creates a default deadline", () => {
+test("A4 baseline notifies Countries automatically (A4a) and creates a default deadline", () => {
   let s = seedState();
   const id = "sdz-liraglutide";
   eq(step(s, id), "A4");
   s = go(s, id, "fc-coe", "next");
   const c = s.cases[id];
-  eq(c.stepId, "A6");
+  eq(c.stepId, "A7");
   eq(c.countries, ["DE", "FR", "IT"]);
   ok(c.holders["country-lead"].length === 3 && c.holders["country-coleads"].length > 0, "Editor Leads and Co-leads created");
   eq(c.deadline!.dueDay - c.deadline!.setDay, DEFAULT_WINDOW_DAYS);
@@ -330,20 +337,20 @@ test("Q1: the Country team proposes the date; the Forecast Owner can modify or n
 test("Q8: lead-only by default; any Co-lead when switched", () => {
   let s = seedState();
   const id = "sdz-ustekinumab";
-  eq(step(s, id), "A7");
+  eq(step(s, id), "A8");
   s = fillStep(s, id, { actor: "country-colead" });
   ok(act(s, id, { actor: "country-colead", actionId: "next" }) === s, "Co-lead cannot submit by default");
-  eq(step(act(setSetting(s, "q8", "any"), id, { actor: "country-colead", actionId: "next" }), id), "A8");
-  eq(step(act(s, id, { actor: "country", actionId: "next" }), id), "A8");
+  eq(step(act(setSetting(s, "q8", "any"), id, { actor: "country-colead", actionId: "next" }), id), "A9");
+  eq(step(act(s, id, { actor: "country", actionId: "next" }), id), "A9");
 });
 
-test("A6 needs SME input and a proposed date before A7", () => {
+test("A7 needs SME input and a proposed date before A8", () => {
   let s = seedState();
   const id = "sdz-liraglutide";
   s = go(s, id, "fc-coe", "next");
-  eq(step(s, id), "A6");
+  eq(step(s, id), "A7");
   ok(act(s, id, { actor: "country-colead", actionId: "next" }) === s, "blocked without SME input");
-  eq(step(go(s, id, "country-colead", "next"), id), "A7");
+  eq(step(go(s, id, "country-colead", "next"), id), "A8");
 });
 
 // ---------------------------------------------------------------- the handshake (Q5)
@@ -351,15 +358,15 @@ test("A6 needs SME input and a proposed date before A7", () => {
 test("Q5: alignment is required: both confirm with a rationale; there is no override", () => {
   const seeded = seedState();
   const id = "sdz-denosumab";
-  eq(step(seeded, id), "A10");
+  eq(step(seeded, id), "A11");
   const s: GovState = { ...seeded, cases: { ...seeded.cases, [id]: { ...seeded.cases[id], handshake: { global: false, region: false, notes: [] } } } };
   const one = confirmHandshake(s, id, { actor: "region", side: "region", note: "agree" });
-  eq(step(one, id), "A10");
+  eq(step(one, id), "A11");
   eq(step(confirmHandshake(one, id, { actor: "accountable", side: "global", note: "ok" }), id), "A13");
   ok(confirmHandshake(s, id, { actor: "country", side: "region", note: "x" }) === s, "non-holder cannot confirm");
   ok(confirmHandshake(s, id, { actor: "region", side: "region", note: " " }) === s, "rationale required");
   const open = recordNotAligned(s, id, { actor: "accountable", note: "Price assumption still open" });
-  eq(step(open, id), "A10");
+  eq(step(open, id), "A11");
   eq([open.cases[id].handshake.global, open.cases[id].handshake.region], [false, false]);
   ok(open.cases[id].audit.some((a) => a.action.includes("Alignment not yet reached")), "recorded");
   ok(recordNotAligned(s, id, { actor: "country", note: "x" }) === s, "only the two sides can record it");
@@ -390,7 +397,7 @@ test("deadline: reminders D-3..D-1, escalation on D+1, nothing once input is rec
 
 // ---------------------------------------------------------------- shared file, versions and the money maths
 
-test("proposals: only notified countries, only at A7, only authorised; editing clears review", () => {
+test("proposals: only notified countries, only at A8, only authorised; editing clears review", () => {
   const s = seedState();
   const id = "sdz-ustekinumab";
   const base = { country: "DE", assumptionId: "retail-share", value: 35, evidence: "e" } as const;
@@ -432,7 +439,7 @@ test("B4 draft changes feed the published version; only the CoE edits global ass
   ok(act(t, id, { actor: "fc-coe", actionId: "next" }) === t, "no change means no submit");
 });
 
-test("QA checks must pass before B5 / A9 submit; running them stores results", () => {
+test("QA checks must pass before B5 / A10 submit; running them stores results", () => {
   let s = seedState();
   const id = "sdz-edaravone";
   s = go(s, id, "accountable", "yes");
@@ -489,7 +496,7 @@ test("task queues follow roles; the read-only Audience has none", () => {
   const s = seedState();
   ok(tasksFor(s, "accountable").some((t) => t.forecastId === "sdz-edaravone"), "Owner has the B2 decision");
   ok(tasksFor(s, "fc-coe").some((t) => t.forecastId === "sdz-daptomycin"), "CoE has I3");
-  ok(tasksFor(s, "country-colead").some((t) => t.forecastId === "sdz-ustekinumab"), "Co-lead has A7");
+  ok(tasksFor(s, "country-colead").some((t) => t.forecastId === "sdz-ustekinumab"), "Co-lead has A8");
   eq(tasksFor(s, "audience"), []);
   eq(tasksFor(s, "governance"), []);
 });
@@ -522,12 +529,166 @@ test("AI degraded mode: Global must acknowledge before confirming the handshake"
 test("every flow step has a purpose text and a definition; the SME answers are recorded", () => {
   for (const st of STEPS) {
     ok(st.label && st.detail, `${st.id} has label and detail`);
-    if (st.kind !== "event" && st.kind !== "optional" && st.id !== "A11") ok(STEP_GUIDE[st.id]?.purpose, `${st.id} has a guide`);
-    if (st.kind !== "optional" && st.kind !== "event" && st.kind !== "system") ok(st.actions.length > 0 || st.id === "A10" || st.id === "A11", `${st.id} has actions`);
+    if (st.kind !== "event" && st.kind !== "optional" && st.id !== "A12") ok(STEP_GUIDE[st.id]?.purpose, `${st.id} has a guide`);
+    if (st.kind !== "optional" && st.kind !== "event" && st.kind !== "system") ok(st.actions.length > 0 || st.id === "A11" || st.id === "A12", `${st.id} has actions`);
     if (st.kind === "system") ok(st.effect, `${st.id} system step names its effect`);
   }
   eq(OPEN_QUERIES.filter((q) => q.status === "Open").map((q) => q.id), ["Q8"]);
   for (const q of OPEN_QUERIES.filter((x) => x.status === "Answered")) ok(q.answer, `${q.id} keeps the SME answer`);
+});
+
+// ---------------------------------------------------------------- gating reasons (5.9)
+
+test("gating: every refusal has a plain reason", () => {
+  const st = initialState();
+  const c = newCase("g", { platform: "biosimilars", source: "in-house" }, 400);
+  c.lifecycle = "afterL3"; c.phase = "afterL3"; c.stepId = "A9";
+  eq(whyCannotAct(st, c, "region", "accept"), null);
+  ok(/belongs to .*Assumption Reviewer/.test(whyCannotAct(st, c, "fc-coe", "accept") ?? ""), "wrong persona gets a reason naming who holds the task");
+  ok(/not available at this step/.test(whyCannotAct(st, c, "region", "nonsense") ?? ""), "unknown action has a reason");
+  c.stepId = "A8";
+  ok(/open query Q8/.test(whyCannotAct(st, c, "country-colead", "next") ?? ""), "Q8 gate has a reason");
+  eq(whyCannotAct(st, c, "country", "next"), null);
+  c.stepId = null;
+  ok(/no task in progress/i.test(whyCannotAct(st, c, "region", "accept") ?? ""), "idle case has a reason");
+});
+
+test("gating: update cycle and L-3 gates give reasons and match the engine", () => {
+  const c = newCase("g2", { platform: "biosimilars", source: "in-house" }, 400);
+  c.lifecycle = "initial";
+  ok(/still being created/.test(whyCannotStartCycle(c, "accountable") ?? ""), "no cycle during Initial");
+  c.lifecycle = "beforeL3";
+  c.stepId = null;
+  eq(whyCannotStartCycle(c, "accountable"), null);
+  eq(whyCannotStartCycle(c, "stakeholders"), null);
+  ok(/Only the Forecast Owner, authorised stakeholders or Region/.test(whyCannotStartCycle(c, "audience") ?? ""), "audience cannot request");
+  c.stepId = "B4";
+  ok(/already running \(step B4\)/.test(whyCannotStartCycle(c, "accountable") ?? ""), "no second cycle");
+  ok(/running \(step B4\)/.test(whyCannotMarkL3(c, "accountable") ?? ""), "no L-3 mid-cycle");
+  c.stepId = null;
+  eq(whyCannotMarkL3(c, "accountable"), null);
+  ok(/Only the Forecast Owner can mark L-3/.test(whyCannotMarkL3(c, "region") ?? ""), "only the owner marks L-3");
+  c.lifecycle = "afterL3";
+  ok(/already been reached/.test(whyCannotMarkL3(c, "accountable") ?? ""), "L-3 cannot be marked twice");
+  // The engine refuses exactly when a reason exists.
+  const s = seedState();
+  const id = Object.keys(s.cases).find((k) => s.cases[k].stepId === null && s.cases[k].lifecycle === "beforeL3");
+  if (id) {
+    ok(Engine.markL3(s, id, { actor: "region" }) === s, "engine refuses L-3 for Region");
+    ok(Engine.markL3(s, id, { actor: "accountable" }) !== s, "engine allows L-3 for the owner");
+    ok(Engine.startCycle(s, id, { actor: "audience" }) === s, "engine refuses a request from the audience");
+  }
+});
+
+test("gating: the state and action matrix covers every step and agrees with canAct", () => {
+  const rows = gatingMatrix();
+  eq(rows.length, FLOW_STEPS.length);
+  for (const r of rows) {
+    const step = FLOW_STEPS.find((x) => x.id === r.stepId)!;
+    eq(r.actions.length, step.actions.length, `${r.stepId} actions`);
+  }
+  eq([...rows.find((r) => r.stepId === "A8")!.who].sort(), ["country", "country-colead"]);
+  eq(rows.find((r) => r.stepId === "A9")!.who, ["region"]);
+});
+
+// ---------------------------------------------------------------- messages (5.15)
+
+test("messages: every requirement hint says what is wrong and what to do, in plain words", () => {
+  const seen = new Set<string>();
+  for (const stp of FLOW_STEPS) {
+    const c = newCase("m", { platform: "biosimilars", source: "in-house" }, 400);
+    c.lifecycle = stp.phase; c.phase = stp.phase; c.stepId = stp.id;
+    for (const a of stp.actions) for (const r of stepRequirements(c, stp.id, a.id)) {
+      if (seen.has(r.hint)) continue;
+      seen.add(r.hint);
+      ok(/^[A-Z][^.]*\. [A-Z][^.]*\.$/.test(r.hint), `two sentences, problem then action: "${r.hint}"`);
+      ok(r.hint.length <= 140, `short enough to read at a glance: "${r.hint}"`);
+      ok(!/\b(AOR|engine|null|undefined|Q\d)\b/.test(r.hint), `no jargon or codes: "${r.hint}"`);
+    }
+  }
+  ok(seen.size >= 25, "the catalogue is not empty");
+});
+
+// ---------------------------------------------------------------- progressive granularity (5.11)
+
+test("granularity: a summary is always made from its detail", () => {
+  eq(aggregate([10, 20, 30], "sum"), 60);
+  eq(aggregate([90, 70], "avg"), 80);
+  eq(aggregate([100, 50], "avg", [3, 1]), 87.5);
+  eq(aggregate([], "sum"), 0);
+});
+
+test("granularity: spreading a summary keeps the shape of the detail and reconciles", () => {
+  const out = spread([10, 20, 30], 120, "sum");
+  eq(out, [20, 40, 60]);
+  ok(reconciles(120, out, "sum").ok, "spread detail adds to the new total");
+  ok(reconciles(90, spread([60, 80], 90, "avg"), "avg").ok, "spread rates average to the new value");
+  eq(spread([0, 0, 0], 90, "avg"), [90, 90, 90]);
+  eq(spread([0, 0], 100, "sum", [3, 1]), [75, 25]);
+  const byCountry = spread([0, 0, 0, 0, 0], 400, "sum", [0.3, 0.25, 0.18, 0.15, 0.12]);
+  eq(byCountry, [120, 100, 72, 60, 48]);
+  ok(reconciles(400, byCountry, "sum").ok, "countries add up to the global total");
+});
+
+test("granularity: expanding and collapsing time never changes a value", () => {
+  const p = buildPeriods(24);
+  eq(p.map((y) => y.key), ["2026", "2027"]);
+  eq(p[0].children.map((q) => q.key), ["2026-Q1", "2026-Q2", "2026-Q3", "2026-Q4"]);
+  eq(visibleColumns(p, new Set()).length, 2);
+  eq(visibleColumns(p, expandedFor(p, "quarter")).length, 2 + 8);
+  eq(visibleColumns(p, expandedFor(p, "month")).length, 2 + 8 + 24);
+  const short = buildPeriods(5);
+  eq(short[0].months, [0, 1, 2, 3, 4]);
+  eq(short[0].children.map((q) => q.months.length), [3, 2]);
+  const months = Array(24).fill(10);
+  months[14] = 22;
+  eq(aggregate(p[1].months.map((m) => months[m]), "avg"), 11);
+});
+
+test("granularity: shares must add to 100", () => {
+  ok(sharesAddUp([0.3, 0.25, 0.18, 0.15, 0.12]).ok, "country shares add to 100%");
+  ok(!sharesAddUp([0.3, 0.25, 0.18, 0.15, 0.09]).ok, "97% is caught");
+  ok(reconciles(100, [60, 40], "sum").ok && !reconciles(100, [60, 30], "sum").ok, "segment shares reconcile to 100");
+});
+
+// ---------------------------------------------------------------- terminology (WS1 roles workbook and RACI deck)
+
+test("terminology: role, persona and storage names match the WS1 workbook and RACI deck", () => {
+  const corpus = JSON.stringify({ steps: FLOW_STEPS, roles: Engine.ACTOR_LABELS, guide: STEP_GUIDE, queries: OPEN_QUERIES, walk: beatsFor("full") });
+  const banned: [RegExp, string][] = [
+    [/Assumption Owner/, "the role is the Assumption Reviewer"],
+    [/Regional Lead|Country Lead|Cross-Functional|Forecasting CoE|Forecasting Center/i, "use CoE / Co-owners, Country Team, Requestor and Assumption Reviewer (Region)"],
+    [/\bSanity\b/, "write SANITY in capitals"],
+    [/archived in SANITY|Publish V1 in Athena|back-up/, "only final versions are pushed to SANITY; assign primary and bulk-up markets"],
+  ];
+  for (const [re, why] of banned) {
+    const hit = corpus.match(re);
+    // Q2 and the Q4 question quote the workbook's own wording about the retired term, so they are exempt from the archetype check only.
+    ok(!hit, `"${hit?.[0]}" must not appear: ${why}`);
+  }
+  eq(Engine.ACTOR_LABELS.accountable, "Forecast Owner");
+  eq(Engine.ACTOR_LABELS["fc-coe"], "CoE / Co-owners");
+  ok(ROLES_LABELS().includes("SANITY (storage)") && ROLES_LABELS().includes("Region Assumption Input / Editor") && ROLES_LABELS().includes("Country Assumption Editor Lead"), "lane names match the workbook");
+});
+function ROLES_LABELS(): string[] { return Object.values(ROLES).map((r) => r.label); }
+
+test("terminology: UI source files use the workbook wording", () => {
+  const files: string[] = [];
+  const walk = (d: string) => { for (const n of readdirSync(d)) { const f = join(d, n); statSync(f).isDirectory() ? walk(f) : /\.(tsx?|mjs)$/.test(n) && files.push(f); } };
+  walk(join(process.cwd(), "src"));
+  const banned: [RegExp, string][] = [
+    [/"Sanity"|Sanity(?! ?[a-z])/, "write SANITY in capitals"],
+    [/"In-house Product"|"BD Product"/, "Product Source is In-house or BD"],
+    [/options: \["Base", "Low", "High"\]/, "scenarios are Base, Upside and Downside"],
+    [/Assumption Owner|Regional Lead|Country Lead|Forecasting CoE/, "use the workbook role names"],
+  ];
+  for (const f of files) {
+    const text = readFileSync(f, "utf8");
+    for (const [re, why] of banned) {
+      const hit = text.match(re);
+      ok(!hit, `${f.replace(process.cwd(), "")}: "${hit?.[0]}" must not appear: ${why}`);
+    }
+  }
 });
 
 console.log(`\ngovernance tests: ${pass} passed, ${fail} failed`);
