@@ -9,13 +9,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Section, Field, inputClass } from "@/components/forecast/section";
 import { cn } from "@/lib/utils";
 import { formatClock, formatDay, formatTimestamp } from "@/lib/display";
-import { setReviewIdentity, useReviewIdentity } from "@/lib/review-identity";
+import { APPROVER_ROLE, REVIEWER_ROLE, setReviewIdentity, useReviewIdentity } from "@/lib/review-identity";
 import {
   REVIEW_FORECASTS, REVIEW_STEPS, REVIEW_STORAGE_KEY, REVIEW_USERS, baseRowIds, decideItem, decideReviewVersion, decisionItems, derivedFromVersion,
   initialReviewVersions, inactiveEditedTables, isReviewVersion, reviewVersionStatus, submitReviewVersion, tableEdits, versionLabels, versionState, versionTables,
   type ReviewUser, type ReviewVersion,
 } from "@/lib/review-model";
 import { ScopeSection, StructuralSection } from "./structural-section";
+import { getForecast } from "@/lib/forecast-data";
 import { InactiveTableHistory, TableReview } from "./table-review";
 
 const INITIAL = JSON.stringify(initialReviewVersions());
@@ -66,8 +67,8 @@ export function ReviewPage({ initialForecastId, initialVersion }: Props) {
   const forecastVersions = versions.filter((item) => item.forecastId === forecastId).sort((a, b) => b.number - a.number);
   const version = versionId ? forecastVersions.find((item) => item.id === versionId || `v${item.number}` === versionId) : forecastVersions[0];
   const isApprover = userId === "owner";
-  const user: ReviewUser = isApprover ? { id: `owner:${forecastId}`, name: forecast?.owner ?? "Approver", specialty: "Approver", stage: "owner" } : REVIEW_USERS.find((item) => item.id === userId) ?? REVIEW_USERS[0];
-  useEffect(() => { setReviewIdentity({ actorId: isApprover ? "owner" : user.id, name: user.name, title: user.specialty, role: isApprover ? "Approver" : "Reviewer" }); }, [isApprover, user.id, user.name, user.specialty]);
+  const user: ReviewUser = isApprover ? { id: `owner:${forecastId}`, name: forecast?.owner ?? "Approver", specialty: "Global team", stage: "owner" } : REVIEW_USERS.find((item) => item.id === userId) ?? REVIEW_USERS[0];
+  useEffect(() => { setReviewIdentity({ actorId: isApprover ? "owner" : user.id, name: user.name, title: user.specialty, role: isApprover ? APPROVER_ROLE : REVIEWER_ROLE }); }, [isApprover, user.id, user.name, user.specialty]);
   useEffect(() => {
     const targets = ["review-scope", "review-structure", "review-parameters", "review-approval"].map((id) => document.getElementById(id)).filter((el): el is HTMLElement => !!el);
     if (!targets.length) return;
@@ -144,7 +145,7 @@ export function ReviewPage({ initialForecastId, initialVersion }: Props) {
       <Section title="Version">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Selected version"><select className={inputClass} value={version.id} onChange={(event) => { setVersionId(event.target.value); reset(); }}>{forecastVersions.map((item) => <option key={item.id} value={item.id}>{`Version ${labelOf(item)}${item.number === baseVersion?.number ? " · Base case" : ""}`}</option>)}</select></Field>
-          <Field label="Demo view / person"><select className={inputClass} value={userId} onChange={(event) => { const selected = REVIEW_USERS.find((item) => item.id === event.target.value); setReviewIdentity(selected ? { actorId: selected.id, name: selected.name, title: selected.specialty, role: "Reviewer" } : { actorId: "owner", name: forecast.owner, title: "Approver", role: "Approver" }); setRejecting(false); }}>{REVIEW_USERS.map((item) => <option key={item.id} value={item.id}>{item.name} · Team member / Reviewer</option>)}<option value="owner">{forecast.owner} · Approver</option></select></Field>
+          <Field label="Demo view / person"><select className={inputClass} value={userId} onChange={(event) => { const selected = REVIEW_USERS.find((item) => item.id === event.target.value); setReviewIdentity(selected ? { actorId: selected.id, name: selected.name, title: selected.specialty, role: REVIEWER_ROLE } : { actorId: "owner", name: forecast.owner, title: "Global team", role: APPROVER_ROLE }); setRejecting(false); }}>{REVIEW_USERS.map((item) => <option key={item.id} value={item.id}>{item.name} · {REVIEWER_ROLE}</option>)}<option value="owner">{forecast.owner} · {APPROVER_ROLE}</option></select></Field>
         </div>
         <p className="text-sm text-muted-foreground">Illustrative example data, stored in this browser only. The demo person selector does not enforce permissions.</p>
         {(historical || version.submitted || isBase) && <p className="flex items-start gap-2 rounded-lg bg-[var(--review-pale)] p-3 text-sm"><LockKeyhole className="mt-0.5 size-4 shrink-0" />{isBase ? "Version 1 is preserved as loaded. Changes belong in a new iteration, made in the Forecast." : version.ownerDecision ? "The Approver's decision is recorded on this preserved version. Further edits belong in a new iteration." : version.submitted ? "This submitted version is preserved while the Approver reviews it. Further team edits belong in a new iteration." : "This earlier iteration is preserved. Continue edits in the latest iteration."}</p>}
@@ -163,7 +164,7 @@ export function ReviewPage({ initialForecastId, initialVersion }: Props) {
         </span>
       </nav>
 
-      <div id="review-scope" className="scroll-mt-44"><ScopeSection product={forecast.product} state={state} lineage={lineage} /></div>
+      <div id="review-scope" className="scroll-mt-44"><ScopeSection product={forecast.product} molecule={getForecast(forecast.id)?.molecule ?? state.values["molecule"]} therapyArea={getForecast(forecast.id)?.therapyArea ?? state.values["therapy-area"]} state={state} lineage={lineage} /></div>
       <div id="review-structure" className="scroll-mt-44"><StructuralSection structural={version.structural} state={state} parentLabel={parent ? labelOf(parent) : undefined} expand={expand} handlers={handlers} /></div>
 
       <div id="review-parameters" className="scroll-mt-44 space-y-5">
@@ -171,7 +172,7 @@ export function ReviewPage({ initialForecastId, initialVersion }: Props) {
           <ul className="flex flex-wrap gap-2">{[[editedTables, editedTables === 1 ? "table edited" : "tables edited"], [version.edits.length, version.edits.length === 1 ? "edit" : "edits"], [people, people === 1 ? "person" : "people"]].map(([count, label]) => <li key={label} className="rounded-full border bg-card px-3 py-1 text-sm"><span className="font-bold text-[var(--review-ink)]">{count}</span> <span className="text-muted-foreground">{label}</span></li>)}</ul>
         </Section>
         <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3">
-          <SearchInput value={query} onChange={setQuery} placeholder="Find a table, row or team member" />
+          <SearchInput value={query} onChange={setQuery} placeholder="Find a table, row or regional team member" />
           <button role="switch" aria-checked={editedOnly} onClick={() => setEditedOnly(!editedOnly)} className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm font-medium hover:bg-muted">
             <span className={cn("relative h-6 w-11 rounded-full transition-colors", editedOnly ? "bg-[var(--review-teal)]" : "bg-muted-foreground/40")}><span className={cn("absolute top-0.5 size-5 rounded-full bg-white shadow transition-all", editedOnly ? "left-[22px]" : "left-0.5")} /></span>
             Edited tables only

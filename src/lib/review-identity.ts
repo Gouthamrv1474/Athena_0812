@@ -2,8 +2,11 @@
 
 import { useSyncExternalStore } from "react";
 
-export type ReviewIdentity = { actorId: string; name: string; title: string; role: "Reviewer" | "Approver" };
-const DEFAULT: ReviewIdentity = { actorId: "mariana", name: "Mariana Costa", title: "Country pricing", role: "Reviewer" };
+/** The two roles in Review, as people see them. */
+export const REVIEWER_ROLE = "Regional team / Reviewer";
+export const APPROVER_ROLE = "Global team / Approver";
+export type ReviewIdentity = { actorId: string; name: string; title: string; role: typeof REVIEWER_ROLE | typeof APPROVER_ROLE };
+const DEFAULT: ReviewIdentity = { actorId: "mariana", name: "Mariana Costa", title: "Country pricing", role: REVIEWER_ROLE };
 const INITIAL = JSON.stringify(DEFAULT);
 let identity = INITIAL;
 const listeners = new Set<() => void>();
