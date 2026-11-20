@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { OPEN_QUERIES } from "@/lib/governance/open-queries";
 import { ROLES, STEP_MAP } from "@/lib/governance/flow";
-import { overrideFor, profileLabel, type Profile } from "@/lib/governance/archetypes";
+import { overrideFor, profileLabel, type Profile } from "@/lib/governance/project-profile";
 
 export function StepDetail({ stepId, profile }: { stepId: string; profile: Profile }) {
   const step = STEP_MAP[stepId];

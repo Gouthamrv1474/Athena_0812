@@ -52,7 +52,7 @@ export function StepRail({ c, selected, onSelect }: { c: GovCase; selected: stri
                           {isDone ? <Check className="size-2.5 text-white" /> : isCurrent ? <span className="size-1.5 rounded-full bg-gold-300" /> : null}
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate"><b className="font-semibold">{s.id === "A10" ? "A10/11" : s.id}</b> {s.label}</span>
+                          <span className="block truncate"><b className="font-semibold">{s.id === "A11" ? "A11/11" : s.id}</b> {s.label}</span>
                           {(isCurrent || isDone) && <span className="block truncate text-[10px] text-navy-300">{isCurrent ? (turn ? "Your turn" : `Waiting on ${waiting}`) : holderOf(c, s.id)}</span>}
                         </span>
                       </button>

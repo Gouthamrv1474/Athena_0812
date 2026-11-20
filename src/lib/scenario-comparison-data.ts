@@ -203,11 +203,11 @@ const ASSUMPTION_CATALOG: {
   base: number;
   baseLabel?: string;
 }[] = [
-  { key: "dx", stepId: "market", assumption: "DX Rate", detail: "Market Estimation", unit: "percent", base: 90 },
-  { key: "tx", stepId: "market", assumption: "TX Rate", detail: "Market Estimation", unit: "percent", base: 70 },
+  { key: "dx", stepId: "market", assumption: "Dx Rate", detail: "Market Estimation", unit: "percent", base: 90 },
+  { key: "tx", stepId: "market", assumption: "Tx Rate", detail: "Market Estimation", unit: "percent", base: 70 },
   { key: "eligibility", stepId: "market", assumption: "Eligibility %", detail: "Market Estimation", unit: "percent", base: 90 },
   { key: "dosage", stepId: "market", assumption: "Dosage (In Mg)", detail: "Market Estimation", unit: "mg", base: 300 },
-  { key: "dot", stepId: "market", assumption: "DOT (# of days)", detail: "Market Estimation", unit: "days", base: 365 },
+  { key: "dot", stepId: "market", assumption: "DoT (# of days)", detail: "Market Estimation", unit: "days", base: 365 },
   { key: "compliance", stepId: "market", assumption: "Compliance (%)", detail: "Market Estimation", unit: "percent", base: 90 },
   { key: "event", stepId: "events", assumption: "Event Name", detail: "Market event", unit: "text", base: 0, baseLabel: "Class share shift" },
   { key: "start", stepId: "events", assumption: "Start Date", detail: "Market event", unit: "text", base: 0, baseLabel: "30-01-2026" },

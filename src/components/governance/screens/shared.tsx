@@ -203,10 +203,10 @@ export function GlobalEditTable({ c, stepId }: { c: GovCase; stepId: "I4" | "B4"
   );
 }
 
-// ---------- Country shared file (A6) ----------
+// ---------- Country shared file (A7) ----------
 
 export function CountryEditor({ c }: { c: GovCase }) {
-  const t = useTask(c, "A7");
+  const t = useTask(c, "A8");
   const notified = c.countries;
   const [picked, setCountry] = React.useState<string>(notified[0] ?? "");
   const country = notified.includes(picked) ? picked : notified[0] ?? "";
@@ -305,7 +305,7 @@ export function VersionCompare({ c }: { c: GovCase }) {
   );
 }
 
-// ---------- Read-only list of changes (A7, A9, A10) ----------
+// ---------- Read-only list of changes (A8, A10, A11) ----------
 
 export function ChangesTable({ c, showStatus }: { c: GovCase; showStatus?: boolean }) {
   const rows = changedRows(c);
@@ -336,10 +336,10 @@ export function ChangesTable({ c, showStatus }: { c: GovCase; showStatus?: boole
   );
 }
 
-// ---------- Region review (A8) ----------
+// ---------- Region review (A9) ----------
 
 export function ReviewTable({ c }: { c: GovCase }) {
-  const t = useTask(c, "A8");
+  const t = useTask(c, "A9");
   const rows = changedRows(c);
   if (rows.length === 0) return <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">Nothing has been pushed for review.</p>;
   return (
@@ -380,9 +380,9 @@ export function ReviewTable({ c }: { c: GovCase }) {
   );
 }
 
-// ---------- QA checks (B5, A9) ----------
+// ---------- QA checks (B5, A10) ----------
 
-export function ChecksPanel({ c, stepId }: { c: GovCase; stepId: "B5" | "A9" }) {
+export function ChecksPanel({ c, stepId }: { c: GovCase; stepId: "B5" | "A10" }) {
   const t = useTask(c, stepId);
   const list = QA_CHECKS[stepId === "B5" ? "model" : "consolidation"];
   const results = t.val<Record<string, CheckResult> | undefined>("results", undefined);

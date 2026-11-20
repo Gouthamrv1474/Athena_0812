@@ -108,7 +108,7 @@ export function requirements(c: GovCase, stepId: string, actionId: string): Req[
       return [r("At least one assumption changed", Object.keys(c.draft).length > 0, "No assumption has changed. Change at least one."), r("Every change has a reason", Object.values(c.draft).every((d) => d.note.trim()), "Some changes have no reason. Give a reason for each change.")];
     case "B5":
       return [r("QA checks run and all passed", allPass(g<Record<string, CheckResult> | undefined>("results", undefined), QA_CHECKS.model.map((x) => x.id)), "The QA checks have not all passed. Run them, and fix any that fail.")];
-    case "A6": {
+    case "A7": {
       const days = Number(g("days", c.deadline?.requestedDays ?? 0));
       return [
         r("SMEs consulted recorded", g<string[]>("smes", []).length > 0, "No SMEs are recorded. Record who you consulted."),
@@ -116,7 +116,7 @@ export function requirements(c: GovCase, stepId: string, actionId: string): Req[
         r("Proposed due date set", days >= 1, "No response date is proposed. Enter a number of days."),
       ];
     }
-    case "A7": {
+    case "A8": {
       const rows = changedRows(c);
       const rejected = Object.values(c.review).some((m) => Object.values(m).some((x) => x.status === "rejected"));
       return [
@@ -125,14 +125,14 @@ export function requirements(c: GovCase, stepId: string, actionId: string): Req[
         r("Rejected assumptions revised", !rejected, "Region rejected some assumptions and they are unchanged. Revise them before resubmitting."),
       ];
     }
-    case "A8": {
+    case "A9": {
       const rows = changedRows(c);
       const decided = rows.filter((x) => c.review[x.country]?.[x.id]);
       const rejected = rows.filter((x) => c.review[x.country]?.[x.id]?.status === "rejected");
       if (actionId === "accept") return [r("Every assumption reviewed", rows.length > 0 && decided.length === rows.length, "Some assumptions are not reviewed yet. Mark each one accepted or rejected."), r("None rejected", rejected.length === 0, "Some assumptions are rejected, so the submission cannot be accepted. Send it back for revision instead.")];
       return [r("At least one assumption rejected", rejected.length > 0, "No assumption is rejected. Reject at least one, with a comment, or accept the submission."), r("Rationale available", noteOk || rejected.some((x) => c.review[x.country]?.[x.id]?.comment), "A rejection needs a reason. Add a rationale or a comment on a rejected assumption.")];
     }
-    case "A9":
+    case "A10":
       return [r("QA checks run and all passed", allPass(g<Record<string, CheckResult> | undefined>("results", undefined), QA_CHECKS.consolidation.map((x) => x.id)), "The QA checks have not all passed. Run them, and fix any that fail.")];
     case "A13":
       return [r("At least one recipient selected", g<string[]>("notify", []).length > 0, "No recipient is selected. Select who to notify.")];
@@ -188,10 +188,10 @@ export function autofill(c: GovCase, stepId: string, actionId?: string) {
     case "B5":
       setAll({ results: evaluateChecks(c, "model") });
       break;
-    case "A6":
+    case "A7":
       setAll({ smes: [PEOPLE.smes[0], PEOPLE.smes[1]], smeNotes: "Pricing SME: tender discounts are moving up. Market access SME: listing timelines are slipping.", days: 7 });
       break;
-    case "A7": {
+    case "A8": {
       for (const country of c.countries) {
         const demo = DEMO_PROPOSALS[country] ?? {};
         c.proposals[country] = { ...(c.proposals[country] ?? {}) };
@@ -206,7 +206,7 @@ export function autofill(c: GovCase, stepId: string, actionId?: string) {
       }
       break;
     }
-    case "A8":
+    case "A9":
       for (const r of changedRows(c)) {
         c.review[r.country] = { ...(c.review[r.country] ?? {}) };
       }
@@ -218,11 +218,11 @@ export function autofill(c: GovCase, stepId: string, actionId?: string) {
         for (const r of changedRows(c)) c.review[r.country][r.id] = { status: "accepted", comment: c.review[r.country][r.id]?.comment ?? "" };
       }
       break;
-    case "A9":
+    case "A10":
       setAll({ results: evaluateChecks(c, "consolidation") });
       break;
     case "A13":
-      setAll({ notify: ["Regions", "Countries", "Cross-functional stakeholders"], summary: "The update is final and is now the Source of Truth." });
+      setAll({ notify: ["Regions", "Countries", "BD / PM"], summary: "The update is final and is now the Source of Truth." });
       break;
   }
 }

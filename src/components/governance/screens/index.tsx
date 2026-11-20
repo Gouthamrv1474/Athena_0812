@@ -52,12 +52,12 @@ export function TaskScreen({ c }: { c: GovCase }) {
     case "A2": return <UpdateDecisionScreen c={c} stepId="A2" requestStep="A1" />;
     case "A3": return <ConfirmAsIsScreen c={c} stepId="A3" />;
     case "A4": return <BaselineScreen c={c} />;
-    case "A6": return <SmeInputsScreen c={c} />;
-    case "A7": return <CountryEditScreen c={c} />;
-    case "A8": return <ReviewScreen c={c} />;
-    case "A9": return <ConsolidationScreen c={c} />;
-    case "A10": return <HandshakeScreen c={c} />;
-    case "A12": return <ReceiptScreen c={c} stepId="A12" />;
+    case "A7": return <SmeInputsScreen c={c} />;
+    case "A8": return <CountryEditScreen c={c} />;
+    case "A9": return <ReviewScreen c={c} />;
+    case "A10": return <ConsolidationScreen c={c} />;
+    case "A11": return <HandshakeScreen c={c} />;
+    case "A12a": return <ReceiptScreen c={c} stepId="A12a" />;
     case "A13": return <NotifyOutcomeScreen c={c} />;
     default: return null;
   }

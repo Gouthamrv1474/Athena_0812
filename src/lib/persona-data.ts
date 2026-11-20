@@ -98,13 +98,13 @@ export const PERSONAS: Persona[] = [
   },
   {
     slug: "fc-coe",
-    name: "Forecasting Center of Excellence",
+    name: "CoE / Co-owners",
     roleTitle: "Global Lead Forecaster & Methodology Architect",
-    shortLabel: "Forecasting CoE",
+    shortLabel: "CoE / Co-owners",
     representativeUser: {
       name: "Dr. Gaurav Verma",
       initials: "GV",
-      title: "Head of Forecasting Center of Excellence (FC CoE)",
+      title: "Head of FC CoE",
       department: "Global Commercial Analytics & Insights",
     },
     icon: FlaskConical,
@@ -154,9 +154,9 @@ export const PERSONAS: Persona[] = [
   },
   {
     slug: "region",
-    name: "Regional Lead",
+    name: "Assumption Reviewer (Region)",
     roleTitle: "Regional Commercial Director & Country Coordinator",
-    shortLabel: "Regional Lead",
+    shortLabel: "Region",
     representativeUser: {
       name: "Marcus Lindner",
       initials: "ML",
@@ -196,9 +196,9 @@ export const PERSONAS: Persona[] = [
   },
   {
     slug: "country",
-    name: "Country Lead",
+    name: "Country Team",
     roleTitle: "Country Brand Manager & Local Market Specialist",
-    shortLabel: "Country Lead",
+    shortLabel: "Country Team",
     representativeUser: {
       name: "Claire Dupont",
       initials: "CD",
@@ -236,9 +236,9 @@ export const PERSONAS: Persona[] = [
   },
   {
     slug: "stakeholders",
-    name: "Cross-Functional Stakeholders",
+    name: "Requestors",
     roleTitle: "Business Development, Project & Launch Management Specialist",
-    shortLabel: "Cross-Functional Partner",
+    shortLabel: "Requestor",
     representativeUser: {
       name: "Thomas Richter",
       initials: "TR",
@@ -325,7 +325,7 @@ export const PERSONAS: Persona[] = [
     keyInputs: ["Published major forecast version", "Country-to-region-to-cluster mapping/consolidation rules"],
     keyOutputs: ["Read-only reporting views", "Exported snapshots for business reviews"],
     decisionRights: ["None — view only"],
-    mainInteractions: ["Forecast Owner (grants access)", "Forecasting CoE (source of published outputs)"],
+    mainInteractions: ["Forecast Owner (grants access)", "CoE / Co-owners (source of published outputs)"],
     lifecycleEmphasis:
       "Present throughout the lifecycle wherever a published version exists; always reflects the current source of truth, never a pending draft under review.",
     colorScheme: {

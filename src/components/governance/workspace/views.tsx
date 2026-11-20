@@ -16,7 +16,7 @@ import { PHASES, ROLES, STEP_MAP } from "@/lib/governance/flow";
 import { STEP_GUIDE } from "@/lib/governance/step-guide";
 import { initials } from "./actor-picker";
 import { cn } from "@/lib/utils";
-import { PLATFORMS, SOURCES, type PlatformId, type SourceId } from "@/lib/governance/archetypes";
+import { PLATFORMS, SOURCES, type PlatformId, type SourceId } from "@/lib/governance/project-profile";
 import { DemoClock } from "../journey-panels";
 
 function humanize(key: string) {
@@ -237,7 +237,7 @@ export function IdleView({ c }: { c: GovCase }) {
         </div>
         <div className="flex flex-wrap items-start gap-4">
           {c.lifecycle === "beforeL3" && (
-            <GatedButton variant="outline" reason={l3Reason} onClick={() => markL3(c.forecastId)}>A0 · Mark L-3 reached (Assumption Owner &amp; Reviewer passes to Region)</GatedButton>
+            <GatedButton variant="outline" reason={l3Reason} onClick={() => markL3(c.forecastId)}>A0 · Mark L-3 reached (Assumption Reviewer passes to Region)</GatedButton>
           )}
           <GatedButton reason={startReason} onClick={() => startCycle(c.forecastId)}><Send /> Raise a forecast update request ({c.lifecycle === "afterL3" ? "A1" : "B1"})</GatedButton>
         </div>
@@ -331,10 +331,10 @@ const STAGES = [
   { id: "request", label: "Request submitted", steps: ["A1", "B1"] },
   { id: "decision", label: "Owner decision", steps: ["A2", "B2"] },
   { id: "update", label: "Baseline and update", steps: ["A4", "B4", "B5"] },
-  { id: "countries", label: "Countries update assumptions", steps: ["A5", "A6", "A7"] },
-  { id: "review", label: "Region review and QA", steps: ["A8", "A9", "B6", "B7"] },
-  { id: "handshake", label: "Global and Region confirm", steps: ["A10"] },
-  { id: "published", label: "Published, notified and archived", steps: ["A13"] },
+  { id: "countries", label: "Countries update assumptions", steps: ["A4a", "A7", "A8"] },
+  { id: "review", label: "Region review and QA", steps: ["A9", "A10", "B6", "B7"] },
+  { id: "handshake", label: "Global and Region confirm", steps: ["A11"] },
+  { id: "published", label: "Pushed to SANITY and notified", steps: ["A13"] },
 ];
 
 export function StakeholderView({ c }: { c: GovCase }) {

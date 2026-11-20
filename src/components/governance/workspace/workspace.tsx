@@ -16,7 +16,7 @@ import { AudienceView, ChallengeBox, ForecastStrip, HandoffCard, IdleView, Recor
 import { TriangleAlert } from "lucide-react";
 import { getForecast } from "@/lib/forecast-data";
 import { canAct } from "@/lib/governance/engine";
-import { profileLabel } from "@/lib/governance/archetypes";
+import { profileLabel } from "@/lib/governance/project-profile";
 import { doneSteps } from "@/lib/governance/progress";
 import { PHASES } from "@/lib/governance/flow";
 
@@ -35,7 +35,7 @@ function CaseLogCard({ forecastId }: { forecastId: string }) {
     <Card>
       <CardHeader className="pb-2">
         <CardTitle>Region input — case log</CardTitle>
-        <CardDescription>Before L-3 only, and only when Global asks (I9 / B10). {profileLabel(c)}.</CardDescription>
+        <CardDescription>Before L-3 only, and only when Global asks (I8 / B4a). {profileLabel(c)}.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         {actor === "accountable" && c.lifecycle !== "afterL3" && (

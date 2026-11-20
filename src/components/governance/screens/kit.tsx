@@ -121,7 +121,7 @@ export function ActionBar({ c, stepId }: { c: GovCase; stepId: string }) {
   const step = STEP_MAP[stepId];
   const typed = t.val<string>("note", "").trim();
   // Sending a review back: if no rationale was typed, use the comments left on the rejected assumptions.
-  const composed = stepId === "A8" ? composeRejectNote(c) : "";
+  const composed = stepId === "A9" ? composeRejectNote(c) : "";
   const note = typed || composed;
   const blocked = (id: string) => {
     const a = step.actions.find((x) => x.id === id)!;

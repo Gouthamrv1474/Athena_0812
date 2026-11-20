@@ -17,11 +17,11 @@ const ABOUT = "Defines baseline physical packs and conversion factors essential 
 
 // ---- Epidemiology view ----
 const EPI_ROWS = [
-  { label: "DX Rate", name: "dx-rate", value: "90 %" },
-  { label: "TX Rate", name: "tx-rate", value: "70 %" },
+  { label: "Dx Rate", name: "dx-rate", value: "90 %" },
+  { label: "Tx Rate", name: "tx-rate", value: "70 %" },
   { label: "Eligibility %", name: "eligibility", value: "90 %" },
   { label: "Dosage (In Mg)", name: "dosage-in-mg", value: "300 mg" },
-  { label: "DOT (# of days)", name: "dot-of-days", value: "365 days" },
+  { label: "DoT (# of days)", name: "dot-of-days", value: "365 days" },
   { label: "Compliance (%)", name: "compliance", value: "90 %" },
 ];
 

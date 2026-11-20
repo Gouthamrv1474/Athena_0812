@@ -2,7 +2,7 @@
 // step, so the audit trail, versions and role holders are all consistent with the flow rules.
 
 import { FORECASTS } from "@/lib/forecast-data";
-import type { PlatformId, SourceId } from "./archetypes";
+import type { PlatformId, SourceId } from "./project-profile";
 import {
   act,
   advanceClock,
@@ -24,14 +24,14 @@ const INITIAL: Op[] = [
   op("next"), op("next", "Nalina Sen (Owner) · Shekhar R. (Co-owner)"), op("next"), op("next"), op("next"), op("approve"),
 ];
 const BEFORE_L3: Op[] = ["START", op("next"), op("yes"), op("next"), op("next"), op("next"), op("approve")];
-// After L-3: A1 request, A2 "Update?" yes, then the CoE baseline (A4). Countries are then notified automatically (A5).
+// After L-3: A1 request, A2 "Update?" yes, then the CoE baseline (A4). Countries are then notified automatically (A4a).
 const AFTER_L3_TO_A4: Op[] = ["L3", "START", op("next"), op("yes")];
-const A4_TO_A7: Op[] = [op("next"), op("next")]; // baseline set; Country SME inputs recorded; now at A7
+const A4_TO_A7: Op[] = [op("next"), op("next")]; // baseline set; Country SME inputs recorded; now at A8
 const A7_TO_A8: Op[] = [op("next")]; // the Editor Lead submits
 
 const SCRIPTS: Record<string, Op[]> = {
-  "sdz-ustekinumab": [...INITIAL, ...BEFORE_L3, ...AFTER_L3_TO_A4, ...A4_TO_A7], // Country team editing (A7), deadline in 4 days
-  "sdz-aflibercept": [...INITIAL, ...BEFORE_L3, ...AFTER_L3_TO_A4, ...A4_TO_A7, ...A7_TO_A8], // Region review (A8)
+  "sdz-ustekinumab": [...INITIAL, ...BEFORE_L3, ...AFTER_L3_TO_A4, ...A4_TO_A7], // Country team editing (A8), deadline in 4 days
+  "sdz-aflibercept": [...INITIAL, ...BEFORE_L3, ...AFTER_L3_TO_A4, ...A4_TO_A7, ...A7_TO_A8], // Region review (A9)
   "sdz-denosumab": [...INITIAL, ...BEFORE_L3, ...AFTER_L3_TO_A4, ...A4_TO_A7, ...A7_TO_A8, op("accept"), op("next"), "HS:global"], // handshake, Global done
   "sdz-liraglutide": [...INITIAL, ...AFTER_L3_TO_A4], // CoE central baseline (A4)
   "sdz-edaravone": [...INITIAL, "START", op("next")], // Owner decides Update? (B2)
@@ -71,7 +71,7 @@ function runScript(input: GovState, id: string, script: Op[], endDay: number): G
     else {
       const step = stepOf(c);
       if (!step) return;
-      const actor: ActorId = step.id === "A7" ? "country" : actorForRole(step.role);
+      const actor: ActorId = step.id === "A8" ? "country" : actorForRole(step.role);
       state = act(state, id, { actor, actionId: o.a, note: o.note, days: o.days, day, autofill: true });
     }
   });

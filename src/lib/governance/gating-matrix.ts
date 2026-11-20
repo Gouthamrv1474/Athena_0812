@@ -47,7 +47,7 @@ export const GENERAL_GATES: { action: string; who: string; when: string }[] = [
   { action: "Mark L-3 reached (A0)", who: "Forecast Owner (Region on Region-owned projects)", when: "No cycle is running, and the forecast is Before L-3. It cannot be undone" },
   { action: "Raise a Global challenge", who: "Forecast Owner", when: "At any time, with a note. The challenge is logged and the case does not move" },
   { action: "Modify or negotiate the Country deadline", who: "Forecast Owner", when: "A deadline exists and the Country input has not been received" },
-  { action: "Request Region or Country input (I9, B10)", who: "Forecast Owner", when: "Before L-3 only, case by case" },
-  { action: "Submit at A7 (Country edits)", who: "Country Assumption Editor Lead; any Co-lead if open query Q8 is answered that way", when: "Every requirement of the step is met" },
-  { action: "Global confirms at A10 in degraded AI mode", who: "Forecast Owner", when: "After ticking the acknowledgement that the version was prepared while AI services were degraded" },
+  { action: "Request Region or Country input (I8, B4a)", who: "Forecast Owner", when: "Before L-3 only, case by case" },
+  { action: "Submit at A8 (Country edits)", who: "Country Assumption Editor Lead; any Co-lead if open query Q8 is answered that way", when: "Every requirement of the step is met" },
+  { action: "Global confirms at A11 in degraded AI mode", who: "Forecast Owner", when: "After ticking the acknowledgement that the version was prepared while AI services were degraded" },
 ];

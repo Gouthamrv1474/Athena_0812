@@ -27,12 +27,12 @@ import {
   type GovState,
 } from "@/lib/governance/engine";
 import { seedState, walkthroughStart } from "@/lib/governance/seed";
-import type { PlatformId, SourceId } from "@/lib/governance/archetypes";
+import type { PlatformId, SourceId } from "@/lib/governance/project-profile";
 import type { ActorId } from "@/lib/governance/flow";
 
 // Bump the version whenever the saved state's shape changes; older saves are then ignored instead of breaking screens.
-const STORAGE_KEY = "athena-governance-v4";
-const OLD_KEYS = ["athena-governance-v1", "athena-governance-v2", "athena-governance-v3"];
+const STORAGE_KEY = "athena-governance-v5";
+const OLD_KEYS = ["athena-governance-v1", "athena-governance-v2", "athena-governance-v3", "athena-governance-v4"];
 
 /** Cheap shape check so a corrupt or outdated save falls back to the seed. */
 function looksValid(x: unknown): x is GovState {
@@ -63,7 +63,7 @@ type Store = {
   setDraft: (forecastId: string, assumptionId: string, value: number, note?: string) => void;
   setProposal: (forecastId: string, country: string, assumptionId: string, value: number | null, evidence?: string) => void;
   setReview: (forecastId: string, country: string, assumptionId: string, status: "accepted" | "rejected" | null, comment?: string) => void;
-  runChecks: (forecastId: string, step: "B5" | "A9") => void;
+  runChecks: (forecastId: string, step: "B5" | "A10") => void;
   fill: (forecastId: string, actionId?: string) => void;
   fillAs: (actor: ActorId, forecastId: string, actionId?: string) => void;
   confirmAs: (actor: ActorId, forecastId: string, side: "global" | "region", note: string, ack?: boolean) => void;

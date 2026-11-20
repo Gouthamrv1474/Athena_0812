@@ -74,7 +74,7 @@ export function GatingMatrixView() {
                     <td className={td}>
                       {r.actions.length === 0 ? (
                         <span className="text-xs text-muted-foreground">
-                          {r.stepId === "A10" ? "Both sides confirm with a rationale, in either order" : r.stepId === "A11" ? "Confirmed together with A10" : "No action"}
+                          {r.stepId === "A11" ? "Both sides confirm with a rationale, in either order" : r.stepId === "A12" ? "Confirmed together with A11" : "No action"}
                         </span>
                       ) : (
                         <ul className="space-y-2">

@@ -10,7 +10,7 @@ Branch: `athena-governance-flow`. Source materials: `Sandoz_Athena_Governance_Fl
 | State machine (pure functions, JSON-serialisable) | `src/lib/governance/engine.ts` |
 | Demo seed (built by replaying real actions) | `src/lib/governance/seed.ts` |
 | SME answers and follow-ups | `src/lib/governance/open-queries.ts`, `docs/governance-flow/open-queries.md` |
-| Archetype overlay (empty, wired end to end) | `src/lib/governance/archetypes.ts` |
+| Project profile overlay (CCO Platform and Product Source) (empty, wired end to end) | `src/lib/governance/project-profile.ts` |
 | Client store (React context + localStorage) | `src/components/governance/governance-store.tsx` |
 | Guided walkthrough (cross-persona story: full lifecycle, 31 beats, or After L-3 only, 16 beats) | `src/lib/governance/walkthrough.ts`, `src/components/governance/workspace/story.tsx`, `/governance/walkthrough` |
 | Task screens (one per flow step) | `src/components/governance/screens/` (`after.tsx`, `initial-before.tsx`, `shared.tsx`, `kit.tsx`, `index.tsx` registry); data and rules in `assumptions.ts`, `step-rules.ts` |
@@ -21,14 +21,14 @@ To change the flow, edit `flow.ts`. The diagram, the engine and the task queues 
 
 ## Key modelling choices
 
-- **Persona = who you are; platform role = the hat you hold on a forecast.** `rolesFor(actor, lifecycle)` maps personas to roles. Example: the Forecast Owner persona also holds Assumption Owner & Reviewer before L-3; Region holds it after L-3 (step A0).
+- **Persona = who you are; platform role = the hat you hold on a forecast.** `rolesFor(actor, lifecycle)` maps personas to roles. Example: the Forecast Owner persona also holds Assumption Reviewer before L-3; Region holds it after L-3 (step A0).
 - **Country persona is split into Editor Lead and Co-lead** in the "Acting as" selector so Q8 can be shown.
 - **Cycle model.** Each forecast has a lifecycle (Initial â†’ Before L-3 â†’ After L-3) and runs update cycles. A cycle ends at idle; "Request forecast update" starts B1 or A1. "Mark L-3 reached" (A0) is done between cycles.
-- **Versions.** SANITY steps (I7, B8, A12) run automatically and bump the version. Confirm-as-is (B3, A2) ends the cycle without a new version. Only the version goes to SANITY (Q7).
+- **Versions.** SANITY steps (I7, B8, A12a) run automatically and bump the version. Confirm-as-is (B3, A2) ends the cycle without a new version. Only the version goes to SANITY (Q7).
 - **Deadlines.** A4 sets the due date. A demo clock (+1 / +3 days) fires D-3/D-2/D-1 reminders and the D+1 escalation, with the audit-log fields from the SME detail flow.
-- **Handshake.** A10/A11 are two buttons, each needs a rationale. Both confirmations move the case to A12. Alignment itself stays offline.
+- **Handshake.** A11/A12 are two buttons, each needs a rationale. Both confirmations move the case to A12a. Alignment itself stays offline.
 - **Screens, not a chart.** Each step has a working screen (forms, tables, checks, review, handshake). A step can only move on when its screen is valid (`blockers()` in `step-rules.ts`, enforced in the engine as well as the UI). "Fill with demo data" fills a screen with sample data.
-- **Shared file.** Country submissions (A6) are per-country proposals with evidence. Region reviews each (A8); on push (A12) accepted ones become country overrides in the new version and change 2031 net sales (illustrative sensitivities in `assumptions.ts`).
+- **Shared file.** Country submissions (A7) are per-country proposals with evidence. Region reviews each (A9); on push (A12a) accepted ones become country overrides in the new version and change 2031 net sales (illustrative sensitivities in `assumptions.ts`).
 - **Global challenge** is available at any active step and is logged without moving the case (decision 2).
 
 ## Decision log (so we can go back)
@@ -37,8 +37,8 @@ To change the flow, edit `flow.ts`. The diagram, the engine and the task queues 
 |---|---|---|---|
 | D1 | Governance Board persona is **disabled**, not removed (greyed in the switcher and persona overview, banner on its page, `disabledReason` in `persona-data.ts`). | Not in the SME flow; you asked to keep it hidden/disabled. | Delete `disabledReason` on that persona. |
 | D2 | Open queries default so the demo runs end to end; Q1/Q5/Q8 toggle live. | Your choice. | Defaults in `DEFAULT_SETTINGS` (`engine.ts`). |
-| D3 | **Partial acceptance (A8): strict SME flow in the governance engine (accept / reject only).** The earlier partial-acceptance feature on the Region dashboard (21 Oct call) is untouched. | The SME chart only has accept / reject at A8; no preference given. Existing work not removed. | Extend A8 actions in `flow.ts`; port the item list from `region-dashboard.tsx`. |
-| D4 | Archetype picker included with **no overrides**. Names as in the workbook (Q2). Demo archetypes assigned per forecast in `seed.ts`. | Gives SMEs something to react to. | Add rows to `ARCHETYPE_OVERRIDES` when they fill the sheets. |
+| D3 | **Partial acceptance (A9): strict SME flow in the governance engine (accept / reject only).** The earlier partial-acceptance feature on the Region dashboard (21 Oct call) is untouched. | The SME chart only has accept / reject at A9; no preference given. Existing work not removed. | Extend A9 actions in `flow.ts`; port the item list from `region-dashboard.tsx`. |
+| D4 | CCO Platform and Product Source picker included with **no overrides**. Names as in the workbook (Q2). Demo profiles assigned per forecast in `seed.ts`. | Gives SMEs something to react to. | Add rows to `PROFILE_OVERRIDES` when they fill the sheets. |
 | D5 | Existing persona dashboards **not rewritten**. A "Governance flow, your tasks" card sits on top of each persona page. | Lower risk; old dashboards stay as the memo-era view. | Remove `<GovernanceTasks />` from `persona/[slug]/page.tsx`. |
 | D6 | Threshold-based content in the Region / Owner / Board dashboards **left as is** for now (SMEs removed thresholds from the flow). | Avoid large silent edits to earlier work. | Needs a follow-up pass. |
 | D7 | Demo state lives in browser localStorage (`athena-governance-v1`). Clear it to reset. | No backend. | n/a |
@@ -46,7 +46,7 @@ To change the flow, edit `flow.ts`. The diagram, the engine and the task queues 
 ## Known follow-ups
 
 - Reconcile threshold / escalation content on the persona dashboards with the SME flow (D6).
-- Archetype exceptions once the SME sheets are filled.
+- CCO Platform and Product Source exceptions once the SME sheets are filled.
 - Real role assignment from SANITY (per the 21 Oct call, role groups are Sandoz-owned).
 - Governance Board step, once the SMEs define Q5.
 
@@ -73,7 +73,7 @@ The app follows the Sandoz colour and typography guidelines (the two guideline i
 
 - `AiSummary` (`screens/shared.tsx`) shows an AI-generated summary with confidence, sources and a human accept step. It is template-generated, not a model.
 - The "AI services" Normal / Degraded toggle in the workspace header sets `ai` on every case (`setAiMode` in `engine.ts`), shows a banner, marks summaries stale, logs the incident and requires Forecast Owner acknowledgement at I6 / B7 before a degraded-mode version is approved.
-- Degraded-mode acknowledgement applies at the Owner decisions (I6 / B7) and at Global's confirmation in the handshake (A10).
+- Degraded-mode acknowledgement applies at the Owner decisions (I6 / B7) and at Global's confirmation in the handshake (A11).
 - Probabilistic outputs are shown as a fan chart (P50 with P25â€“P75 and P10â€“P90 bands) and a P10 / P50 / P90 table. The multipliers are illustrative, not a model.
 
 ## Housekeeping
@@ -92,8 +92,8 @@ The app follows the Sandoz colour and typography guidelines (the two guideline i
 
 The SMEs answered the open queries and revised the flow in `WS2 - Unified Framework_V-4-11.xlsx`. What changed in the app:
 
-- **Terminology (Q2):** "archetype" is gone; a project has a **CCO Platform** (Biosimilars, GLP-1, Generics and AI) and a **Product Source** (In-house, BD). Code: `src/lib/governance/archetypes.ts` (the file name is historical).
-- **Flow (`flow.ts`):** steps renumbered to match the SME step list. A5 *Notify Countries* is automatic; A6 *Country SME inputs* and A7 *Country edits assumptions* replace Editor Lead shares / Co-leads update / push; publish and archive are separate automatic steps (`effect: "publish" | "archive" | "notify"`).
+- **Terminology (Q2):** "archetype" is gone; a project has a **CCO Platform** (Biosimilars, GLP-1, Generics and AI) and a **Product Source** (In-house, BD). Code: `src/lib/governance/project-profile.ts` (the file name is historical).
+- **Flow (`flow.ts`):** steps renumbered to match the SME step list. A4a *Notify Countries* is automatic; A7 *Country SME inputs* and A8 *Country edits assumptions* replace Editor Lead shares / Co-leads update / push; publish and archive are separate automatic steps (`effect: "publish" | "archive" | "notify"`).
 - **Q1:** `Deadline` carries `requestedBy` / `requestedDays` / `agreedBy`; `overrideDeadline` lets the Forecast Owner negotiate. **Q5:** the last-say / escalation code is removed; `recordNotAligned` logs that alignment is pending. **Q7:** `VersionRecord.scenarios`, `aligned`, `archivedDay`. **Q4:** `GovCase.regionOwned`. **Q9:** case-log `direct` flag for the US and Canada.
 - **Q8 is still open** and remains the only toggle (`GovSettings.q8`).
 - Saved demo state key bumped to `athena-governance-v4`.
