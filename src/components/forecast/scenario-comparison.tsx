@@ -20,7 +20,9 @@ import {
   type AssumptionCompareRow,
   FY_MAX,
   FY_MIN,
+  CHANNELS,
   SKUS,
+  KPI_OPTIONS,
   axisMax,
   axisTicks,
   buildComparisonSeries,
@@ -57,6 +59,7 @@ type PanelState = {
   country: string;
   compareCountry: string;
   slice: string;
+  channel: string;
   grain: Grain;
   mode: SeriesMode;
   start: number;
@@ -75,7 +78,8 @@ const CASE_DEFAULTS = {
 const CHART_DEFAULT: PanelState = {
   kpi: "net-sales",
   country: "us",
-  slice: "all",
+  slice: "10mg",
+  channel: "retail",
   grain: "year",
   mode: "ini",
   start: FY_MIN,
@@ -84,10 +88,7 @@ const CHART_DEFAULT: PanelState = {
   ...CASE_DEFAULTS,
 };
 
-const MARKET_SPLIT = [{ id: "all", name: "Total market" }];
-
-function sliceControl(kpi: KpiId) {
-  if (kpi === "leq") return { label: "Market", options: MARKET_SPLIT };
+function sliceControl(_kpi: KpiId) {
   return { label: "SKU", options: SKUS };
 }
 
@@ -408,10 +409,7 @@ function ComparisonTooltip({
 
 const SCENARIO_LIMIT = 2;
 
-const OUTCOME_KPIS: { id: KpiId; name: string }[] = [
-  { id: "net-sales", name: "Net sales" },
-  { id: "volume", name: "Volume" },
-];
+const OUTCOME_KPIS: { id: KpiId; name: string }[] = KPI_OPTIONS.map((item) => ({ id: item.id, name: item.label }));
 
 function ScenarioMultiSelect({ value, onChange }: { value: string[]; onChange: (next: string[]) => void }) {
   const [open, setOpen] = useState(false);
@@ -505,6 +503,7 @@ function ComparisonPanel({
     countryId: state.country,
     compareCountryId: state.compareCountry,
     sliceId: state.slice,
+    channelId: state.channel,
     mode: state.mode,
     startYear: state.start,
     endYear: state.end,
@@ -654,6 +653,7 @@ function formatAssumptionValue(value: number, unit: AssumptionCompareRow["unit"]
   if (unit === "days") return `${value} days`;
   if (unit === "mg") return `${value} mg`;
   if (unit === "currency") return `$${value.toLocaleString("en-US")}`;
+  if (unit === "number") return value.toLocaleString("en-US");
   return String(value);
 }
 
@@ -671,7 +671,9 @@ function assumptionGap(base: number, next: number, unit: AssumptionCompareRow["u
           ? `${sign}${abs} mg`
           : unit === "currency"
             ? `${sign}$${abs.toLocaleString("en-US")}`
-            : `${sign}${abs}`;
+            : unit === "number"
+              ? `${sign}${abs.toLocaleString("en-US")}`
+              : `${sign}${abs}`;
   const percent = base === 0 ? null : formatPercent(delta / base);
   return { amount, percent };
 }
@@ -687,7 +689,7 @@ function assumptionChanged(row: AssumptionCompareRow, caseId: string) {
   return (row.cases[caseId] ?? row.base) !== row.base;
 }
 
-function assumptionVisible(row: AssumptionCompareRow, countryId: string, skuId: string) {
+function assumptionVisible(row: AssumptionCompareRow, countryId: string, skuId: string, channelId: string) {
   if (countryId !== "all") {
     const country = COUNTRIES.find((item) => item.id === countryId);
     if (country && row.country !== country.name) return false;
@@ -698,6 +700,8 @@ function assumptionVisible(row: AssumptionCompareRow, countryId: string, skuId: 
     const where = compact(row.where);
     if (where.includes("sku") && sku && !where.includes(compact(sku.name))) return false;
   }
+  const channel = CHANNELS.find((item) => item.id === channelId);
+  if (row.detail === "Product type" && channel && row.assumption !== channel.name) return false;
   return true;
 }
 
@@ -706,6 +710,7 @@ function AssumptionVariance({
   scenarioIds,
   countryId,
   skuId,
+  channelId,
   yearStart,
   yearEnd,
   onYearChange,
@@ -714,12 +719,13 @@ function AssumptionVariance({
   scenarioIds: string[];
   countryId: string;
   skuId: string;
+  channelId: string;
   yearStart: number;
   yearEnd: number;
   onYearChange: (start: number, end: number) => void;
 }) {
   const scenarios = FORECAST_CASES.filter((item) => scenarioIds.includes(item.id)).slice(0, SCENARIO_LIMIT);
-  const scopedRows = rows.filter((row) => row.year >= yearStart && row.year <= yearEnd && assumptionVisible(row, countryId, skuId));
+  const scopedRows = rows.filter((row) => row.year >= yearStart && row.year <= yearEnd && assumptionVisible(row, countryId, skuId, channelId));
   const steps = INPUT_FLOW.map((step, index) => ({
     ...step,
     index,
@@ -875,10 +881,9 @@ const COMPARE_VIEWS: { id: CompareView; name: string }[] = [
 ];
 
 function lockedPanelState(state: PanelState): PanelState {
-  const kpi = state.kpi === "volume" ? "volume" : "net-sales";
-  const control = sliceControl(kpi);
+  const control = sliceControl(state.kpi);
   const slice = control.options.some((option) => option.id === state.slice) ? state.slice : control.options[0].id;
-  return { ...state, kpi, slice };
+  return { ...state, slice };
 }
 
 function ViewTabs({ value, onChange }: { value: CompareView; onChange: (next: CompareView) => void }) {
@@ -1043,6 +1048,7 @@ function ForecastEvolution({
     countryId: state.country,
     compareCountryId: state.compareCountry,
     sliceId: state.slice,
+    channelId: state.channel,
     grain: "year",
     mode: "ini",
     startYear,
@@ -1149,13 +1155,14 @@ export function ScenarioComparison() {
         <ViewTabs value={view} onChange={setView} />
 
         <div className="px-5 pt-4">
-          <div className={cn("grid gap-4 rounded-xl border border-navy-100 bg-navy-50 p-3", view === "outcome" ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3")}>
+          <div className={cn("grid gap-4 rounded-xl border border-navy-100 bg-navy-50 p-3", view === "outcome" ? "sm:grid-cols-2 lg:grid-cols-5" : "sm:grid-cols-2 lg:grid-cols-4")}>
             <FilterSelect label="Country" value={chart.country} options={COUNTRY_OPTIONS} onChange={(country) => updateChart({ ...chart, country })} />
             <FilterSelect label="SKU" value={chart.slice} options={SKUS} onChange={(slice) => updateChart({ ...chart, slice })} />
+            <FilterSelect label="Channel" value={chart.channel} options={CHANNELS} onChange={(channel) => updateChart({ ...chart, channel })} />
             {view === "outcome" ? (
               <FilterSelect
                 label="KPI"
-                value={chart.kpi === "volume" ? "volume" : "net-sales"}
+                value={chart.kpi}
                 options={OUTCOME_KPIS}
                 onChange={(kpi) => updateChart({ ...chart, kpi: kpi as KpiId })}
               />
@@ -1176,6 +1183,7 @@ export function ScenarioComparison() {
             scenarioIds={chart.scenarioIds}
             countryId={chart.country}
             skuId={chart.slice}
+            channelId={chart.channel}
             yearStart={assumptionStart}
             yearEnd={assumptionEnd}
             onYearChange={(start, end) => {
