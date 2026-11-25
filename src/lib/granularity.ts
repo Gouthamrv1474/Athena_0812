@@ -47,17 +47,23 @@ export type PeriodNode = { key: string; label: string; level: "year" | "quarter"
 
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-/** Years, quarters and months for `count` consecutive months from January of `startYear`. `months` holds month indexes. */
-export function buildPeriods(count: number, startYear = 2026): PeriodNode[] {
+/**
+ * Years, quarters and months for `count` consecutive months from `startMonth` (0 = January) of `startYear`.
+ * Years and quarters are calendar ones, so a window that starts in June opens with a part year.
+ * `months` holds month indexes counted from the first month of the window.
+ */
+export function buildPeriods(count: number, startYear = 2026, startMonth = 0): PeriodNode[] {
   const years: PeriodNode[] = [];
   for (let i = 0; i < count; i++) {
-    const year = startYear + Math.floor(i / 12);
-    const q = Math.floor((i % 12) / 3) + 1;
+    const cal = startMonth + i;
+    const year = startYear + Math.floor(cal / 12);
+    const mi = cal % 12;
+    const q = Math.floor(mi / 3) + 1;
     let y = years.find((n) => n.key === String(year));
     if (!y) years.push((y = { key: String(year), label: String(year), level: "year", months: [], children: [] }));
     let qn = y.children.find((n) => n.key === `${year}-Q${q}`);
     if (!qn) y.children.push((qn = { key: `${year}-Q${q}`, label: `Q${q} ${year}`, level: "quarter", months: [], children: [] }));
-    const m: PeriodNode = { key: `${year}-${i % 12 + 1}`, label: `${MONTH_NAMES[i % 12]} ${year}`, level: "month", months: [i], children: [] };
+    const m: PeriodNode = { key: `${year}-${mi + 1}`, label: `${MONTH_NAMES[mi]} ${year}`, level: "month", months: [i], children: [] };
     qn.children.push(m);
     qn.months.push(i);
     y.months.push(i);

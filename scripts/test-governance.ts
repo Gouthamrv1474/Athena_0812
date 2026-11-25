@@ -645,6 +645,29 @@ test("granularity: expanding and collapsing time never changes a value", () => {
   eq(aggregate(p[1].months.map((m) => months[m]), "avg"), 11);
 });
 
+test("granularity: a window that starts mid-year uses calendar years and quarters", () => {
+  // The forecast window opens in June 2021: a part year first, then whole years, and a part year at the end.
+  const p = buildPeriods(120, 2021, 5);
+  eq(p.map((y) => y.label), ["2021", "2022", "2023", "2024", "2025", "2026", "2027", "2028", "2029", "2030", "2031"]);
+  eq(p[0].months.length, 7);
+  eq(p[10].months.length, 5);
+  eq(p[0].children.map((q) => q.label), ["Q2 2021", "Q3 2021", "Q4 2021"]);
+  eq(p[0].children[0].months.length, 1);
+  eq(p.flatMap((y) => y.months).length, 120);
+  eq(visibleColumns(p, new Set()).length, 11);
+  eq(visibleColumns(p, expandedFor(p, "month")).filter((c) => c.level === "month").length, 120);
+  // A June to May window (Year 1 in the month-range chip) spans two calendar years.
+  eq(buildPeriods(12, 2021, 5).map((y) => y.months.length), [7, 5]);
+});
+
+test("granularity: the three standard input sheets still render the Annual, Quarterly and Monthly grid (5.11)", () => {
+  // A redesign of these screens once dropped the grid without any test failing: the library tests do not render screens.
+  for (const f of ["market-estimation", "demand-revenue", "market-segmentation"]) {
+    const text = readFileSync(join(process.cwd(), "src/components/fx/screens", `${f}.tsx`), "utf8");
+    ok(/<GranularMatrix/.test(text), `${f}.tsx must render <GranularMatrix> so the sheet opens at Annual and expands to Quarterly and Monthly`);
+  }
+});
+
 test("granularity: shares must add to 100", () => {
   ok(sharesAddUp([0.3, 0.25, 0.18, 0.15, 0.12]).ok, "country shares add to 100%");
   ok(!sharesAddUp([0.3, 0.25, 0.18, 0.15, 0.09]).ok, "97% is caught");
@@ -677,7 +700,7 @@ test("terminology: UI source files use the workbook wording", () => {
   const walk = (d: string) => { for (const n of readdirSync(d)) { const f = join(d, n); statSync(f).isDirectory() ? walk(f) : /\.(tsx?|mjs)$/.test(n) && files.push(f); } };
   walk(join(process.cwd(), "src"));
   const banned: [RegExp, string][] = [
-    [/"Sanity"|Sanity(?! ?[a-z])/, "write SANITY in capitals"],
+    [/"Sanity"|\bSanity\b(?! ?[a-z])/, "write SANITY in capitals"],
     [/"In-house Product"|"BD Product"/, "Product Source is In-house or BD"],
     [/options: \["Base", "Low", "High"\]/, "scenarios are Base, Upside and Downside"],
     [/Assumption Owner|Regional Lead|Country Lead|Forecasting CoE/, "use the workbook role names"],

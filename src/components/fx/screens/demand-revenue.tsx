@@ -2,11 +2,12 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import { Badge, Button, CellInput, Icon, PlainButton } from "@/components/fx/ui";
+import { Badge, Button, Icon, PlainButton } from "@/components/fx/ui";
 import { CONTROL } from "@/components/fx/form";
 import { Dialog } from "@/components/fx/dialog";
 import { WorkspacePage } from "@/components/fx/chrome";
-import { MonthRangeChip, useVisibleMonths } from "./month-range";
+import { MonthRangeChip } from "./month-range";
+import { GranularMatrix, toGranularRows } from "./granular-matrix";
 import { useSplit } from "./sku-split-parts";
 
 const METHODS = ["Cost Plus Approach", "Originator Benchmark", "Market Price Parity"];
@@ -28,34 +29,10 @@ const REVENUE: Row[] = [
 ];
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-/** Standard input sheet for Demand & Revenue: opens at Annual and opens up to Quarterly and Monthly on demand (24 months from January 2026). */
+/** Standard input sheet for Demand & Revenue: opens at Annual and opens up to Quarterly and Monthly on demand, over the chosen month range. */
 function Matrix({ prefix, rows }: { prefix: string; rows: Row[] }) {
-  const months = useVisibleMonths();
-  return (
-    <table className="w-max min-w-full border-collapse text-xs leading-4 text-ink-800">
-      <caption className="sr-only">{prefix}</caption>
-      <thead>
-        <tr>
-          <th scope="col" className="w-36 border-y border-line-200 bg-surface-sunken py-4 ps-4 pe-2 text-start font-semibold text-ink-800">Categories</th>
-          {months.map(({ label: m }) => (
-            <th key={m} scope="col" className="border-y border-line-200 bg-surface-sunken py-4 ps-4 pe-2 text-start font-semibold text-ink-800">{m}</th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r) => (
-          <tr key={r.label} className="border-b border-line-200 last:border-b-0">
-            <th scope="row" className="py-2 ps-4 pe-2 text-start font-medium text-ink-800">{r.label}</th>
-            {months.map(({ label: m, idx }) => (
-              <td key={m} className="p-2">
-                <CellInput type="text" name={`${prefix}-${slug(r.label)}-${idx + 1}`} defaultValue={r.value} aria-label={`${r.label} ${m}`} />
-              </td>
-            ))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
+  const granular = React.useMemo(() => toGranularRows(prefix, rows), [prefix, rows]);
+  return <GranularMatrix caption={prefix} rows={granular} monthCount={120} calendar />;
 }
 
 function SelectChip({ children, label, className }: { children: React.ReactNode; label?: string; className?: string }) {

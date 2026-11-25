@@ -27,6 +27,12 @@ export function useVisibleMonths() {
   return React.useMemo(() => FORECAST_MONTHS.slice(r.start, r.end + 1).map((label, i) => ({ label, idx: r.start + i })), [r]);
 }
 
+/** The chosen window as a start index, a length and the calendar month and year of its first month, for screens that build years and quarters from it. */
+export function useMonthWindow() {
+  const r = useRange();
+  return React.useMemo(() => ({ start: r.start, count: r.end - r.start + 1, startMonth: (5 + r.start) % 12, startYear: 2021 + Math.floor((5 + r.start) / 12) }), [r]);
+}
+
 const SEL = "cursor-pointer appearance-none bg-transparent pe-2 text-ink-800 focus-visible:outline-none";
 const CHIP = "relative inline-flex h-8 cursor-pointer items-center gap-2 rounded-fx-md border border-line-200 bg-surface-hover px-3 text-xs leading-4 font-medium text-ink-600 hover:bg-line-200 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-600";
 
