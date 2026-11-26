@@ -8,6 +8,7 @@ import { inputClass } from "@/components/forecast/section";
 import { CaseLogTable } from "../case-log-table";
 import { useGovernance } from "../governance-store";
 import { AuditTrail, DeadlinePanel, RoleHolders, VersionChain } from "../journey-panels";
+import { ScenarioLab } from "../scenario-lab";
 import { TaskScreen } from "../screens";
 import { TaskGuide } from "./guide";
 import { StepRail, QueueList } from "./rail";
@@ -117,6 +118,7 @@ export function Workspace({ forecastId, story }: { forecastId: string; story?: S
               {main}
               <ChallengeBox c={c} />
               <CaseLogCard forecastId={forecastId} />
+              {!story && !showHandoff && <ScenarioLab c={c} />}
             </div>
             <aside className="space-y-4">
               <TaskGuide c={c} />
@@ -131,6 +133,7 @@ export function Workspace({ forecastId, story }: { forecastId: string; story?: S
             <div className="min-w-0 space-y-4">
               {main}
               {taskMode && <CaseLogCard forecastId={forecastId} />}
+              {!story && !showHandoff && <ScenarioLab c={c} />}
             </div>
             <aside className="space-y-4">
               <VersionChain c={c} hideDraft={actor === "audience"} />

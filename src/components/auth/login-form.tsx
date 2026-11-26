@@ -34,7 +34,9 @@ export function LoginForm() {
         body: JSON.stringify({ email, password }),
       });
       if (res.ok) {
-        router.replace(safeNextPath(new URLSearchParams(window.location.search).get("next")));
+        // A #section in the link survives the redirect to /login in the browser; keep it on the way back.
+        const target = safeNextPath(new URLSearchParams(window.location.search).get("next"));
+        router.replace(target.includes("#") ? target : `${target}${window.location.hash}`);
         router.refresh();
         return;
       }

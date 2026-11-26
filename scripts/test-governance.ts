@@ -8,6 +8,7 @@ import { STEPS as FLOW_STEPS } from "@/lib/governance/flow";
 import { requirements as stepRequirements } from "@/lib/governance/step-rules";
 import { aggregate, buildPeriods, expandedFor, reconciles, sharesAddUp, spread, visibleColumns } from "@/lib/granularity";
 import * as Engine from "@/lib/governance/engine";
+import { sensitivityTornado, FORECAST_CASES } from "@/lib/scenario-comparison-data";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -645,10 +646,204 @@ test("granularity: expanding and collapsing time never changes a value", () => {
   eq(aggregate(p[1].months.map((m) => months[m]), "avg"), 11);
 });
 
+test("granularity: a window that starts mid-year uses calendar years and quarters", () => {
+  // The forecast window opens in June 2021: a part year first, then whole years, and a part year at the end.
+  const p = buildPeriods(120, 2021, 5);
+  eq(p.map((y) => y.label), ["2021", "2022", "2023", "2024", "2025", "2026", "2027", "2028", "2029", "2030", "2031"]);
+  eq(p[0].months.length, 7);
+  eq(p[10].months.length, 5);
+  eq(p[0].children.map((q) => q.label), ["Q2 2021", "Q3 2021", "Q4 2021"]);
+  eq(p[0].children[0].months.length, 1);
+  eq(p.flatMap((y) => y.months).length, 120);
+  eq(visibleColumns(p, new Set()).length, 11);
+  eq(visibleColumns(p, expandedFor(p, "month")).filter((c) => c.level === "month").length, 120);
+  // A June to May window (Year 1 in the month-range chip) spans two calendar years.
+  eq(buildPeriods(12, 2021, 5).map((y) => y.months.length), [7, 5]);
+});
+
+test("granularity: the three standard input sheets still render the Annual, Quarterly and Monthly grid (5.11)", () => {
+  // A redesign of these screens once dropped the grid without any test failing: the library tests do not render screens.
+  for (const f of ["market-estimation", "demand-revenue", "market-segmentation"]) {
+    const text = readFileSync(join(process.cwd(), "src/components/fx/screens", `${f}.tsx`), "utf8");
+    ok(/<GranularMatrix/.test(text), `${f}.tsx must render <GranularMatrix> so the sheet opens at Annual and expands to Quarterly and Monthly`);
+  }
+});
+
 test("granularity: shares must add to 100", () => {
   ok(sharesAddUp([0.3, 0.25, 0.18, 0.15, 0.12]).ok, "country shares add to 100%");
   ok(!sharesAddUp([0.3, 0.25, 0.18, 0.15, 0.09]).ok, "97% is caught");
   ok(reconciles(100, [60, 40], "sum").ok && !reconciles(100, [60, 30], "sum").ok, "segment shares reconcile to 100");
+});
+
+// ---------------------------------------------------------------- personal scenarios (5.12)
+
+const SC_CASE = "sdz-ustekinumab";
+/** Everything that makes up the working forecast and the Source of Truth. A personal scenario must leave all of it alone. */
+const forecastOf = (st: Engine.GovState) => {
+  const c = st.cases[SC_CASE];
+  return JSON.stringify({ a: c.assumptions, d: c.draft, v: c.version, n: c.netSales, vs: c.versions, p: c.proposals, r: c.review, o: c.overrides, step: c.stepId, phase: c.phase, cycle: c.cycle, in: c.inputs });
+};
+const lastScenario = (st: Engine.GovState) => st.cases[SC_CASE].scenarios!.at(-1)!;
+const visibleTo = (st: Engine.GovState, who: ActorId) => Engine.scenariosVisibleTo(st.cases[SC_CASE], who).map((x) => x.id);
+
+test("scenarios: saved under the owner's name, dated, and tied to the version it was built from", () => {
+  const s0 = seedState();
+  const s1 = Engine.saveScenario(s0, SC_CASE, { actor: "fc-coe", name: "  Slower uptake  ", changes: { "peak-share": 18 }, day: 2 });
+  const sc = lastScenario(s1);
+  eq(sc.owner, "fc-coe");
+  eq(sc.name, "Slower uptake");
+  eq(sc.status, "private");
+  eq(sc.createdDay, 2);
+  eq(sc.basedOnVersion, s0.cases[SC_CASE].version);
+  ok(sc.ownerStamp.includes("Gaurav Verma") && sc.ownerStamp.includes("CoE / Co-owners"), "stamped with the person and the role");
+  eq(sc.changes, { "peak-share": 18 });
+});
+
+test("scenarios: a private scenario is invisible to everyone but its owner", () => {
+  const s1 = Engine.saveScenario(seedState(), SC_CASE, { actor: "fc-coe", name: "Mine", changes: { "peak-share": 18 } });
+  const id = lastScenario(s1).id;
+  ok(visibleTo(s1, "fc-coe").includes(id), "the owner sees it");
+  for (const other of ["accountable", "region", "country", "country-colead", "stakeholders", "audience", "governance"] as ActorId[]) {
+    ok(!visibleTo(s1, other).includes(id), `${other} must not see another user's private scenario`);
+  }
+});
+
+test("scenarios: private, then submitted, then promoted: visibility follows the status", () => {
+  let st = Engine.saveScenario(seedState(), SC_CASE, { actor: "country", name: "Germany what-if", changes: { "time-to-peak": 3 } });
+  const id = lastScenario(st).id;
+  st = Engine.submitScenario(st, SC_CASE, { actor: "country", scenarioId: id });
+  eq(lastScenario(st).status, "submitted");
+  ok(visibleTo(st, "accountable").includes(id), "the Forecast Owner sees a submitted scenario");
+  ok(!visibleTo(st, "region").includes(id) && !visibleTo(st, "fc-coe").includes(id), "others still do not");
+  st = Engine.decideScenario(st, SC_CASE, { actor: "accountable", scenarioId: id, decision: "promote", note: "Worth carrying into the next version" });
+  eq(lastScenario(st).status, "promoted");
+  ok(visibleTo(st, "region").includes(id) && visibleTo(st, "fc-coe").includes(id), "a promoted scenario is governed and visible to those who work on the forecast");
+  ok(!visibleTo(st, "audience").includes(id), "the Audience builds and sees no scenarios");
+});
+
+test("scenarios: saving, submitting, promoting, returning and deleting never change the working forecast or the Source of Truth", () => {
+  const s0 = seedState();
+  const before = forecastOf(s0);
+  let st = Engine.saveScenario(s0, SC_CASE, { actor: "country", name: "A", changes: { "peak-share": 15, "tender-discount": 45 } });
+  eq(forecastOf(st), before);
+  const id = lastScenario(st).id;
+  st = Engine.submitScenario(st, SC_CASE, { actor: "country", scenarioId: id });
+  eq(forecastOf(st), before);
+  st = Engine.decideScenario(st, SC_CASE, { actor: "accountable", scenarioId: id, decision: "return", note: "Not plausible" });
+  eq(forecastOf(st), before);
+  st = Engine.submitScenario(st, SC_CASE, { actor: "country", scenarioId: id });
+  st = Engine.decideScenario(st, SC_CASE, { actor: "accountable", scenarioId: id, decision: "promote", note: "Fine" });
+  eq(forecastOf(st), before);
+  st = Engine.saveScenario(st, SC_CASE, { actor: "country", name: "B", changes: { "launch-delay": 3 } });
+  st = Engine.deleteScenario(st, SC_CASE, { actor: "country", scenarioId: lastScenario(st).id });
+  eq(forecastOf(st), before);
+});
+
+test("scenarios: only governed moments are logged, and a private save is not one of them", () => {
+  const s0 = seedState();
+  const audit0 = s0.cases[SC_CASE].audit.length;
+  let st = Engine.saveScenario(s0, SC_CASE, { actor: "fc-coe", name: "Quiet", changes: { "peak-share": 20 } });
+  eq(st.cases[SC_CASE].audit.length, audit0);
+  const id = lastScenario(st).id;
+  st = Engine.submitScenario(st, SC_CASE, { actor: "fc-coe", scenarioId: id });
+  eq(st.cases[SC_CASE].audit.length, audit0 + 1);
+  const entry = st.cases[SC_CASE].audit.at(-1)!;
+  eq(entry.kind, "scenario");
+  ok(entry.actor.includes("Gaurav Verma") && entry.action.includes("Quiet"), "the log names the person and the scenario");
+  st = Engine.decideScenario(st, SC_CASE, { actor: "accountable", scenarioId: id, decision: "promote", note: "Good" });
+  eq(st.cases[SC_CASE].audit.length, audit0 + 2);
+});
+
+test("scenarios: who may do what", () => {
+  const s0 = seedState();
+  const ch = { "peak-share": 18 };
+  // Building
+  for (const who of ["audience", "governance"] as ActorId[]) eq(Engine.saveScenario(s0, SC_CASE, { actor: who, name: "x", changes: ch }), s0);
+  eq(Engine.saveScenario(s0, SC_CASE, { actor: "fc-coe", name: "   ", changes: ch }), s0);
+  eq(Engine.saveScenario(s0, SC_CASE, { actor: "fc-coe", name: "same as SoT", changes: { "peak-share": s0.cases[SC_CASE].assumptions["peak-share"] } }), s0);
+  eq(Engine.saveScenario(s0, SC_CASE, { actor: "fc-coe", name: "unknown", changes: { nonsense: 5 } }), s0);
+  // Submitting: only the owner
+  const st = Engine.saveScenario(s0, SC_CASE, { actor: "country", name: "Mine", changes: ch });
+  const id = lastScenario(st).id;
+  eq(Engine.submitScenario(st, SC_CASE, { actor: "accountable", scenarioId: id }), st);
+  eq(Engine.deleteScenario(st, SC_CASE, { actor: "accountable", scenarioId: id }), st);
+  // Deciding: only the Forecast Owner, only a submitted scenario, only with a rationale
+  const sub = Engine.submitScenario(st, SC_CASE, { actor: "country", scenarioId: id });
+  eq(Engine.decideScenario(st, SC_CASE, { actor: "accountable", scenarioId: id, decision: "promote", note: "ok" }), st);
+  for (const who of ["region", "fc-coe", "country", "stakeholders"] as ActorId[]) eq(Engine.decideScenario(sub, SC_CASE, { actor: who, scenarioId: id, decision: "promote", note: "ok" }), sub);
+  eq(Engine.decideScenario(sub, SC_CASE, { actor: "accountable", scenarioId: id, decision: "promote", note: "  " }), sub);
+  // A submitted scenario can no longer be deleted by its owner
+  eq(Engine.deleteScenario(sub, SC_CASE, { actor: "country", scenarioId: id }), sub);
+});
+
+test("scenarios: a promoted personal scenario is offered at Owner review and travels into SANITY with the version", () => {
+  let st = walkthroughStart(seedState(), WT, "full");
+  st = Engine.saveScenario(st, WT, { actor: "country", name: "Tender squeeze", changes: { "tender-discount": 40 } });
+  const id = st.cases[WT].scenarios![0].id;
+  ok(!Engine.scenarioOptions(st.cases[WT]).some((o) => o.personal), "a private scenario is not offered");
+  st = Engine.submitScenario(st, WT, { actor: "country", scenarioId: id });
+  ok(!Engine.scenarioOptions(st.cases[WT]).some((o) => o.personal), "a submitted scenario is not offered");
+  st = Engine.decideScenario(st, WT, { actor: "accountable", scenarioId: id, decision: "promote", note: "Worth carrying forward" });
+  const opt = Engine.scenarioOption(st.cases[WT], "ps:" + id);
+  ok(!!opt && !!opt.personal && opt.label === "Tender squeeze", "a promoted scenario is offered");
+  ok(opt!.multiplier < 1, "a deeper tender discount lowers net sales");
+
+  let picked = false;
+  for (const b of beatsFor("full").slice(0, 6)) {
+    if (!picked && st.cases[WT].stepId === "I5") {
+      st = Engine.setInput(st, WT, { actor: "accountable", step: "I5", key: "scenarios", value: ["base", "upside", "ps:" + id] });
+      picked = true;
+    }
+    st = perform(st, WT, b);
+  }
+  ok(picked, "Owner review was reached");
+  const c = st.cases[WT];
+  eq(c.version, 1);
+  eq(c.versions[0].scenarios.map((x) => x.id), ["base", "upside", "ps:" + id]);
+  eq(c.versions[0].scenarios[2].label, "Tender squeeze");
+  eq(c.scenarios![0].carriedIn, [1]);
+});
+
+test("scenarios: the effect on 2031 net sales is measured from the Source of Truth", () => {
+  const c = seedState().cases[SC_CASE];
+  const r = Engine.scenarioNetSales(c, { changes: { "peak-share": c.assumptions["peak-share"] - 2 } });
+  eq(r.delta, -22);
+  eq(r.netSales, Math.round((c.netSales - 22) * 10) / 10);
+});
+
+// ---------------------------------------------------------------- accessibility basics (5.16)
+
+test("accessibility: skip link, main landmark and reduced-motion handling stay in place", () => {
+  const read = (rel: string) => readFileSync(join(process.cwd(), rel), "utf8");
+  for (const f of ["src/components/layout/app-shell.tsx", "src/components/governance/workspace/shell.tsx"]) {
+    const text = read(f);
+    ok(text.includes("Skip to main content") && text.includes('href="#main-content"'), `${f} must start with a skip link`);
+    ok(/<main[^>]*id="main-content"/.test(text), `${f} must have a main landmark that the skip link targets`);
+  }
+  ok(read("src/app/globals.css").includes("prefers-reduced-motion"), "globals.css must honour the reduced-motion setting");
+  ok(read("src/app/login/page.tsx").includes("<h1"), "the sign-in page must have a level-one heading");
+  ok(read("src/app/layout.tsx").includes('lang="en"'), "the page language must be declared");
+});
+
+// ---------------------------------------------------------------- advanced charts (5.17)
+
+test("tornado: bars are drawn around the Base case and the largest swing comes first", () => {
+  for (const [country, year] of [["us", 2030], ["de", 2026], ["jp", 2041]] as const) {
+    const bars = sensitivityTornado(country, year);
+    ok(bars.length === 4, "four drivers");
+    for (const b of bars) {
+      ok(b.downsideImpact < 0 && b.upsideImpact > 0, `${b.assumption}: the downside is below Base and the upside above it`);
+      ok(Math.abs(b.downsideImpact - (b.downsideSales - b.baseSales) * 1_000_000) < 1, `${b.assumption}: impact is measured from Base`);
+    }
+    const swings = bars.map((b) => b.upsideSales - b.downsideSales);
+    ok(swings.every((x, i) => i === 0 || swings[i - 1] >= x), "sorted by swing, largest first");
+  }
+});
+
+test("scenarios are named Downside and Upside", () => {
+  const names = FORECAST_CASES.map((c) => c.name);
+  ok(names.includes("Downside") && names.includes("Upside"), "Downside and Upside exist");
+  ok(!names.some((n) => /\b(low|high)\b/i.test(n)), "no scenario is called low or high");
 });
 
 // ---------------------------------------------------------------- terminology (WS1 roles workbook and RACI deck)
@@ -677,9 +872,12 @@ test("terminology: UI source files use the workbook wording", () => {
   const walk = (d: string) => { for (const n of readdirSync(d)) { const f = join(d, n); statSync(f).isDirectory() ? walk(f) : /\.(tsx?|mjs)$/.test(n) && files.push(f); } };
   walk(join(process.cwd(), "src"));
   const banned: [RegExp, string][] = [
-    [/"Sanity"|Sanity(?! ?[a-z])/, "write SANITY in capitals"],
+    [/"Sanity"|\bSanity\b(?! ?[a-z])/, "write SANITY in capitals"],
     [/"In-house Product"|"BD Product"/, "Product Source is In-house or BD"],
+    [/Regional team \/ Reviewer|Global team \/ Approver|(?<![A-Za-z_])Approver(?![A-Za-z_])/, "the roles are the Assumption Reviewer (Region) and the Forecast Owner"],
+    [/[Aa]rchived in SANITY/, "final versions are stored in SANITY, not archived"],
     [/options: \["Base", "Low", "High"\]/, "scenarios are Base, Upside and Downside"],
+    [/\b(?:Low|High) case\b|\b(?:low|high) case\b/, "the scenarios are called Upside and Downside, never low or high case"],
     [/Assumption Owner|Regional Lead|Country Lead|Forecasting CoE/, "use the workbook role names"],
   ];
   for (const f of files) {

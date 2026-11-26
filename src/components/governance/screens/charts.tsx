@@ -2,6 +2,7 @@
 
 import { YEARS } from "@/lib/forecast-data";
 import { SCENARIOS } from "@/lib/governance/assumptions";
+import { scenarioOption, type GovCase } from "@/lib/governance/engine";
 import { cn } from "@/lib/utils";
 
 const RAMP = [0.12, 0.3, 0.52, 0.74, 0.9, 1];
@@ -44,7 +45,8 @@ export function Waterfall({ items, className }: { items: WaterfallItem[]; classN
 }
 
 /** Net sales by year for the chosen scenarios (USD m). */
-export function ScenarioLines({ base, picked }: { base: number; picked: string[] }) {
+export function ScenarioLines({ base, picked, c }: { base: number; picked: string[]; c?: GovCase }) {
+  const option = (id: string) => (c ? scenarioOption(c, id) : SCENARIOS.find((s) => s.id === id));
   const ids = picked.length ? picked : ["base", "upside", "downside"];
   const w = 420, h = 200, pad = 26;
   const max = base * 1.2;
@@ -55,12 +57,12 @@ export function ScenarioLines({ base, picked }: { base: number; picked: string[]
     <svg viewBox={`0 0 ${w} ${h}`} className="w-full" role="img" aria-label="Net sales by year for selected scenarios">
       {[0.25, 0.5, 0.75, 1].map((g) => <line key={g} x1={pad} x2={w - pad} y1={y(max * g)} y2={y(max * g)} stroke="#e2e8f0" />)}
       {ids.map((id, k) => {
-        const m = SCENARIOS.find((s) => s.id === id)?.multiplier ?? 1;
+        const m = option(id)?.multiplier ?? 1;
         const pts = RAMP.map((r, i) => `${x(i)},${y(base * m * r)}`).join(" ");
         return (
           <g key={id}>
             <polyline points={pts} fill="none" stroke={colors[k % 3]} strokeWidth="2.5" />
-            <text x={w - pad - 4} y={y(base * m)} fontSize="12" fill={colors[k % 3]} dominantBaseline="middle">{SCENARIOS.find((s) => s.id === id)?.label.split(" (")[0]}</text>
+            <text x={w - pad - 4} y={y(base * m)} fontSize="12" fill={colors[k % 3]} dominantBaseline="middle">{option(id)?.label.split(" (")[0]}</text>
           </g>
         );
       })}
@@ -69,7 +71,7 @@ export function ScenarioLines({ base, picked }: { base: number; picked: string[]
   );
 }
 
-/** Base / low / high net sales by year as a table. */
+/** Base, Downside and Upside net sales by year as a table. */
 export function YearTable({ base }: { base: number }) {
   const rows = [{ label: "P90", m: 1.18 }, { label: "P50", m: 1 }, { label: "P10", m: 0.82 }];
   return (

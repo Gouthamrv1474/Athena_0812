@@ -6,9 +6,15 @@ import { Badge, Button, Icon } from "../ui";
 import { MonthRangeChip } from "./month-range";
 import { WorkspacePage } from "../chrome";
 import { segKey, useSegments } from "../segment-store";
-import { evenShares, ExportButton, MATRIX_BAR, MATRIX_TITLE, MatrixGroup, MatrixTable, SKUS, SkuSplitShell } from "./sku-split-parts";
+import { evenShares, ExportButton, MATRIX_BAR, MATRIX_TITLE, MatrixGroup, SKUS, SkuSplitShell } from "./sku-split-parts";
+import { GranularMatrix, toGranularRows } from "./granular-matrix";
 
 const SKU_ROWS = evenShares(SKUS.map((s) => `${s.n} - ${s.d}`));
+
+/** Segment shares as a sheet that opens at Annual and opens up to Quarterly and Monthly. The key restarts it when the rows change. */
+function SharesSheet({ caption, prefix, rows, label }: { caption: string; prefix: string; rows: { label: string; value: string }[]; label: string }) {
+  return <GranularMatrix key={rows.map((x) => x.label).join("|")} caption={caption} rows={toGranularRows(prefix, rows)} monthCount={120} calendar total={{ label, target: 100 }} />;
+}
 
 function SegmentTabs({ openNewSku, tabs: TABS }: { openNewSku: () => void; tabs: string[] }) {
   const [picked, setActive] = React.useState(0);
@@ -51,7 +57,7 @@ function SegmentTabs({ openNewSku, tabs: TABS }: { openNewSku: () => void; tabs:
             </div>
           </div>
           <div className="overflow-x-auto">
-            <MatrixTable caption={`seg${i}`} first="SKU'S" prefix={`seg${i}`} rows={SKU_ROWS} total />
+            <SharesSheet caption={`SKU shares for ${t}`} prefix={`seg${i}`} rows={SKU_ROWS} label="SKU shares" />
           </div>
         </section>
       ))}
@@ -67,7 +73,7 @@ function useSelectedSegments() {
     .map((g) => ({ g, leaves: g.leaves.length ? g.leaves.filter((l) => on.has(segKey(g.name, l))) : on.has(g.name) ? [g.name] : [] }))
     .filter((x) => x.leaves.length);
   return {
-    groups: rows.map(({ g, leaves }, i) => ({ title: `${g.name} (${leaves.length})`, caption: `seg-group-${i}`, prefix: `seg-group-${i}`, rows: evenShares(leaves) })),
+    groups: rows.map(({ g, leaves }, i) => ({ title: `${g.name} (${leaves.length})`, caption: `${g.name} shares by month`, prefix: `seg-group-${i}`, label: `${g.name} shares`, rows: evenShares(leaves) })),
     tabs: rows.flatMap(({ g, leaves }) => leaves.map((l) => (g.leaves.length ? segKey(g.name, l) : l))),
   };
 }
@@ -83,7 +89,7 @@ export function MarketSegmentationScreen({ id }: { id: string }) {
           split === "no" ? (
             GROUPS.map((g) => (
               <MatrixGroup key={g.prefix} title={g.title} defaultOpen>
-                <MatrixTable caption={g.caption} first="Categories" prefix={g.prefix} rows={g.rows} total />
+                <SharesSheet caption={g.caption} prefix={g.prefix} rows={g.rows} label={g.label} />
               </MatrixGroup>
             ))
           ) : (

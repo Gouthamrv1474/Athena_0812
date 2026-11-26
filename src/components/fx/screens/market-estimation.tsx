@@ -6,8 +6,9 @@ import { MonthRangeChip, useVisibleMonths } from "./month-range";
 import { WorkspacePage } from "../chrome";
 import { Dialog } from "../dialog";
 import { Field, SelectInput } from "../form";
-import { Button, Callout, CellInput, Icon } from "../ui";
-import { ExportButton, FORECAST_MONTHS, Matrix, MatrixBar, matrixCard } from "./market-parts";
+import { Button, Callout, Icon } from "../ui";
+import { ExportButton, MatrixBar, matrixCard } from "./market-parts";
+import { GranularMatrix, toGranularRows } from "./granular-matrix";
 
 const METHODS = { epi: "Epidemiology", vol: "Volume" } as const;
 type Method = keyof typeof METHODS;
@@ -23,6 +24,8 @@ const EPI_ROWS = [
   { label: "DoT (# of days)", name: "dot-of-days", value: "365 days" },
   { label: "Compliance (%)", name: "compliance", value: "90 %" },
 ];
+
+const EPI_GRANULAR = toGranularRows("epi", EPI_ROWS.map((r) => ({ label: r.label, value: r.value })));
 
 // ---- Volume view ----
 const HISTORY = 12; // first 12 months are actuals
@@ -278,21 +281,7 @@ export function MarketEstimationScreen({ id }: { id: string }) {
             <MonthRangeChip />
             <ExportButton />
           </MatrixBar>
-          <Matrix
-            caption="Epidemiology inputs by month"
-            rows={EPI_ROWS.map((r) => r.label)}
-            cell={(ri, ci) => {
-              const r = EPI_ROWS[ri];
-              return (
-                <CellInput
-                  type="text"
-                  name={`${r.name}-${ci + 1}`}
-                  defaultValue={r.value}
-                  aria-label={`${r.label} ${FORECAST_MONTHS[ci]}`}
-                />
-              );
-            }}
-          />
+          <GranularMatrix caption="Epidemiology inputs by month" rows={EPI_GRANULAR} monthCount={120} calendar />
           {about}
         </div>
       ) : (

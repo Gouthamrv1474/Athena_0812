@@ -60,7 +60,7 @@ export default function Dashboard() {
                   <span>Cycle progress</span>
                   <span className="tabular font-medium text-foreground">{CYCLE.pct}%</span>
                 </div>
-                <Progress value={CYCLE.pct} />
+                <Progress value={CYCLE.pct} aria-label="Cycle progress" />
               </div>
               <ol className="relative space-y-4 border-l border-navy-100 pl-5">
                 {CYCLE.milestones.map((m) => (

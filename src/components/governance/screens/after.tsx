@@ -3,8 +3,8 @@
 import * as React from "react";
 import { AlertCircle, CheckCircle2, Handshake, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ASSUMPTIONS, COUNTRIES, COUNTRY_MAP, PEOPLE, SCENARIOS, fmtImpact, impactOf } from "@/lib/governance/assumptions";
-import { ACTOR_LABELS, formatDay, rolesOf, type GovCase } from "@/lib/governance/engine";
+import { ASSUMPTIONS, COUNTRIES, COUNTRY_MAP, PEOPLE, fmtImpact, impactOf } from "@/lib/governance/assumptions";
+import { ACTOR_LABELS, formatDay, rolesOf, scenarioOption, type GovCase } from "@/lib/governance/engine";
 import { changedRows, projectedNetSales } from "@/lib/governance/step-rules";
 import { cn } from "@/lib/utils";
 import { AiSummary, BaselineTable, BridgeChart, ChecksPanel, CountryEditor, ReviewTable, VersionCompare } from "./shared";
@@ -269,7 +269,7 @@ function ScenarioBeforeAfter({ c, projected }: P & { projected: number }) {
           <thead className="border-b bg-muted/40"><tr><th className="px-3 py-2 text-left text-[11px] font-semibold text-muted-foreground">Scenario</th><th className="px-3 py-2 text-right text-[11px] font-semibold text-muted-foreground">V{c.version}</th><th className="px-3 py-2 text-right text-[11px] font-semibold text-muted-foreground">V{c.version + 1} proposed</th><th className="px-3 py-2 text-right text-[11px] font-semibold text-muted-foreground">Change</th></tr></thead>
           <tbody className="divide-y">
             {picked.map((id) => {
-              const m = SCENARIOS.find((s) => s.id === id);
+              const m = scenarioOption(c, id);
               if (!m) return null;
               const before = c.netSales * m.multiplier;
               const after = projected * m.multiplier;

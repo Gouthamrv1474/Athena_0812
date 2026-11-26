@@ -101,7 +101,7 @@ export function TableReview({ table, edits, baseRowIds, handlers, forceOpen, def
           <span className="text-lg font-bold text-[var(--review-ink)]">{table.title}</span>
           {isNewTable && <span className="rounded-full bg-[var(--review-teal-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--review-teal)]">New in this version</span>}
         </span>
-        <span className="mt-1 block text-sm text-muted-foreground">{table.rows.length} {table.rows.length === 1 ? "row" : "rows"} · {table.columns.length} periods</span>
+        <span className="mt-1 block text-sm text-muted-foreground">{table.rows.length} {table.rows.length === 1 ? "row" : "rows"} · {table.columns.length} {table.columnNoun ?? "periods"}</span>
       </span>
       {events.length > 0 ? <span className="flex items-center gap-3">
         <span className="flex -space-x-2">{people.slice(0, 4).map((name) => <Avatar key={name} name={name} className="ring-card" />)}</span>
@@ -116,10 +116,10 @@ export function TableReview({ table, edits, baseRowIds, handlers, forceOpen, def
         <h4 className="text-base font-bold text-[var(--review-ink)]">Current working values</h4>
         <div className="mt-2 overflow-x-auto rounded-lg border" tabIndex={0} role="region" aria-label={`${table.title} values, scrollable`}>
           <table className="w-full min-w-max border-collapse text-sm tabular-nums">
-            <caption className="sr-only">{table.title}: current working values by period. Edited values are highlighted.</caption>
+            <caption className="sr-only">{table.title}: current working values by {table.columnNoun ? "event" : "period"}. Edited values are highlighted.</caption>
             <thead><tr className="bg-[var(--review-pale)]">
-              <th scope="col" className="sticky left-0 z-10 min-w-48 bg-[var(--review-pale)] px-3 py-2.5 text-left font-bold">Categories</th>
-              {table.columns.map((column) => <th key={column} scope="col" className="min-w-24 px-3 py-2.5 text-right font-bold whitespace-nowrap">{column}</th>)}
+              <th scope="col" className="sticky left-0 z-10 min-w-48 bg-[var(--review-pale)] px-3 py-2.5 text-left font-bold">{table.rowHeader ?? "Categories"}</th>
+              {table.columns.map((column) => <th key={column} scope="col" className="min-w-24 px-3 py-2.5 text-right font-bold whitespace-nowrap">{column}{table.newColumns?.includes(column) && <span className="ml-1.5 rounded-full bg-[var(--review-teal-soft)] px-1.5 py-0.5 text-xs font-semibold text-[var(--review-teal)]">New</span>}</th>)}
             </tr></thead>
             <tbody>{rows.map((row) => {
               const rowEdited = row.cells.some((cell) => cell.edits > 0);

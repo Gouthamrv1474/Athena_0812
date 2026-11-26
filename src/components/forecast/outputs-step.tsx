@@ -180,7 +180,7 @@ function Slider({
   );
 }
 
-function SimulatorTab() {
+function SimulatorTab({ forecastId }: { forecastId?: string }) {
   const [peak, setPeak] = useState(33);
   const [discount, setDiscount] = useState(32);
   const [rebates, setRebates] = useState(14);
@@ -201,6 +201,12 @@ function SimulatorTab() {
   return (
     <div className="grid gap-6 lg:grid-cols-5">
       <Section className="lg:col-span-2" title="Adjust assumptions" description="Drag to see the effect on net sales instantly.">
+        <p className="rounded-lg border border-dashed bg-muted/40 px-3 py-2 text-xs leading-5 text-muted-foreground">
+          This simulation is yours alone and is not saved. It does not change the working forecast or the Source of Truth.
+          {forecastId && forecastId !== "new" && (
+            <> To keep a what-if under your name, build it in <Link href={`/governance/${forecastId}#my-scenarios`} className="font-semibold text-navy-600 underline">My scenarios</Link>: it stays private until you submit it.</>
+          )}
+        </p>
         <div className="space-y-6">
           <Slider label="Peak penetration" value={peak} min={15} max={50} suffix="%" onChange={setPeak} />
           <Slider label="Discount vs. originator" value={discount} min={10} max={55} suffix="%" onChange={setDiscount} />
@@ -260,7 +266,7 @@ function InsightsTab() {
 
 export type OutputsTab = "forecast" | "scenarios" | "simulator" | "insights";
 
-export function OutputsStep({ initialTab = "forecast" }: { initialTab?: OutputsTab }) {
+export function OutputsStep({ initialTab = "forecast", forecastId }: { initialTab?: OutputsTab; forecastId?: string }) {
   return (
     <Tabs key={initialTab} defaultValue={initialTab} className="gap-6">
       <TabsList variant="line" className="w-full justify-start">
@@ -271,7 +277,7 @@ export function OutputsStep({ initialTab = "forecast" }: { initialTab?: OutputsT
       </TabsList>
       <TabsContent value="forecast"><ForecastTab /></TabsContent>
       <TabsContent value="scenarios"><ScenarioTab /></TabsContent>
-      <TabsContent value="simulator"><SimulatorTab /></TabsContent>
+      <TabsContent value="simulator"><SimulatorTab forecastId={forecastId} /></TabsContent>
       <TabsContent value="insights"><InsightsTab /></TabsContent>
     </Tabs>
   );

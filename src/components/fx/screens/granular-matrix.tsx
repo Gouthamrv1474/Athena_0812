@@ -5,11 +5,22 @@ import { cn } from "@/lib/utils";
 import { aggregate, buildPeriods, expandedFor, spread, visibleColumns, type Agg, type PeriodNode } from "@/lib/granularity";
 import { Dialog } from "../dialog";
 import { Button, CellInput } from "../ui";
+import { useMonthWindow } from "./month-range";
 
 /** `agg` says how a summary is made from months: `avg` for rates and prices (the default), `sum` for volumes. */
 export type GranularRow = { label: string; name: string; unit: string; value: number; agg?: Agg };
 /** Rows that must add up (segment shares add to 100). The total is derived and checked in every column. */
 export type GranularTotal = { label: string; target: number };
+
+const slugOf = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+/** Turns display rows such as "90 %", "$ 1000" or "365 days" into numeric rows with their unit, ready for the sheet. */
+export function toGranularRows(prefix: string, rows: readonly { label: string; value: string }[], agg: Agg = "avg"): GranularRow[] {
+  return rows.map((r) => {
+    const m = r.value.match(/^\s*([^\d.-]*)\s*(-?[\d.]+)\s*(.*)$/);
+    return { label: r.label, name: `${prefix}-${slugOf(r.label)}`, unit: m ? (m[1].trim() || m[3].trim()) : "", value: m ? Number(m[2]) : 0, agg };
+  });
+}
 
 type Level = "year" | "quarter" | "month";
 const LEVELS: { id: Level; label: string }[] = [
@@ -18,6 +29,7 @@ const LEVELS: { id: Level; label: string }[] = [
   { id: "month", label: "Monthly" },
 ];
 
+const FORECAST_LENGTH = 120;
 const mth = "border-y border-line-200 bg-surface-sunken py-3 px-2 text-start font-semibold text-ink-800";
 const round = (n: number) => Math.round(n * 10) / 10;
 
@@ -28,24 +40,33 @@ type Pending = { row: number; node: PeriodNode; target: number };
  * a year into quarters, and a quarter into months, only where detail is needed.
  * Months are the source of truth: every summary cell is the average of its months, so opening, closing and
  * reconciling never lose or invent a value. Editing a summary spreads the change over its months.
+ *
+ * With `calendar`, the sheet covers the 120-month forecast window (Jun 2021 to May 2031) and shows the months chosen with
+ * the month-range chip. All 120 months are kept, so narrowing or widening the range never loses an edit.
+ * Without it, the sheet covers `monthCount` months from January 2026.
  */
-export function GranularMatrix({ caption, rows, monthCount, total }: { caption: string; rows: readonly GranularRow[]; monthCount: number; total?: GranularTotal }) {
-  const periods = React.useMemo(() => buildPeriods(monthCount), [monthCount]);
-  const seed = React.useCallback((r: number, count: number) => Array.from({ length: count }, () => rows[r].value), [rows]);
-  const [values, setValues] = React.useState<number[][]>(() => rows.map((_, r) => seed(r, monthCount)));
-  const [edited, setEdited] = React.useState<boolean[][]>(() => rows.map(() => Array(monthCount).fill(false)));
+export function GranularMatrix({ caption, rows, monthCount, total, calendar }: { caption: string; rows: readonly GranularRow[]; monthCount: number; total?: GranularTotal; calendar?: boolean }) {
+  const win = useMonthWindow();
+  const capacity = calendar ? FORECAST_LENGTH : monthCount;
+  const offset = calendar ? win.start : 0;
+  const count = calendar ? win.count : monthCount;
+  const periods = React.useMemo(() => (calendar ? buildPeriods(count, win.startYear, win.startMonth) : buildPeriods(count)), [calendar, count, win.startYear, win.startMonth]);
+  const seed = React.useCallback((r: number, n: number) => Array.from({ length: n }, () => rows[r].value), [rows]);
+  const [values, setValues] = React.useState<number[][]>(() => rows.map((_, r) => seed(r, capacity)));
+  const [edited, setEdited] = React.useState<boolean[][]>(() => rows.map(() => Array(capacity).fill(false)));
   const [expanded, setExpanded] = React.useState<ReadonlySet<string>>(new Set());
   const [drafts, setDrafts] = React.useState<Record<string, string>>({});
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [pending, setPending] = React.useState<Pending | null>(null);
   const [announce, setAnnounce] = React.useState("");
 
-  // A longer or shorter month range keeps what was typed for the months that remain.
-  const [lastCount, setLastCount] = React.useState(monthCount);
-  if (lastCount !== monthCount) {
-    setLastCount(monthCount);
-    setValues((v) => v.map((row, r) => Array.from({ length: monthCount }, (_, i) => row[i] ?? rows[r].value)));
-    setEdited((e) => e.map((row) => Array.from({ length: monthCount }, (_, i) => row[i] ?? false)));
+  // A different month range keeps what was typed for the months that remain and closes the open years.
+  const windowKey = `${capacity}:${offset}:${count}`;
+  const [lastWindow, setLastWindow] = React.useState(windowKey);
+  if (lastWindow !== windowKey) {
+    setLastWindow(windowKey);
+    setValues((v) => v.map((row, r) => Array.from({ length: capacity }, (_, i) => row[i] ?? rows[r].value)));
+    setEdited((e) => e.map((row) => Array.from({ length: capacity }, (_, i) => row[i] ?? false)));
     setExpanded(new Set());
     setDrafts({});
   }
@@ -53,7 +74,7 @@ export function GranularMatrix({ caption, rows, monthCount, total }: { caption: 
   const columns = visibleColumns(periods, expanded);
   const level: Level = columns.some((c) => c.level === "month") ? "month" : columns.some((c) => c.level === "quarter") ? "quarter" : "year";
   const cellKey = (r: number, n: PeriodNode) => `${r}|${n.key}`;
-  const valueOf = (r: number, n: PeriodNode) => round(aggregate(n.months.map((m) => values[r][m]), rows[r].agg ?? "avg"));
+  const valueOf = (r: number, n: PeriodNode) => round(aggregate(n.months.map((m) => values[r][offset + m] ?? rows[r].value), rows[r].agg ?? "avg"));
   const totalOf = (n: PeriodNode) => round(rows.reduce((sum, _, r) => sum + valueOf(r, n), 0));
   const offColumns = total ? columns.filter((n) => Math.abs(totalOf(n) - total.target) > 0.05) : [];
 
@@ -61,7 +82,7 @@ export function GranularMatrix({ caption, rows, monthCount, total }: { caption: 
   const hiddenEdits = (() => {
     const shown = new Set(columns.filter((c) => c.level === "month").flatMap((c) => c.months));
     let n = 0;
-    edited.forEach((row) => row.forEach((e, m) => { if (e && !shown.has(m)) n += 1; }));
+    edited.forEach((row) => row.forEach((e, g) => { if (e && g >= offset && g < offset + count && !shown.has(g - offset)) n += 1; }));
     return n;
   })();
   const totalEdits = edited.reduce((s, row) => s + row.filter(Boolean).length, 0);
@@ -70,13 +91,13 @@ export function GranularMatrix({ caption, rows, monthCount, total }: { caption: 
     setValues((v) => v.map((row, ri) => {
       if (ri !== r) return row;
       const next = [...row];
-      const current = n.months.map((m) => row[m]);
+      const current = n.months.map((m) => row[offset + m]);
       const out = how === "overwrite" ? current.map(() => target) : spread(current, target, rows[r].agg ?? "avg");
-      n.months.forEach((m, i) => { next[m] = round(out[i]); });
+      n.months.forEach((m, i) => { next[offset + m] = round(out[i]); });
       return next;
     }));
     // Months set by a summary are derived from it; only a value typed into a month counts as an edit.
-    if (how === "overwrite") setEdited((e) => e.map((row, ri) => (ri === r ? row.map((x, m) => (n.months.includes(m) ? false : x)) : row)));
+    if (how === "overwrite") setEdited((e) => e.map((row, ri) => (ri === r ? row.map((x, m) => (n.months.includes(m - offset) ? false : x)) : row)));
     setAnnounce(`${rows[r].label} for ${n.label} is now ${target} ${rows[r].unit}, spread over ${n.months.length} month${n.months.length > 1 ? "s" : ""}.`);
   };
 
@@ -94,18 +115,18 @@ export function GranularMatrix({ caption, rows, monthCount, total }: { caption: 
     clear();
     if (target === valueOf(r, n)) return;
     if (n.level === "month") {
-      setValues((v) => v.map((row, ri) => (ri === r ? row.map((x, m) => (m === n.months[0] ? target : x)) : row)));
-      setEdited((e) => e.map((row, ri) => (ri === r ? row.map((x, m) => (m === n.months[0] ? true : x)) : row)));
+      setValues((v) => v.map((row, ri) => (ri === r ? row.map((x, m) => (m === offset + n.months[0] ? target : x)) : row)));
+      setEdited((e) => e.map((row, ri) => (ri === r ? row.map((x, m) => (m === offset + n.months[0] ? true : x)) : row)));
       setAnnounce(`${rows[r].label} for ${n.label} is now ${target} ${rows[r].unit}. The totals above it have updated.`);
       return;
     }
-    if (n.months.some((m) => edited[r][m])) setPending({ row: r, node: n, target });
+    if (n.months.some((m) => edited[r][offset + m])) setPending({ row: r, node: n, target });
     else apply(r, n, target, "spread");
   };
 
   const reset = () => {
-    setValues(rows.map((_, r) => seed(r, monthCount)));
-    setEdited(rows.map(() => Array(monthCount).fill(false)));
+    setValues(rows.map((_, r) => seed(r, capacity)));
+    setEdited(rows.map(() => Array(capacity).fill(false)));
     setDrafts({});
     setErrors({});
     setAnnounce("All edits were reset to the loaded values.");
@@ -130,6 +151,16 @@ export function GranularMatrix({ caption, rows, monthCount, total }: { caption: 
         </div>
         <p className="text-xs leading-4 text-ink-500">Opens at the summary. Open a year or a quarter only where you need the detail.</p>
       </div>
+
+      <details className="rounded-fx-md border border-line-200 bg-surface-sunken px-3 py-2 text-xs leading-5 text-ink-700">
+        <summary className="cursor-pointer font-semibold text-ink-900">Progressive granularity: how this sheet works</summary>
+        <ul className="mt-2 list-disc space-y-1 ps-4">
+          <li><span className="font-semibold">Start at the summary.</span> The sheet opens with one column per year. Select ▸ on a year to see its quarters, and ▸ on a quarter to see its months. Annual, Quarterly and Monthly open every column at that level at once.</li>
+          <li><span className="font-semibold">Summaries come from the months.</span> Each summary is calculated from the months under it, so closing a year never loses an edit and the totals always agree.</li>
+          <li><span className="font-semibold">Edit at any level.</span> Typing into a summary spreads the change over its months in proportion. If some months were edited by hand you are asked whether to spread in proportion or set every month to the value.</li>
+          <li><span className="font-semibold">Edits stay visible.</span> Edited months are outlined, even when their year is closed. Reset edits returns every value to the loaded one. The month range you choose above only decides which months are shown.</li>
+        </ul>
+      </details>
 
       {errorList.length > 0 && (
         <div role="alert" className="rounded-fx-md border border-danger-border bg-danger-bg px-3 py-2 text-xs leading-4 text-danger-text">
@@ -171,7 +202,7 @@ export function GranularMatrix({ caption, rows, monthCount, total }: { caption: 
                 {columns.map((n) => {
                   const key = cellKey(r, n);
                   const derived = n.level !== "month";
-                  const isEdited = n.months.some((m) => edited[r][m]);
+                  const isEdited = n.months.some((m) => edited[r][offset + m]);
                   const err = errors[key];
                   return (
                     <td key={n.key} className="p-1.5 align-top">

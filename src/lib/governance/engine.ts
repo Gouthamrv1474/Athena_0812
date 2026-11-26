@@ -13,7 +13,7 @@ import {
   type StepAction,
 } from "./flow";
 import type { PlatformId, SourceId } from "./project-profile";
-import { ASSUMPTIONS, ASSUMPTION_MAP, COUNTRIES, COUNTRY_MAP, SCENARIOS, round1, type Proposal, type Review } from "./assumptions";
+import { ASSUMPTIONS, ASSUMPTION_MAP, COUNTRIES, COUNTRY_MAP, SCENARIOS, impactOf, round1, type Proposal, type Review } from "./assumptions";
 import { autofill, blockers, composeRejectNote, evaluateChecks, inp } from "./step-rules";
 
 export type GovSettings = {
@@ -26,7 +26,7 @@ export const DEFAULT_SETTINGS: GovSettings = { q8: "lead" };
 /** Default response window when Countries are notified, until the requesting Country team proposes a date (illustrative). */
 export const DEFAULT_WINDOW_DAYS = 10;
 
-export type AuditKind = "step" | "system" | "role" | "version" | "deadline" | "challenge" | "case-log" | "profile";
+export type AuditKind = "step" | "system" | "role" | "version" | "deadline" | "challenge" | "case-log" | "profile" | "scenario";
 
 export type AuditEntry = {
   id: string;
@@ -78,6 +78,30 @@ export type VersionRecord = {
   archivedDay?: number;
 };
 
+/** 5.12: a what-if scenario that belongs to one user. Private until its owner submits it. It never changes the forecast. */
+export type ScenarioStatus = "private" | "submitted" | "promoted" | "returned";
+
+export type PersonalScenario = {
+  id: string;
+  name: string;
+  /** The user it belongs to. While it is private only this user can see it. */
+  owner: ActorId;
+  ownerStamp: string;
+  /** Demo day it was saved. */
+  createdDay: number;
+  /** Version of the Source of Truth it was built from. */
+  basedOnVersion: number;
+  /** Assumption id to what-if value. Everything not listed stays at the Source of Truth value. */
+  changes: Record<string, number>;
+  status: ScenarioStatus;
+  submittedDay?: number;
+  decidedDay?: number;
+  decidedBy?: string;
+  decisionNote?: string;
+  /** Versions it travelled with into SANITY, once the Forecast Owner picked it at Owner review. */
+  carriedIn?: number[];
+};
+
 export type GovCase = {
   forecastId: string;
   /** Q2: CCO Platform and Product Source replace the term "archetype". */
@@ -114,6 +138,8 @@ export type GovCase = {
   /** 2031 net sales (USD m) of the Source of Truth version. */
   netSales: number;
   versions: VersionRecord[];
+  /** 5.12: personal what-if scenarios. Kept apart from the working forecast and the Source of Truth. */
+  scenarios?: PersonalScenario[];
   /** AI services status for this demo. Degraded means AI features are unavailable and a manual path is used. */
   ai?: "normal" | "degraded";
 };
@@ -270,11 +296,29 @@ function applyPush(c: GovCase) {
 }
 
 /** Scenarios that travel with a version into SANITY: the Owner's selection, or baseline / upside / downside. */
-function versionScenarios(c: GovCase, netSales: number): VersionScenario[] {
+/** A scenario that can travel with a version: one from the catalogue, or a personal scenario the Forecast Owner promoted. */
+export type ScenarioOption = { id: string; label: string; note: string; multiplier: number; personal?: boolean };
+/** Promoted personal scenarios are picked with this prefix on their id. */
+export const PERSONAL_PREFIX = "ps:";
+
+/** The scenarios the Forecast Owner can pick at Owner review: the catalogue, then promoted personal scenarios. A personal scenario's multiplier is its effect on the Source of Truth. */
+export function scenarioOptions(c: GovCase): ScenarioOption[] {
+  const promoted = (c.scenarios ?? []).filter((x) => x.status === "promoted").map((x): ScenarioOption => {
+    const { delta } = scenarioNetSales(c, x);
+    return { id: PERSONAL_PREFIX + x.id, label: x.name, note: `Personal scenario by ${ACTOR_NAMES[x.owner]}, promoted`, multiplier: c.netSales > 0 ? (c.netSales + delta) / c.netSales : 1, personal: true };
+  });
+  return [...SCENARIOS.map((x): ScenarioOption => ({ ...x })), ...promoted];
+}
+
+export function scenarioOption(c: GovCase, id: string): ScenarioOption | undefined {
+  return scenarioOptions(c).find((x) => x.id === id);
+}
+
+export function versionScenarios(c: GovCase, netSales: number): VersionScenario[] {
   const picked = (inp<string[]>(c, "B6", "scenarios", []).length ? inp<string[]>(c, "B6", "scenarios", []) : inp<string[]>(c, "I5", "scenarios", []));
   const ids = picked.length ? picked : ["base", "upside", "downside"];
   return ids.map((id) => {
-    const sc = SCENARIOS.find((x) => x.id === id);
+    const sc = scenarioOption(c, id);
     return { id, label: sc?.label ?? id, netSales: round1(netSales * (sc?.multiplier ?? 1)) };
   });
 }
@@ -314,7 +358,13 @@ function goto(s: GovState, c: GovCase, to: string) {
       const { delta, summary } = applyPush(c);
       c.version += 1;
       c.netSales = round1(c.netSales + delta);
-      c.versions.push({ n: c.version, day: s.day, cycle: c.cycle, netSales: c.netSales, delta, summary, scenarios: versionScenarios(c, c.netSales), aligned });
+      const carried = versionScenarios(c, c.netSales);
+      c.versions.push({ n: c.version, day: s.day, cycle: c.cycle, netSales: c.netSales, delta, summary, scenarios: carried, aligned });
+      // A promoted personal scenario that was picked travels with this version into SANITY; its owner can see that.
+      carried.filter((x) => x.id.startsWith(PERSONAL_PREFIX)).forEach((x) => {
+        const own = c.scenarios?.find((y) => PERSONAL_PREFIX + y.id === x.id);
+        if (own) own.carriedIn = [...(own.carriedIn ?? []), c.version];
+      });
       log(s, c, {
         actor: actorStamp("system"),
         action: `V${c.version} pushed to SANITY${aligned ? " (aligned by Global and Region)" : ""}: now the Source of Truth (2031 net sales $${c.netSales.toFixed(1)}M)`,
@@ -724,6 +774,109 @@ export function requestRegionInput(state: GovState, forecastId: string, input: {
   });
   const step = c.lifecycle === "initial" ? "I8" : "B4a";
   log(s, c, { actor: actorStamp(input.actor), action: `${step} · ${direct ? "Country" : "Region"} input requested (case by case)`, note: input.feedbackRequest.trim() || undefined, kind: "case-log", stepId: step });
+  return s;
+}
+
+// ---------- Personal scenarios (5.12) ----------
+// A personal scenario is a what-if that belongs to one user. It is saved under that user's name with a date and the version
+// it was built from, stays private until the owner submits it, and is promoted or returned by the Forecast Owner.
+// None of these functions touch the assumptions, the draft, the proposals or the versions: the working forecast and the
+// Source of Truth are exactly as they were. Only a final version pushed to SANITY changes the Source of Truth.
+
+/** Everyone who works on a forecast can try a what-if. The Audience reads only, and the Governance Board is not in the flow. */
+export const SCENARIO_BUILDERS: ActorId[] = ["accountable", "fc-coe", "region", "country", "country-colead", "stakeholders"];
+export const canBuildScenarios = (actor: ActorId) => SCENARIO_BUILDERS.includes(actor);
+
+/** What the viewer may see: their own scenarios in every status, promoted ones (they are governed), and, for the Forecast Owner, everything that has been submitted. Another user's private scenario is never visible. */
+export function scenariosVisibleTo(c: GovCase, actor: ActorId): PersonalScenario[] {
+  if (!canBuildScenarios(actor)) return [];
+  return (c.scenarios ?? []).filter((x) => x.owner === actor || x.status === "promoted" || (isOwner(c, actor) && x.status !== "private"));
+}
+
+/** 2031 net sales (USD m) of a scenario against the Source of Truth it was built from. */
+export function scenarioNetSales(c: GovCase, sc: Pick<PersonalScenario, "changes">) {
+  const delta = round1(Object.entries(sc.changes).reduce((sum, [id, v]) => {
+    const def = ASSUMPTION_MAP[id];
+    return def ? sum + impactOf(def, c.assumptions[id] ?? def.baseline, v) : sum;
+  }, 0));
+  return { netSales: round1(c.netSales + delta), delta };
+}
+
+/** Only values that differ from the Source of Truth count as changes. */
+export function cleanScenarioChanges(c: GovCase, changes: Record<string, number>): Record<string, number> {
+  return Object.fromEntries(Object.entries(changes).filter(([id, v]) => ASSUMPTION_MAP[id] && Number.isFinite(v) && v !== (c.assumptions[id] ?? ASSUMPTION_MAP[id].baseline)));
+}
+
+export function whyCannotSaveScenario(c: GovCase, actor: ActorId, name: string, changes: Record<string, number>): string | null {
+  if (!canBuildScenarios(actor)) return `${ACTOR_LABELS[actor]} can view forecasts but not build scenarios.`;
+  if (!name.trim()) return "Give the scenario a name.";
+  if (Object.keys(cleanScenarioChanges(c, changes)).length === 0) return "Change at least one assumption from its Source of Truth value.";
+  return null;
+}
+
+/** Saves a private scenario under the actor's name. Not logged in the shared audit trail: it is not governed until submitted. */
+export function saveScenario(state: GovState, forecastId: string, input: { actor: ActorId; name: string; changes: Record<string, number>; day?: number }): GovState {
+  const s = cloneState(state);
+  const c = s.cases[forecastId];
+  if (!c || whyCannotSaveScenario(c, input.actor, input.name, input.changes)) return state;
+  if (input.day !== undefined) s.day = input.day;
+  s.seq += 1;
+  c.scenarios = [...(c.scenarios ?? []), {
+    id: `${forecastId}-SC${s.seq}`,
+    name: input.name.trim().slice(0, 60),
+    owner: input.actor,
+    ownerStamp: actorStamp(input.actor),
+    createdDay: s.day,
+    basedOnVersion: c.version,
+    changes: cleanScenarioChanges(c, input.changes),
+    status: "private",
+  }];
+  return s;
+}
+
+/** The owner offers a private (or returned) scenario for review. From here it is visible to the Forecast Owner and logged. */
+export function submitScenario(state: GovState, forecastId: string, input: { actor: ActorId; scenarioId: string; day?: number }): GovState {
+  const s = cloneState(state);
+  const c = s.cases[forecastId];
+  const sc = c?.scenarios?.find((x) => x.id === input.scenarioId);
+  if (!c || !sc || sc.owner !== input.actor || (sc.status !== "private" && sc.status !== "returned")) return state;
+  if (input.day !== undefined) s.day = input.day;
+  sc.status = "submitted";
+  sc.submittedDay = s.day;
+  sc.decidedDay = undefined;
+  sc.decidedBy = undefined;
+  sc.decisionNote = undefined;
+  log(s, c, { actor: actorStamp(input.actor), action: `Scenario submitted for review: ${sc.name}`, note: "Submitted by its owner. The working forecast and the Source of Truth are unchanged.", kind: "scenario" });
+  return s;
+}
+
+/** The Forecast Owner promotes a submitted scenario to a governed candidate, or returns it with a reason. A rationale is required either way. */
+export function decideScenario(state: GovState, forecastId: string, input: { actor: ActorId; scenarioId: string; decision: "promote" | "return"; note: string; day?: number }): GovState {
+  const s = cloneState(state);
+  const c = s.cases[forecastId];
+  const sc = c?.scenarios?.find((x) => x.id === input.scenarioId);
+  if (!c || !sc || sc.status !== "submitted" || !isOwner(c, input.actor) || !input.note.trim()) return state;
+  if (input.day !== undefined) s.day = input.day;
+  sc.status = input.decision === "promote" ? "promoted" : "returned";
+  sc.decidedDay = s.day;
+  sc.decidedBy = actorStamp(input.actor);
+  sc.decisionNote = input.note.trim();
+  log(s, c, {
+    actor: actorStamp(input.actor),
+    action: input.decision === "promote" ? `Scenario promoted: ${sc.name}` : `Scenario returned: ${sc.name}`,
+    note: `${input.note.trim()} (${input.decision === "promote" ? "A candidate for the next version's scenarios. " : ""}The Source of Truth changes only when a final version is pushed to SANITY.)`,
+    kind: "scenario",
+  });
+  return s;
+}
+
+/** The owner removes a scenario that is still private or was returned. */
+export function deleteScenario(state: GovState, forecastId: string, input: { actor: ActorId; scenarioId: string }): GovState {
+  const s = cloneState(state);
+  const c = s.cases[forecastId];
+  const sc = c?.scenarios?.find((x) => x.id === input.scenarioId);
+  if (!c || !sc || sc.owner !== input.actor || (sc.status !== "private" && sc.status !== "returned")) return state;
+  c.scenarios = (c.scenarios ?? []).filter((x) => x.id !== input.scenarioId);
   return s;
 }
 

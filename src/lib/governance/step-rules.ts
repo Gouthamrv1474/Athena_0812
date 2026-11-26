@@ -172,7 +172,9 @@ export function autofill(c: GovCase, stepId: string, actionId?: string) {
       break;
     case "I5":
     case "B6":
-      setAll({ scenarios: ["base", "upside", "downside"], fit: "Strong fit", comment: "Strategic fit confirmed; three scenarios selected for planning." });
+      // Filling the screen in for the Owner keeps a valid pick of three scenarios, including a promoted personal one.
+      const already = inp<string[]>(c, stepId, "scenarios", []);
+      setAll({ scenarios: already.length === 3 ? already : ["base", "upside", "downside"], fit: "Strong fit", comment: "Strategic fit confirmed; three scenarios selected for planning." });
       break;
     case "B1":
     case "A1":

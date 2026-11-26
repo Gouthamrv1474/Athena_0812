@@ -11,7 +11,7 @@ import { RangeChart } from "../screens/shared";
 import { Pill } from "../screens/kit";
 import { getForecast, YEARS } from "@/lib/forecast-data";
 import { ASSUMPTION_MAP, COUNTRIES, COUNTRY_MAP, SCENARIOS, fmtImpact } from "@/lib/governance/assumptions";
-import { ACTIVE_ACTORS, ACTOR_LABELS, ACTOR_NAMES, canAct, formatDay, whyCannotMarkL3, whyCannotStartCycle, type GovCase } from "@/lib/governance/engine";
+import { ACTIVE_ACTORS, ACTOR_LABELS, ACTOR_NAMES, canAct, formatDay, scenarioOption, whyCannotMarkL3, whyCannotStartCycle, type GovCase } from "@/lib/governance/engine";
 import { PHASES, ROLES, STEP_MAP } from "@/lib/governance/flow";
 import { STEP_GUIDE } from "@/lib/governance/step-guide";
 import { initials } from "./actor-picker";
@@ -23,7 +23,7 @@ function humanize(key: string) {
   return key.replace(/^gap_/, "Gap: ").replace(/^qa_/, "QA: ").replace(/([A-Z])/g, " $1").replace(/^./, (x) => x.toUpperCase());
 }
 
-const pretty = (x: string) => ASSUMPTION_MAP[x]?.label ?? COUNTRY_MAP[x]?.name ?? SCENARIOS.find((sc) => sc.id === x)?.label ?? x;
+const pretty = (x: string) => ASSUMPTION_MAP[x]?.label ?? COUNTRY_MAP[x]?.name ?? SCENARIOS.find((sc) => sc.id === x)?.label ?? (x.startsWith("ps:") ? "Personal scenario" : x);
 
 function show(v: unknown): string {
   if (Array.isArray(v)) return v.map((x) => pretty(String(x))).join(", ");
@@ -315,7 +315,7 @@ export function AudienceView({ c }: { c: GovCase }) {
             <CardHeader className="pb-2"><CardTitle>Selected scenarios</CardTitle></CardHeader>
             <CardContent>
               <ul className="grid gap-2 sm:grid-cols-3">
-                {picked.map((id) => { const s = SCENARIOS.find((x) => x.id === id); return s ? <li key={id} className="rounded-lg border p-3 text-sm"><p className="font-semibold text-navy-900">{s.label}</p><p className="text-lg font-bold tabular-nums text-navy-800">${(c.netSales * s.multiplier).toFixed(0)}M</p><p className="text-xs text-muted-foreground">{YEARS[YEARS.length - 1]} net sales</p></li> : null; })}
+                {picked.map((id) => { const s = scenarioOption(c, id); return s ? <li key={id} className="rounded-lg border p-3 text-sm"><p className="font-semibold text-navy-900">{s.label}</p><p className="text-lg font-bold tabular-nums text-navy-800">${(c.netSales * s.multiplier).toFixed(0)}M</p><p className="text-xs text-muted-foreground">{YEARS[YEARS.length - 1]} net sales</p></li> : null; })}
               </ul>
             </CardContent>
           </Card>

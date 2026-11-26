@@ -106,7 +106,7 @@ export function MatrixTable({ caption, first, prefix, rows, total }: { caption: 
 export function MatrixGroup({ title, defaultOpen, children }: { title: string; defaultOpen?: boolean; children: React.ReactNode }) {
   return (
     <details open={defaultOpen} className="group min-w-0 border-t border-line-200">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-surface-sunken px-4 py-3 text-xs leading-4 font-bold text-info-500 [&::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-surface-sunken px-4 py-3 text-xs leading-4 font-bold text-info-700 [&::-webkit-details-marker]:hidden">
         {title}
         <Icon name="chevron-grey" className="-rotate-90 transition-transform group-open:rotate-0" />
       </summary>

@@ -12,7 +12,7 @@ const version = (id) => initialReviewVersions().find((item) => item.id === id);
 const U3 = "sdz-ustekinumab:v3", U2 = "sdz-ustekinumab:v2";
 const [mariana, pedro] = REVIEW_USERS;
 const at = "2026-11-05T09:00:00.000Z";
-const owner = (forecastId) => ({ id: "owner", name: REVIEW_FORECASTS.find((item) => item.id === forecastId).owner, specialty: "Approver", stage: "owner" });
+const owner = (forecastId) => ({ id: "owner", name: REVIEW_FORECASTS.find((item) => item.id === forecastId).owner, specialty: "Forecast Owner", stage: "owner" });
 const structural = (page, kind, subject, after, extra = {}) => ({ page, kind, subject, after, reason: "Because.", ...extra });
 
 test("Review steps are the Forecast Workspace steps, in the Forecast order", () => {
@@ -24,7 +24,11 @@ test("Review steps are the Forecast Workspace steps, in the Forecast order", () 
 
 test("the Setup comparison covers every field of the four Setup pages", () => {
   assert.deepEqual(SETUP_PAGES.map((page) => page.label), ["Scope Configuration", "Launch & Lifecycle Configuration", "Volume and SKU Details", "Market & Channel Segmentation"]);
-  assert.equal(setupRows("scope", baseSetup()).length, 17);
+  // Scope Configuration leaves out the identity fields (Project ID, Molecule, Therapy Area), which are shown in Scope and cannot change.
+  const scope = setupRows("scope", baseSetup());
+  assert.deepEqual(scope.map((row) => row.label), ["CCO Platform", "Product Source", "Dosage Form", "Strength", "Geography", "Bulk-up", "Forecast Granularity", "Forecast Start Date", "Forecast Horizon", "Forecast Level", "Scenario", "Indication", "ATC Code", "NFC Code", "Volume Definition"]);
+  assert.deepEqual(scope.find((row) => row.key === "geography"), { key: "geography", label: "Geography", before: "Canada", current: "Canada", status: "unchanged" });
+  assert.ok(!scope.some((row) => ["project-id", "molecule", "therapy-area", "anchor-market", "bulkup-parameter", "l0-year"].includes(row.key)));
   assert.equal(setupRows("launch-lifecycle", baseSetup()).length, 8);
   assert.equal(SETUP_FIELDS.find((field) => field.id === "molecule").value, "Semaglutide");
   assert.ok(setupRows("market-channel", baseSetup()).every((row) => row.status === "unchanged"));
@@ -37,7 +41,11 @@ test("tables show the Forecast pages' rows and the complete period range", () =>
   assert.equal(estimation.columns.length, 24);
   assert.deepEqual([estimation.columns[0], estimation.columns.at(-1)], ["Jan 2026", "Dec 2027"]);
   assert.ok(tables.every((table) => table.rows.every((row) => row.base.length === table.columns.length)));
-  assert.deepEqual(tables.find((table) => table.id === "market-events").rows.map((row) => row.label), ["Event Name", "Start Date", "TTP", "Impact"]);
+  // Market Events: each event is a column; its properties are the rows.
+  const events = tables.find((table) => table.id === "market-events");
+  assert.deepEqual(events.rows.map((row) => row.label), ["Event Name", "Start Date", "TTP (Months to Peak)", "Impact"]);
+  assert.deepEqual(events.columns, ["Event 1", "Event 2", "Event 3"]);
+  assert.deepEqual(events.rows.find((row) => row.id === "event-name").base, ["Event Name 1", "Event Name 2", "Event Name 3"]);
   assert.deepEqual(tables.filter((table) => table.step === "market-segmentation").map((table) => table.rows.map((row) => row.label)), [["Retail", "Hospital"], ["Public", "Private", "Medicare", "Medicaid"]]);
   assert.deepEqual(tables.find((table) => table.id === "launch").rows.map((row) => row.label), ["LoE Date", "Sandoz Launch Date", "OoE", "Competition Scenario"]);
   assert.deepEqual(tables.find((table) => table.id === "demand").rows.map((row) => row.label), ["GX/Bio Penetration", "Sandoz Share"]);
@@ -103,7 +111,7 @@ test("recordEdit appends an event with the real previous value, person, time and
   assert.throws(() => recordEdit(draft, { tableId: "launch", rowId: "ooe", from: "Jan 2027", to: "Mar 2027", after: "2nd", reason: " " }, mariana, at), /rationale/);
   assert.throws(() => recordEdit(draft, { tableId: "launch", rowId: "ooe", from: "Jan 2027", to: "Mar 2027", after: "1st", reason: "same" }, mariana, at), /not changed/);
   assert.throws(() => recordEdit(draft, { tableId: "nope", rowId: "ooe", from: "Jan 2027", to: "Mar 2027", after: "2nd", reason: "x" }, mariana, at), /does not exist/);
-  assert.throws(() => recordEdit(draft, { tableId: "launch", rowId: "ooe", from: "Jan 2027", to: "Mar 2027", after: "2nd", reason: "x" }, owner(draft.forecastId), at), /Approver/);
+  assert.throws(() => recordEdit(draft, { tableId: "launch", rowId: "ooe", from: "Jan 2027", to: "Mar 2027", after: "2nd", reason: "x" }, owner(draft.forecastId), at), /Forecast Owner/);
 });
 
 test("structural changes: Setup values replay onto Version 1, which stays as loaded", () => {
@@ -113,14 +121,25 @@ test("structural changes: Setup values replay onto Version 1, which stays as loa
   assert.deepEqual([v3.values["horizon"], v3.values["product-lifecycle"], v3.config["revenue-method"]], ["L+7", "After L-3", "Originator Benchmark"]);
   assert.ok(v3.skus.some((sku) => sku.pack === "2 Pre-filled pens") && !v3.skus.some((sku) => sku.pack === "1 VIAL"));
   assert.ok(!v3.segments.includes("Payer - Medicaid") && v3.segments.includes("Procurement - Tender"));
-  assert.ok(v3.eventRows.includes("Regulatory decision"));
+  assert.deepEqual(v3.events, ["Event 1", "Event 2", "Event 3", "Event 4"]);
   assert.equal(versionState(version(U2)).values["horizon"], "L+10");
   const rows = (page) => setupRows(page, v3);
-  assert.equal(rows("market-channel").find((row) => row.key === "Payer - Medicaid").status, "removed");
-  assert.equal(rows("market-channel").find((row) => row.key === "Procurement - Tender").status, "added");
+  // Each segmentation field is one row listing what is ticked: Payer lost Medicaid, Procurement gained Tender.
+  const field = (key) => { const row = rows("market-channel").find((item) => item.key === key); return [row.before, row.current, row.status]; };
+  assert.deepEqual(field("Payer"), ["Public, Private, Medicare, Medicaid", "Public, Private, Medicare", "modified"]);
+  assert.deepEqual(field("Procurement"), ["None selected", "Tender", "modified"]);
+  assert.deepEqual(field("Product Type"), ["Retail, Hospital", "Retail, Hospital", "unchanged"]);
+  assert.deepEqual(field("Sub-national or Provinces"), ["Not selected", "Not selected", "unchanged"]);
+  assert.deepEqual(rows("market-channel").map((row) => row.label), ["Segmentation type", "Product Type", "Payer", "Procurement", "Sub-national or Provinces"]);
   assert.equal(rows("sku-pack").find((row) => row.key === "1 VIAL").status, "removed");
   assert.equal(rows("scope").find((row) => row.key === "horizon").status, "modified");
-  assert.equal(rows("scope").find((row) => row.key === "molecule").status, "unchanged");
+  assert.equal(rows("scope").find((row) => row.key === "molecule"), undefined);
+  // Geography is multi-select: each country is its own row. Bulk-up switched on from None brings in its three dependent fields.
+  assert.deepEqual(["before", "current", "status"].map((key) => rows("scope").find((row) => row.key === "geography")[key]), ["Canada", "Canada, United States", "modified"]);
+  assert.deepEqual(v3.multi.geography, ["Canada", "United States"]);
+  assert.equal(rows("scope").find((row) => row.key === "bulk-up").status, "modified");
+  assert.deepEqual(["bulkup-parameter", "l0-year"].map((key) => { const row = rows("scope").find((item) => item.key === key); return [row.before, row.current, row.status]; }), [["Not applicable", "Volume", "added"], ["Not applicable", "2027", "added"]]);
+  assert.deepEqual(["before", "current", "status"].map((key) => rows("scope").find((row) => row.key === "anchor-market")[key]), ["Not applicable", "EU5, US", "added"]);
   for (const change of version(U3).structural) { assert.ok(change.by && change.at && change.reason && change.before && change.after); }
   assert.equal(structuralNature("sku-added"), "added");
   assert.equal(structuralNature("setup-option-removed"), "removed");
@@ -140,9 +159,19 @@ test("Project ID, molecule and therapy area cannot change; other fields record b
   const noOption = recordStructuralChange(next, structural("market-channel", "setup-option-removed", "Payer - Public", ""), mariana, at);
   assert.ok(!versionState(noOption).segments.includes("Payer - Public"));
   assert.throws(() => recordStructuralChange(noOption, structural("market-channel", "setup-option-removed", "Payer - Public", ""), mariana, at), /already/);
-  const category = recordStructuralChange(draft, structural("market-events", "row-added", "Launch readiness", ""), mariana, at);
-  assert.ok(versionTables(category).find((table) => table.id === "market-events").rows.some((row) => row.label === "Launch readiness"));
-  assert.throws(() => recordStructuralChange(draft, structural("market-events", "row-removed", "Impact", ""), mariana, at), /cannot be removed/);
+  // Adding an event is a structural change: it adds a column to Market Events. Its values are then parameters that can be edited.
+  const added = recordStructuralChange(draft, structural("market-events", "event-added", "Event 4", ""), mariana, at);
+  assert.deepEqual([added.structural.at(-1).before, added.structural.at(-1).after], ["Not in Market Events", "Event added"]);
+  const eventsTable = versionTables(added).find((table) => table.id === "market-events");
+  assert.deepEqual([eventsTable.columns, eventsTable.newColumns], [["Event 1", "Event 2", "Event 3", "Event 4"], ["Event 4"]]);
+  assert.deepEqual(eventsTable.rows.find((row) => row.id === "impact").base, ["60 %", "60 %", "60 %", "60 %"]);
+  assert.throws(() => recordStructuralChange(draft, structural("market-events", "event-added", "Event 6", ""), mariana, at), /next event is Event 4/);
+  assert.throws(() => recordStructuralChange(added, structural("market-events", "event-added", "Event 4", ""), mariana, at), /already exists/);
+  // Changing a start date, TTP or impact is a parameter edit, not a structural change.
+  const edited = recordEdit(added, { tableId: "market-events", rowId: "start-date", from: "Event 2", to: "Event 2", after: "2022-01-01", reason: "Moved." }, mariana, at);
+  assert.equal(edited.structural.length, added.structural.length);
+  assert.deepEqual(edited.edits.at(-1).cells, [{ period: "Event 2", before: "2021-06-01", after: "2022-01-01" }]);
+  assert.equal(replayTable(versionTables(edited).find((table) => table.id === "market-events"), edited.edits).find((row) => row.id === "start-date").cells[1].current, "2022-01-01");
 });
 
 test("edits to a table that the configuration no longer uses stay in the history", () => {
@@ -156,12 +185,12 @@ test("edits to a table that the configuration no longer uses stay in the history
   assert.deepEqual(inactiveEditedTables(latest), []);
 });
 
-test("submitting preserves the version; only the Approver decides, a rejection needs a reason, and approval needs every item approved", () => {
+test("submitting preserves the version; only the Forecast Owner decides, a rejection needs a reason, and approval needs every item approved", () => {
   const submitted = version("sdz-edaravone:v2");
   assert.ok(submitted.submitted);
   const before = JSON.stringify(submitted);
   assert.throws(() => recordEdit(submitted, { tableId: "revenue", rowId: "sandoz-tpc", from: "Jan 2027", to: "Dec 2027", after: "$ 1", reason: "late" }, mariana, at), /preserved/);
-  assert.throws(() => decideItem(submitted, decisionItems(submitted)[0], "Approved", "", mariana, at), /Approver/);
+  assert.throws(() => decideItem(submitted, decisionItems(submitted)[0], "Approved", "", mariana, at), /Forecast Owner/);
   const o = owner("sdz-edaravone");
   assert.throws(() => decideItem(submitted, decisionItems(submitted)[0], "Rejected", " ", o, at), /reason/);
   assert.throws(() => decideReviewVersion(submitted, "Approved", "", o, at), /Approve every/);
@@ -173,7 +202,7 @@ test("submitting preserves the version; only the Approver decides, a rejection n
   assert.equal(rejected.ownerDecision.reason, "Margin target needs regional alignment.");
   assert.equal(JSON.stringify(submitted), before);
   const all = initialReviewVersions();
-  const next = createReviewIteration(all, rejected, "Address Approver feedback", mariana, at);
+  const next = createReviewIteration(all, rejected, "Address Forecast Owner feedback", mariana, at);
   assert.ok(!next.submitted && !next.ownerDecision && next.basedOn === rejected.id && next.number > rejected.number && next.edits.length === rejected.edits.length);
 });
 
@@ -184,7 +213,7 @@ test("any team member can submit a working version; the Base case and an empty v
   assert.ok(!draft.submitted);
   assert.throws(() => submitReviewVersion(version("sdz-ustekinumab:v1"), mariana, at), /preserved/);
   assert.throws(() => submitReviewVersion(submitted, mariana, at), /preserved/);
-  assert.throws(() => submitReviewVersion(draft, owner(draft.forecastId), at), /Approver/);
+  assert.throws(() => submitReviewVersion(draft, owner(draft.forecastId), at), /Forecast Owner/);
 });
 
 test("versions number 1, 1.1, 1.2 from Version 1 until approval, then the approved version becomes 2", () => {
@@ -193,7 +222,7 @@ test("versions number 1, 1.1, 1.2 from Version 1 until approval, then the approv
   assert.deepEqual(versions.map((item) => labels[item.id]), ["1", "1.1", "1.2"]);
   assert.equal(derivedFromVersion(versions[2], versions).id, versions[0].id);
   assert.equal(derivedFromVersion(versions[1], versions).id, versions[0].id);
-  const approved = versions.map((item, index) => index === 2 ? { ...item, ownerDecision: { status: "Approved", by: "Approver", at, reason: "" } } : item);
+  const approved = versions.map((item, index) => index === 2 ? { ...item, ownerDecision: { status: "Approved", by: "Forecast Owner", at, reason: "" } } : item);
   assert.equal(versionLabels(approved)[versions[2].id], "2");
   assert.equal(versionLabels([...approved, { ...versions[2], id: "x", number: 4, ownerDecision: undefined }])["x"], "2.1");
 });
@@ -209,4 +238,35 @@ test("seed data uses only Forecast-tab periods and rows", () => {
       assert.ok(edit.reason.trim() && edit.by && edit.at);
     }
   }
+});
+
+test("Geography takes several countries; Bulk-up opens Anchor Market, Bulk-up Parameter and L0 Year", () => {
+  const draft = version(U2);
+  const geo = (kind, country) => structural("scope", kind, `Geography - ${country}`, kind === "setup-option-added" ? "Selected" : "Not selected", { fieldId: "geography" });
+  let next = recordStructuralChange(draft, geo("setup-option-added", "Germany"), mariana, at);
+  next = recordStructuralChange(next, geo("setup-option-added", "France"), mariana, at);
+  assert.deepEqual(versionState(next).multi.geography, ["Canada", "Germany", "France"]);
+  next = recordStructuralChange(next, geo("setup-option-removed", "Germany"), mariana, at);
+  assert.deepEqual(versionState(next).multi.geography, ["Canada", "France"]);
+  assert.throws(() => recordStructuralChange(next, geo("setup-option-added", "France"), mariana, at), /already/);
+  assert.throws(() => recordStructuralChange(next, geo("setup-option-added", "Spain"), mariana, at), /not an option/);
+  assert.throws(() => recordStructuralChange(next, structural("scope", "setup-field-changed", "Geography", "Germany", { fieldId: "geography" }), mariana, at), /options/);
+  const only = recordStructuralChange(draft, geo("setup-option-added", "Germany"), mariana, at);
+  const last = recordStructuralChange(only, geo("setup-option-removed", "Germany"), mariana, at);
+  assert.throws(() => recordStructuralChange(last, geo("setup-option-removed", "Canada"), mariana, at), /at least one/);
+  // Dependent fields need a Bulk-up region.
+  const dep = (id, subject, after) => structural("scope", "setup-field-changed", subject, after, { fieldId: id });
+  assert.throws(() => recordStructuralChange(draft, dep("l0-year", "L0 Year (Sandoz Launch Year)", "2028"), mariana, at), /Bulk-up region/);
+  assert.throws(() => recordStructuralChange(draft, structural("scope", "setup-option-added", "Anchor Market - US", "Selected", { fieldId: "anchor-market" }), mariana, at), /Bulk-up region/);
+  let bulk = recordStructuralChange(draft, dep("bulk-up", "Bulk-up", "Europe"), mariana, at);
+  assert.throws(() => recordStructuralChange(bulk, dep("l0-year", "L0 Year (Sandoz Launch Year)", "28"), mariana, at), /four-digit/);
+  assert.throws(() => recordStructuralChange(bulk, dep("bulkup-parameter", "Bulk-up Parameter", "Share"), mariana, at), /not an option/);
+  bulk = recordStructuralChange(bulk, dep("l0-year", "L0 Year (Sandoz Launch Year)", "2028"), mariana, at);
+  bulk = recordStructuralChange(bulk, dep("bulkup-parameter", "Bulk-up Parameter", "Price"), mariana, at);
+  const rows = setupRows("scope", versionState(bulk));
+  assert.deepEqual(["l0-year", "bulkup-parameter"].map((key) => rows.find((row) => row.key === key).current), ["2028", "Price"]);
+  // Switching Bulk-up back to None removes the dependent fields and resets them.
+  const off = recordStructuralChange(bulk, dep("bulk-up", "Bulk-up", "None"), mariana, at);
+  assert.ok(!setupRows("scope", versionState(off)).some((row) => ["l0-year", "bulkup-parameter"].includes(row.key) || row.key === "anchor-market"));
+  assert.equal(versionState(off).values["l0-year"], "2027");
 });

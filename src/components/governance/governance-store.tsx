@@ -18,6 +18,10 @@ import {
   setReview as engineSetReview,
   markL3 as engineMarkL3,
   requestRegionInput as engineRequestRegionInput,
+  saveScenario as engineSaveScenario,
+  submitScenario as engineSubmitScenario,
+  decideScenario as engineDecideScenario,
+  deleteScenario as engineDeleteScenario,
   recordNotAligned,
   overrideDeadline as engineOverrideDeadline,
   setProfile as engineSetProfile,
@@ -79,6 +83,11 @@ type Store = {
   setAiMode: (mode: "normal" | "degraded") => void;
   setSetting: <K extends keyof GovSettings>(key: K, value: GovSettings[K]) => void;
   requestRegionInput: (forecastId: string, product: string, region: string, request: string) => void;
+  /** 5.12: personal scenarios. They never change the working forecast or the Source of Truth. */
+  saveScenario: (forecastId: string, name: string, changes: Record<string, number>) => void;
+  submitScenario: (forecastId: string, scenarioId: string) => void;
+  decideScenario: (forecastId: string, scenarioId: string, decision: "promote" | "return", note: string) => void;
+  deleteScenario: (forecastId: string, scenarioId: string) => void;
   closeCaseLog: (caseId: string, feedback: string, impact: string) => void;
   advance: (days: number) => void;
   reset: () => void;
@@ -203,6 +212,10 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
       setSetting: (key, value) => setState((s) => engineSetSetting(s, key, value)),
       requestRegionInput: (id, product, region, request) =>
         setState((s) => engineRequestRegionInput(s, id, { actor, product, region, feedbackRequest: request })),
+      saveScenario: (id, name, changes) => setState((s) => engineSaveScenario(s, id, { actor, name, changes })),
+      submitScenario: (id, scenarioId) => setState((s) => engineSubmitScenario(s, id, { actor, scenarioId })),
+      decideScenario: (id, scenarioId, decision, note) => setState((s) => engineDecideScenario(s, id, { actor, scenarioId, decision, note })),
+      deleteScenario: (id, scenarioId) => setState((s) => engineDeleteScenario(s, id, { actor, scenarioId })),
       closeCaseLog: (caseId, feedback, impact) => setState((s) => engineCloseCaseLog(s, caseId, { actor, feedback, impact })),
       advance: (days) => setState((s) => advanceClock(s, days)),
       reset: () => {
