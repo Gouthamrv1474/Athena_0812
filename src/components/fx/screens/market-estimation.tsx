@@ -267,6 +267,18 @@ export function MarketEstimationScreen({ id }: { id: string }) {
       <span>{METHODS[method]}</span> <Icon name="chevron-grey" />
     </Button>
   );
+  // Makes it visible that the methodology used to derive these assumptions can be changed.
+  const methodNote = (
+    <div className="mx-4 flex flex-wrap items-center justify-between gap-3 rounded-fx-md border border-brand-border bg-brand-50 px-4 py-2.5">
+      <p className="flex items-center gap-2.5 text-xs leading-[19.5px] text-ink-700">
+        <Icon name="callout-info" />
+        <span>
+          <span className="font-bold text-brand-800">Methodology: {METHODS[method]}.</span> This is the default for deriving these assumptions. You can change it at any time.
+        </span>
+      </p>
+      <Button variant="tonal" sm aria-haspopup="dialog" onClick={() => setConfig(true)}>Change methodology</Button>
+    </div>
+  );
   const about = (
     <div className="px-4">
       <Callout icon="callout-archive" title="About Market Estimation" className="[&>div]:gap-0">{ABOUT}</Callout>
@@ -281,6 +293,7 @@ export function MarketEstimationScreen({ id }: { id: string }) {
             <MonthRangeChip />
             <ExportButton />
           </MatrixBar>
+          {methodNote}
           <GranularMatrix caption="Epidemiology inputs by month" rows={EPI_GRANULAR} monthCount={120} calendar />
           {about}
         </div>
@@ -294,6 +307,7 @@ export function MarketEstimationScreen({ id }: { id: string }) {
               Import from IQVIA
             </Button>
           </MatrixBar>
+          {methodNote}
           <VolumeView />
           {about}
         </div>
