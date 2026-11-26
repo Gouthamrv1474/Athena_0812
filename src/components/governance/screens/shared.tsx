@@ -10,14 +10,13 @@ import {
   COUNTRIES,
   COUNTRY_MAP,
   QA_CHECKS,
-  SCENARIOS,
   fmtImpact,
   fmtValue,
   impactOf,
   type AssumptionGroup,
 } from "@/lib/governance/assumptions";
-import type { GovCase } from "@/lib/governance/engine";
-import { changedRows, projectedNetSales, scenarioNetSales, type CheckResult } from "@/lib/governance/step-rules";
+import { scenarioOptions, type GovCase } from "@/lib/governance/engine";
+import { changedRows, projectedNetSales, type CheckResult } from "@/lib/governance/step-rules";
 import { Waterfall, type WaterfallItem } from "./charts";
 import { Paperclip, Sparkles, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -454,13 +453,13 @@ export function ScenarioPicker({ c, stepId, base }: { c: GovCase; stepId: "I5" |
         <span className="text-xs text-muted-foreground">{picked.length} / 3 selected</span>
       </div>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-        {SCENARIOS.map((s) => {
+        {scenarioOptions(c).map((s) => {
           const on = picked.includes(s.id);
           return (
             <button key={s.id} type="button" aria-pressed={on} disabled={!t.canEdit} onClick={() => toggle(s.id)} className={cn("rounded-lg border p-3 text-left transition-colors disabled:cursor-not-allowed", on ? "border-navy-500 bg-navy-50" : "bg-card hover:border-navy-300")}>
-              <p className="text-sm font-semibold text-navy-900">{s.label}</p>
+              <p className="text-sm font-semibold text-navy-900">{s.label}{s.personal && <span className="ml-1.5 rounded bg-violet-100 px-1 py-0.5 align-middle text-[10px] font-semibold text-violet-800">Personal</span>}</p>
               <p className="text-xs text-muted-foreground">{s.note}</p>
-              <p className="mt-1.5 text-lg font-bold tabular-nums text-navy-800">${scenarioNetSales(base, s.id).toFixed(0)}M <span className="text-[11px] font-normal text-muted-foreground">2031 net sales</span></p>
+              <p className="mt-1.5 text-lg font-bold tabular-nums text-navy-800">${(Math.round(base * s.multiplier * 10) / 10).toFixed(0)}M <span className="text-[11px] font-normal text-muted-foreground">2031 net sales</span></p>
             </button>
           );
         })}

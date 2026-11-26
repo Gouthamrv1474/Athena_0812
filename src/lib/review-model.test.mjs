@@ -12,7 +12,7 @@ const version = (id) => initialReviewVersions().find((item) => item.id === id);
 const U3 = "sdz-ustekinumab:v3", U2 = "sdz-ustekinumab:v2";
 const [mariana, pedro] = REVIEW_USERS;
 const at = "2026-11-05T09:00:00.000Z";
-const owner = (forecastId) => ({ id: "owner", name: REVIEW_FORECASTS.find((item) => item.id === forecastId).owner, specialty: "Approver", stage: "owner" });
+const owner = (forecastId) => ({ id: "owner", name: REVIEW_FORECASTS.find((item) => item.id === forecastId).owner, specialty: "Forecast Owner", stage: "owner" });
 const structural = (page, kind, subject, after, extra = {}) => ({ page, kind, subject, after, reason: "Because.", ...extra });
 
 test("Review steps are the Forecast Workspace steps, in the Forecast order", () => {
@@ -111,7 +111,7 @@ test("recordEdit appends an event with the real previous value, person, time and
   assert.throws(() => recordEdit(draft, { tableId: "launch", rowId: "ooe", from: "Jan 2027", to: "Mar 2027", after: "2nd", reason: " " }, mariana, at), /rationale/);
   assert.throws(() => recordEdit(draft, { tableId: "launch", rowId: "ooe", from: "Jan 2027", to: "Mar 2027", after: "1st", reason: "same" }, mariana, at), /not changed/);
   assert.throws(() => recordEdit(draft, { tableId: "nope", rowId: "ooe", from: "Jan 2027", to: "Mar 2027", after: "2nd", reason: "x" }, mariana, at), /does not exist/);
-  assert.throws(() => recordEdit(draft, { tableId: "launch", rowId: "ooe", from: "Jan 2027", to: "Mar 2027", after: "2nd", reason: "x" }, owner(draft.forecastId), at), /Approver/);
+  assert.throws(() => recordEdit(draft, { tableId: "launch", rowId: "ooe", from: "Jan 2027", to: "Mar 2027", after: "2nd", reason: "x" }, owner(draft.forecastId), at), /Forecast Owner/);
 });
 
 test("structural changes: Setup values replay onto Version 1, which stays as loaded", () => {
@@ -185,12 +185,12 @@ test("edits to a table that the configuration no longer uses stay in the history
   assert.deepEqual(inactiveEditedTables(latest), []);
 });
 
-test("submitting preserves the version; only the Approver decides, a rejection needs a reason, and approval needs every item approved", () => {
+test("submitting preserves the version; only the Forecast Owner decides, a rejection needs a reason, and approval needs every item approved", () => {
   const submitted = version("sdz-edaravone:v2");
   assert.ok(submitted.submitted);
   const before = JSON.stringify(submitted);
   assert.throws(() => recordEdit(submitted, { tableId: "revenue", rowId: "sandoz-tpc", from: "Jan 2027", to: "Dec 2027", after: "$ 1", reason: "late" }, mariana, at), /preserved/);
-  assert.throws(() => decideItem(submitted, decisionItems(submitted)[0], "Approved", "", mariana, at), /Approver/);
+  assert.throws(() => decideItem(submitted, decisionItems(submitted)[0], "Approved", "", mariana, at), /Forecast Owner/);
   const o = owner("sdz-edaravone");
   assert.throws(() => decideItem(submitted, decisionItems(submitted)[0], "Rejected", " ", o, at), /reason/);
   assert.throws(() => decideReviewVersion(submitted, "Approved", "", o, at), /Approve every/);
@@ -202,7 +202,7 @@ test("submitting preserves the version; only the Approver decides, a rejection n
   assert.equal(rejected.ownerDecision.reason, "Margin target needs regional alignment.");
   assert.equal(JSON.stringify(submitted), before);
   const all = initialReviewVersions();
-  const next = createReviewIteration(all, rejected, "Address Approver feedback", mariana, at);
+  const next = createReviewIteration(all, rejected, "Address Forecast Owner feedback", mariana, at);
   assert.ok(!next.submitted && !next.ownerDecision && next.basedOn === rejected.id && next.number > rejected.number && next.edits.length === rejected.edits.length);
 });
 
@@ -213,7 +213,7 @@ test("any team member can submit a working version; the Base case and an empty v
   assert.ok(!draft.submitted);
   assert.throws(() => submitReviewVersion(version("sdz-ustekinumab:v1"), mariana, at), /preserved/);
   assert.throws(() => submitReviewVersion(submitted, mariana, at), /preserved/);
-  assert.throws(() => submitReviewVersion(draft, owner(draft.forecastId), at), /Approver/);
+  assert.throws(() => submitReviewVersion(draft, owner(draft.forecastId), at), /Forecast Owner/);
 });
 
 test("versions number 1, 1.1, 1.2 from Version 1 until approval, then the approved version becomes 2", () => {
@@ -222,7 +222,7 @@ test("versions number 1, 1.1, 1.2 from Version 1 until approval, then the approv
   assert.deepEqual(versions.map((item) => labels[item.id]), ["1", "1.1", "1.2"]);
   assert.equal(derivedFromVersion(versions[2], versions).id, versions[0].id);
   assert.equal(derivedFromVersion(versions[1], versions).id, versions[0].id);
-  const approved = versions.map((item, index) => index === 2 ? { ...item, ownerDecision: { status: "Approved", by: "Approver", at, reason: "" } } : item);
+  const approved = versions.map((item, index) => index === 2 ? { ...item, ownerDecision: { status: "Approved", by: "Forecast Owner", at, reason: "" } } : item);
   assert.equal(versionLabels(approved)[versions[2].id], "2");
   assert.equal(versionLabels([...approved, { ...versions[2], id: "x", number: 4, ownerDecision: undefined }])["x"], "2.1");
 });

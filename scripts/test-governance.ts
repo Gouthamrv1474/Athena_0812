@@ -776,6 +776,34 @@ test("scenarios: who may do what", () => {
   eq(Engine.deleteScenario(sub, SC_CASE, { actor: "country", scenarioId: id }), sub);
 });
 
+test("scenarios: a promoted personal scenario is offered at Owner review and travels into SANITY with the version", () => {
+  let st = walkthroughStart(seedState(), WT, "full");
+  st = Engine.saveScenario(st, WT, { actor: "country", name: "Tender squeeze", changes: { "tender-discount": 40 } });
+  const id = st.cases[WT].scenarios![0].id;
+  ok(!Engine.scenarioOptions(st.cases[WT]).some((o) => o.personal), "a private scenario is not offered");
+  st = Engine.submitScenario(st, WT, { actor: "country", scenarioId: id });
+  ok(!Engine.scenarioOptions(st.cases[WT]).some((o) => o.personal), "a submitted scenario is not offered");
+  st = Engine.decideScenario(st, WT, { actor: "accountable", scenarioId: id, decision: "promote", note: "Worth carrying forward" });
+  const opt = Engine.scenarioOption(st.cases[WT], "ps:" + id);
+  ok(!!opt && !!opt.personal && opt.label === "Tender squeeze", "a promoted scenario is offered");
+  ok(opt!.multiplier < 1, "a deeper tender discount lowers net sales");
+
+  let picked = false;
+  for (const b of beatsFor("full").slice(0, 6)) {
+    if (!picked && st.cases[WT].stepId === "I5") {
+      st = Engine.setInput(st, WT, { actor: "accountable", step: "I5", key: "scenarios", value: ["base", "upside", "ps:" + id] });
+      picked = true;
+    }
+    st = perform(st, WT, b);
+  }
+  ok(picked, "Owner review was reached");
+  const c = st.cases[WT];
+  eq(c.version, 1);
+  eq(c.versions[0].scenarios.map((x) => x.id), ["base", "upside", "ps:" + id]);
+  eq(c.versions[0].scenarios[2].label, "Tender squeeze");
+  eq(c.scenarios![0].carriedIn, [1]);
+});
+
 test("scenarios: the effect on 2031 net sales is measured from the Source of Truth", () => {
   const c = seedState().cases[SC_CASE];
   const r = Engine.scenarioNetSales(c, { changes: { "peak-share": c.assumptions["peak-share"] - 2 } });
@@ -846,6 +874,7 @@ test("terminology: UI source files use the workbook wording", () => {
   const banned: [RegExp, string][] = [
     [/"Sanity"|\bSanity\b(?! ?[a-z])/, "write SANITY in capitals"],
     [/"In-house Product"|"BD Product"/, "Product Source is In-house or BD"],
+    [/Regional team \/ Reviewer|Global team \/ Approver|(?<![A-Za-z_])Approver(?![A-Za-z_])/, "the roles are the Assumption Reviewer (Region) and the Forecast Owner"],
     [/[Aa]rchived in SANITY/, "final versions are stored in SANITY, not archived"],
     [/options: \["Base", "Low", "High"\]/, "scenarios are Base, Upside and Downside"],
     [/\b(?:Low|High) case\b|\b(?:low|high) case\b/, "the scenarios are called Upside and Downside, never low or high case"],

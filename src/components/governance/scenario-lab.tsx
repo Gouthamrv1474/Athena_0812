@@ -72,6 +72,7 @@ function ScenarioRow({ c, sc, children }: { c: GovCase; sc: PersonalScenario; ch
         {sc.submittedDay !== undefined && <> · submitted {formatDay(sc.submittedDay)}</>}
       </p>
       <ChangeList c={c} sc={sc} />
+      {sc.carriedIn && sc.carriedIn.length > 0 && <p className="mt-1 rounded bg-emerald-50 px-2 py-1 text-xs text-emerald-900">Picked at Owner review and stored in SANITY with {sc.carriedIn.map((n) => `V${n}`).join(", ")}.</p>}
       {sc.decisionNote && <p className="mt-1 rounded bg-muted/50 px-2 py-1 text-xs"><b>{sc.status === "promoted" ? "Promoted" : "Returned"} {sc.decidedDay !== undefined && formatDay(sc.decidedDay)} by {sc.decidedBy}:</b> {sc.decisionNote}</p>}
       {children}
     </li>
@@ -227,7 +228,7 @@ export function ScenarioLab({ c }: { c: GovCase }) {
         )}
 
         <p className="rounded-lg bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-          Other users&apos; private scenarios are not visible to you. Promoting a scenario makes it a candidate for the next version&apos;s scenarios. The Source of Truth changes only when a final version is approved and pushed to SANITY.
+          Other users&apos; private scenarios are not visible to you. A promoted scenario is offered to the Forecast Owner at Owner review, and travels into SANITY with the version only if it is picked there. The Source of Truth changes only when a final version is approved and pushed to SANITY.
           To see the isolation, switch <b>Acting as</b> to another role and back.
         </p>
       </CardContent>

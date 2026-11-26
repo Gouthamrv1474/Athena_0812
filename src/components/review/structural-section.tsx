@@ -17,7 +17,7 @@ export const NATURE: Record<ChangeNature, { label: string; badge: string; edge: 
 const ROW_TINT = { added: "bg-emerald-50", removed: "bg-red-50", modified: "bg-amber-50", unchanged: "" } as const;
 const badge = (nature: ChangeNature) => <span className={cn("inline-flex rounded border px-2 py-0.5 text-sm font-bold", NATURE[nature].badge)}>{NATURE[nature].label}</span>;
 
-/** Audit records for structural changes: before and after, who, when, why, and the Approver's decision. */
+/** Audit records for structural changes: before and after, who, when, why, and the Forecast Owner's decision. */
 function Records({ changes, handlers, empty }: { changes: StructuralChange[]; handlers: DecisionHandlers; empty: string }) {
   if (!changes.length) return <p className="text-sm text-muted-foreground">{empty}</p>;
   return <ol className="space-y-3">{[...changes].sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).map((change) => <li key={change.id} className={cn("rounded-lg border border-l-4 bg-card p-4", NATURE[structuralNature(change.kind)].edge)}>

@@ -98,6 +98,8 @@ export type PersonalScenario = {
   decidedDay?: number;
   decidedBy?: string;
   decisionNote?: string;
+  /** Versions it travelled with into SANITY, once the Forecast Owner picked it at Owner review. */
+  carriedIn?: number[];
 };
 
 export type GovCase = {
@@ -294,11 +296,29 @@ function applyPush(c: GovCase) {
 }
 
 /** Scenarios that travel with a version into SANITY: the Owner's selection, or baseline / upside / downside. */
-function versionScenarios(c: GovCase, netSales: number): VersionScenario[] {
+/** A scenario that can travel with a version: one from the catalogue, or a personal scenario the Forecast Owner promoted. */
+export type ScenarioOption = { id: string; label: string; note: string; multiplier: number; personal?: boolean };
+/** Promoted personal scenarios are picked with this prefix on their id. */
+export const PERSONAL_PREFIX = "ps:";
+
+/** The scenarios the Forecast Owner can pick at Owner review: the catalogue, then promoted personal scenarios. A personal scenario's multiplier is its effect on the Source of Truth. */
+export function scenarioOptions(c: GovCase): ScenarioOption[] {
+  const promoted = (c.scenarios ?? []).filter((x) => x.status === "promoted").map((x): ScenarioOption => {
+    const { delta } = scenarioNetSales(c, x);
+    return { id: PERSONAL_PREFIX + x.id, label: x.name, note: `Personal scenario by ${ACTOR_NAMES[x.owner]}, promoted`, multiplier: c.netSales > 0 ? (c.netSales + delta) / c.netSales : 1, personal: true };
+  });
+  return [...SCENARIOS.map((x): ScenarioOption => ({ ...x })), ...promoted];
+}
+
+export function scenarioOption(c: GovCase, id: string): ScenarioOption | undefined {
+  return scenarioOptions(c).find((x) => x.id === id);
+}
+
+export function versionScenarios(c: GovCase, netSales: number): VersionScenario[] {
   const picked = (inp<string[]>(c, "B6", "scenarios", []).length ? inp<string[]>(c, "B6", "scenarios", []) : inp<string[]>(c, "I5", "scenarios", []));
   const ids = picked.length ? picked : ["base", "upside", "downside"];
   return ids.map((id) => {
-    const sc = SCENARIOS.find((x) => x.id === id);
+    const sc = scenarioOption(c, id);
     return { id, label: sc?.label ?? id, netSales: round1(netSales * (sc?.multiplier ?? 1)) };
   });
 }
@@ -338,7 +358,13 @@ function goto(s: GovState, c: GovCase, to: string) {
       const { delta, summary } = applyPush(c);
       c.version += 1;
       c.netSales = round1(c.netSales + delta);
-      c.versions.push({ n: c.version, day: s.day, cycle: c.cycle, netSales: c.netSales, delta, summary, scenarios: versionScenarios(c, c.netSales), aligned });
+      const carried = versionScenarios(c, c.netSales);
+      c.versions.push({ n: c.version, day: s.day, cycle: c.cycle, netSales: c.netSales, delta, summary, scenarios: carried, aligned });
+      // A promoted personal scenario that was picked travels with this version into SANITY; its owner can see that.
+      carried.filter((x) => x.id.startsWith(PERSONAL_PREFIX)).forEach((x) => {
+        const own = c.scenarios?.find((y) => PERSONAL_PREFIX + y.id === x.id);
+        if (own) own.carriedIn = [...(own.carriedIn ?? []), c.version];
+      });
       log(s, c, {
         actor: actorStamp("system"),
         action: `V${c.version} pushed to SANITY${aligned ? " (aligned by Global and Region)" : ""}: now the Source of Truth (2031 net sales $${c.netSales.toFixed(1)}M)`,

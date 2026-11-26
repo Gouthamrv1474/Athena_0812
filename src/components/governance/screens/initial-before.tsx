@@ -4,9 +4,9 @@ import * as React from "react";
 import { Database, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PLATFORMS, SOURCES } from "@/lib/governance/project-profile";
-import { GAP_ITEMS, GAP_STATUSES, METHODS, PEOPLE, SCENARIOS, fmtImpact, fmtValue, ASSUMPTION_MAP, impactOf, QA_CHECKS } from "@/lib/governance/assumptions";
-import { formatDay, type GovCase } from "@/lib/governance/engine";
-import { projectedNetSales, scenarioNetSales } from "@/lib/governance/step-rules";
+import { GAP_ITEMS, GAP_STATUSES, METHODS, PEOPLE, fmtImpact, fmtValue, ASSUMPTION_MAP, impactOf, QA_CHECKS } from "@/lib/governance/assumptions";
+import { formatDay, scenarioOption, type GovCase } from "@/lib/governance/engine";
+import { projectedNetSales } from "@/lib/governance/step-rules";
 import { getForecast } from "@/lib/forecast-data";
 import { AiSummary, BaselineTable, BridgeChart, GlobalEditTable, ChecksPanel, RangeChart, ScenarioPicker } from "./shared";
 import { ScenarioLines, YearTable } from "./charts";
@@ -150,7 +150,7 @@ export function OwnerReviewScreen({ c, stepId }: P & { stepId: "I5" | "B6" }) {
       )}
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="space-y-2"><SectionLabel>Range of the proposed version</SectionLabel><div className="rounded-lg border p-3"><RangeChart base={base} /></div></div>
-        <div className="space-y-2"><SectionLabel>Your selected scenarios by year</SectionLabel><div className="rounded-lg border p-3"><ScenarioLines base={base} picked={t.val<string[]>("scenarios", [])} /></div></div>
+        <div className="space-y-2"><SectionLabel>Your selected scenarios by year</SectionLabel><div className="rounded-lg border p-3"><ScenarioLines base={base} picked={t.val<string[]>("scenarios", [])} c={c} /></div></div>
       </div>
       <ScenarioPicker c={c} stepId={stepId} base={base} />
       <div className="grid gap-4 md:grid-cols-[220px_1fr]">
@@ -193,7 +193,7 @@ export function OwnerDecisionScreen({ c, stepId }: P & { stepId: "I6" | "B7" }) 
         <div className="space-y-2">
           <SectionLabel>Selected scenarios (2031 net sales)</SectionLabel>
           <ul className="divide-y rounded-lg border">
-            {picked.map((id) => { const s = SCENARIOS.find((x) => x.id === id)!; return <li key={id} className="flex items-center justify-between px-3 py-2 text-sm"><span>{s.label}</span><b className="tabular-nums">${scenarioNetSales(base, id).toFixed(0)}M</b></li>; })}
+            {picked.map((id) => { const s = scenarioOption(c, id); return <li key={id} className="flex items-center justify-between px-3 py-2 text-sm"><span>{s?.label ?? id}</span><b className="tabular-nums">${(Math.round(base * (s?.multiplier ?? 1) * 10) / 10).toFixed(0)}M</b></li>; })}
             {picked.length === 0 && <li className="px-3 py-3 text-sm text-muted-foreground">No scenarios were selected.</li>}
           </ul>
           {review.comment ? <p className="text-xs text-muted-foreground">Review comment: {String(review.comment)}</p> : null}

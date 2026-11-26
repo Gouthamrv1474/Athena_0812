@@ -3,8 +3,8 @@
 import { useSyncExternalStore } from "react";
 
 /** The two roles in Review, as people see them. */
-export const REVIEWER_ROLE = "Regional team / Reviewer";
-export const APPROVER_ROLE = "Global team / Approver";
+export const REVIEWER_ROLE = "Assumption Reviewer (Region)";
+export const APPROVER_ROLE = "Forecast Owner";
 export type ReviewIdentity = { actorId: string; name: string; title: string; role: typeof REVIEWER_ROLE | typeof APPROVER_ROLE };
 const DEFAULT: ReviewIdentity = { actorId: "mariana", name: "Mariana Costa", title: "Country pricing", role: REVIEWER_ROLE };
 const INITIAL = JSON.stringify(DEFAULT);

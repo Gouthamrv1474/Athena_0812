@@ -9,21 +9,21 @@ import type { ReviewDecision } from "@/lib/review-model";
 
 export type DecisionHandlers = {
   submitted: boolean;
-  /** Only the Approver, on a submitted version that is not yet decided. */
+  /** Only the Forecast Owner, on a submitted version that is not yet decided. */
   canDecide: boolean;
   decisions: Record<string, ReviewDecision>;
   onDecide: (id: string, status: ReviewDecision["status"], reason: string) => boolean | undefined;
 };
 
-export const decisionText = (decision: ReviewDecision | undefined, submitted: boolean) => decision?.status ?? (submitted ? "Awaiting Approver decision" : "Not submitted");
-export const decisionTone = (label: string) => label === "Approved" ? "bg-emerald-100 text-emerald-900" : label === "Rejected" ? "bg-red-100 text-red-900" : label === "Awaiting Approver decision" ? "bg-indigo-100 text-indigo-900" : "bg-slate-100 text-slate-700";
+export const decisionText = (decision: ReviewDecision | undefined, submitted: boolean) => decision?.status ?? (submitted ? "Awaiting Forecast Owner decision" : "Not submitted");
+export const decisionTone = (label: string) => label === "Approved" ? "bg-emerald-100 text-emerald-900" : label === "Rejected" ? "bg-red-100 text-red-900" : label === "Awaiting Forecast Owner decision" ? "bg-indigo-100 text-indigo-900" : "bg-slate-100 text-slate-700";
 
 export function StatusPill({ decision, submitted }: { decision?: ReviewDecision; submitted: boolean }) {
   const label = decisionText(decision, submitted);
   return <span className={cn("rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap", decisionTone(label))}>{label}</span>;
 }
 
-/** Approver approve / reject for one item. A rejection needs a reason; team members see the status only. */
+/** Forecast Owner approve / reject for one item. A rejection needs a reason; team members see the status only. */
 export function ItemDecision({ id, label, handlers }: { id: string; label: string; handlers: DecisionHandlers }) {
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
