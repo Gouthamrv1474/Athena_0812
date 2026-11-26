@@ -152,11 +152,11 @@ export function SetupPage({
     <FlowFrame>
       <Breadcrumb trail={["Forecast Setup"]} />
       <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
-        <div className="lg:col-span-3">
+        <div className="min-w-0 lg:col-span-3">
           <SetupStepper id={id} slug={slug} />
         </div>
         <div className="min-w-0 lg:col-span-9">
-          <Card aria-labelledby="scope-title" className="flex flex-col gap-7">
+          <Card role="group" aria-labelledby="scope-title" className="flex flex-col gap-7">
             <div className="flex flex-col items-start gap-4 md:flex-row md:flex-wrap md:justify-between">
               <div className="max-w-[37.625rem]">
                 <h1 id="scope-title" className="text-2xl leading-8 font-bold tracking-[-0.025em] text-ink-900">{title}</h1>
@@ -206,7 +206,7 @@ function ProgressStrip({ id, slug }: { id: string; slug: string }) {
               {done ? <Icon name="check" /> : i + 1}
             </span>
             <span>
-              <span className={cn("block text-[10px] leading-4 font-semibold text-ink-400 ", done && "text-success-700", active && "text-info-500")}>
+              <span className={cn("block text-[10px] leading-4 font-semibold text-ink-400 ", done && "text-success-700", active && "text-info-700")}>
                 {active ? "Active step" : done ? "Completed" : `Step ${i + 1}`}
               </span>
               <span className={cn("block text-xs leading-4 whitespace-nowrap text-ink-600", done && "font-medium text-ink-800", active && "font-semibold text-ink-900")}>

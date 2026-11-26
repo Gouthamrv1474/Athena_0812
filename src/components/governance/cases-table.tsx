@@ -34,7 +34,7 @@ export function CasesTable() {
               <TableHead>Your turn?</TableHead>
               <TableHead>Source of Truth</TableHead>
               <TableHead>Country deadline</TableHead>
-              <TableHead />
+              <TableHead><span className="sr-only">Actions</span></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

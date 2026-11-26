@@ -52,12 +52,12 @@ export function GovernanceNav() {
 export function ActorSwitch({ className }: { className?: string }) {
   const { actor, setActor } = useGovernance();
   return (
-    <label className={cn("mb-1.5 flex items-center gap-2 text-xs text-muted-foreground", className)}>
+    <label className={cn("mb-1.5 flex min-w-0 max-w-full items-center gap-2 text-xs text-muted-foreground", className)}>
       <span className="font-semibold">Acting as</span>
       <select
         value={actor}
         onChange={(e) => setActor(e.target.value as ActorId)}
-        className="h-8 rounded-lg border bg-card px-2 text-xs font-medium text-navy-900 outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
+        className="h-8 min-w-0 flex-1 rounded-lg border bg-card px-2 text-xs font-medium text-navy-900 outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
       >
         {ACTIVE_ACTORS.map((a) => (
           <option key={a} value={a}>

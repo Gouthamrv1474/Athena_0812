@@ -31,7 +31,7 @@
   --color-ink-800: #002a68; /* navy-800 */
   --color-ink-600: #00307a; /* navy-700 */
   --color-ink-500: #5f6169; /* --muted-foreground */
-  --color-ink-400: #868993; /* lighter neutral for inactive text */
+  --color-ink-400: #656873; /* lighter neutral for inactive text; 4.5:1 or better on white and on the sunken surfaces */
   --color-line-300: #c4c8d2; /* --input */
   --color-line-control: #c4c8d2;
   --color-line-200: #d6d9e0; /* --border */
@@ -51,6 +51,7 @@
   --color-app-search: #00307a;
   --color-app-muted: #b6cff4;
   --color-info-500: #b9821f; /* gold-600 */
+  --color-info-700: #8f620a; /* gold text on light surfaces, 4.6:1 */
   --color-info-ring: #f2e5d0; /* gold-100 */
   --color-success-500: #2a8d9c;
   --color-success-600: #016c7d; /* --chart-3 teal */

@@ -36,7 +36,8 @@ export function WorkspaceShell({ c, rail, queue, children, title }: { c: GovCase
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
-      <aside className="hidden w-72 shrink-0 flex-col bg-sidebar text-sidebar-foreground lg:flex">
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-navy-900 focus:shadow-lg focus:ring-2 focus:ring-navy-500">Skip to main content</a>
+      <aside aria-label="Workflow steps and your queue" className="hidden w-72 shrink-0 flex-col bg-sidebar text-sidebar-foreground lg:flex">
         <div className="flex items-center border-b border-sidebar-border px-4 py-4">
           <SandozLockup subtitle="Governance workspace" />
         </div>
@@ -58,7 +59,7 @@ export function WorkspaceShell({ c, rail, queue, children, title }: { c: GovCase
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 shrink-0 items-center gap-3 border-b bg-card px-4 lg:px-6">
           <button type="button" onClick={() => setSteps(true)} className="flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium text-navy-800 lg:hidden"><ListChecks className="size-4" /> Steps</button>
-          <p className="min-w-0 flex-1 truncate text-sm font-semibold text-navy-900">{title ?? f?.product}</p>
+          <h1 className="min-w-0 flex-1 truncate text-sm font-semibold text-navy-900">{title ?? f?.product}</h1>
           <Button variant="outline" size="sm" onClick={() => setMap(true)}><MapIcon /> Flow map</Button>
           <div className="hidden items-center gap-1 rounded-lg border bg-card p-1 text-xs lg:flex" role="group" aria-label="AI services (demo control)">
             <span className="px-1.5 text-muted-foreground">AI services</span>
@@ -70,7 +71,7 @@ export function WorkspaceShell({ c, rail, queue, children, title }: { c: GovCase
           <button type="button" onClick={resetDemo} className="hidden items-center gap-1.5 rounded-lg border bg-card px-2.5 py-1.5 text-xs text-muted-foreground hover:border-gold-400 hover:text-foreground md:flex" title="Reset the demo to its starting state"><RotateCcw className="size-3.5 text-gold-600" /> Reset</button>
           <ActorPicker c={c} />
         </header>
-        <div className="flex-1 overflow-y-auto">{children}</div>
+        <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto outline-none">{children}</main>
       </div>
 
       {steps && (

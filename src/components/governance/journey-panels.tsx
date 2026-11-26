@@ -187,7 +187,7 @@ export function AuditTrail({ c }: { c: GovCase }) {
         <CardDescription>Revisions, assumptions, approvals and decisions are all recorded. Newest first.</CardDescription>
       </CardHeader>
       <CardContent>
-        <ol className="max-h-[420px] space-y-3 overflow-y-auto pr-1">
+        <ol tabIndex={0} aria-label="Audit trail entries" className="max-h-[420px] space-y-3 overflow-y-auto pr-1">
           {rows.map((r) => (
             <li key={r.id} className="flex gap-3 text-xs">
               <span className={cn("mt-1 size-2 shrink-0 rounded-full", KIND_STYLE[r.kind])} />

@@ -11,7 +11,8 @@ import { CYCLE } from "@/lib/forecast-data";
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[256px_1fr]">
-      <aside className="sticky top-0 hidden h-screen flex-col bg-sidebar text-sidebar-foreground lg:flex">
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-navy-900 focus:shadow-lg focus:ring-2 focus:ring-navy-500">Skip to main content</a>
+      <aside aria-label="Sidebar" className="sticky top-0 hidden h-screen flex-col bg-sidebar text-sidebar-foreground lg:flex">
         <Link href="/" className="flex items-center border-b border-sidebar-border px-5 py-5">
           <SandozLockup subtitle="Forecasting platform" />
         </Link>
@@ -38,7 +39,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             />
           </div>
           <div className="ml-auto flex items-center gap-4">
-            <div className="hidden items-center gap-2 rounded-full border bg-card px-3 py-1.5 text-xs text-muted-foreground sm:flex">
+            <div className="hidden items-center gap-2 rounded-full border bg-card px-3 py-1.5 text-xs text-muted-foreground xl:flex">
               <CalendarClock className="size-3.5 text-gold-600" />
               <span className="font-medium text-foreground">{CYCLE.name}</span>
               <span>· {CYCLE.daysLeft} days left</span>
@@ -52,7 +53,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <PersonaSwitcher />
           </div>
         </header>
-        <main className="flex-1 px-5 py-8 lg:px-8">{children}</main>
+        <main id="main-content" tabIndex={-1} className="flex-1 px-5 py-8 outline-none lg:px-8">{children}</main>
       </div>
     </div>
   );

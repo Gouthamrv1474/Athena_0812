@@ -59,7 +59,7 @@ export function ScreenFrame({ c, stepId, title, intro, children, noFooter, noteL
               <span className="size-2.5 rounded-full" style={{ backgroundColor: role.color }} />
               {stepId} · {step.kind === "decision" ? "Decision" : step.kind === "system" ? "System" : "Task"}
             </p>
-            <h3 className="mt-0.5 text-lg font-semibold tracking-tight text-navy-900">{title}</h3>
+            <h2 className="mt-0.5 text-lg font-semibold tracking-tight text-navy-900">{title}</h2>
             {intro && <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{intro}</p>}
           </div>
           <div className="rounded-lg border bg-card px-3 py-2 text-xs">
@@ -240,7 +240,7 @@ export function ChipSelect({ options, value, onChange, max }: { options: { id: s
 }
 
 export function SectionLabel({ children }: { children: React.ReactNode }) {
-  return <h4 className="text-[11px] font-semibold text-muted-foreground">{children}</h4>;
+  return <h3 className="text-[11px] font-semibold text-muted-foreground">{children}</h3>;
 }
 
 export function Facts({ items }: { items: { label: string; value: React.ReactNode }[] }) {

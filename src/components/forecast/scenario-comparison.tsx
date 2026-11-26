@@ -905,7 +905,7 @@ function AssumptionVariance({
                                 })}
                                 <td className="px-3 py-2.5 text-right">
                                   {track.id === "base" ? (
-                                    <span className="text-[11px] font-medium text-navy-300">Base case</span>
+                                    <span className="text-[11px] font-medium text-navy-500">Base case</span>
                                   ) : latest == null ? (
                                     <span className="text-navy-300">—</span>
                                   ) : latest.kind === "text" ? (

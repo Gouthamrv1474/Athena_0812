@@ -81,7 +81,7 @@ function Groups({ prefix, rows }: { prefix: string; rows: Row[] }) {
     <>
       {SKUS.map((s, i) => (
         <details key={s.n} open={i === 0} className="group border-t border-line-200">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-surface-sunken px-4 py-3 text-xs leading-5 font-bold text-info-500 [&::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-surface-sunken px-4 py-3 text-xs leading-5 font-bold text-info-700 [&::-webkit-details-marker]:hidden">
             {s.n} - {s.d}
             <Icon name="chevron-grey" className="transition-transform duration-150 group-not-open:-rotate-90" />
           </summary>

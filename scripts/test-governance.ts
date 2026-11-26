@@ -783,6 +783,20 @@ test("scenarios: the effect on 2031 net sales is measured from the Source of Tru
   eq(r.netSales, Math.round((c.netSales - 22) * 10) / 10);
 });
 
+// ---------------------------------------------------------------- accessibility basics (5.16)
+
+test("accessibility: skip link, main landmark and reduced-motion handling stay in place", () => {
+  const read = (rel: string) => readFileSync(join(process.cwd(), rel), "utf8");
+  for (const f of ["src/components/layout/app-shell.tsx", "src/components/governance/workspace/shell.tsx"]) {
+    const text = read(f);
+    ok(text.includes("Skip to main content") && text.includes('href="#main-content"'), `${f} must start with a skip link`);
+    ok(/<main[^>]*id="main-content"/.test(text), `${f} must have a main landmark that the skip link targets`);
+  }
+  ok(read("src/app/globals.css").includes("prefers-reduced-motion"), "globals.css must honour the reduced-motion setting");
+  ok(read("src/app/login/page.tsx").includes("<h1"), "the sign-in page must have a level-one heading");
+  ok(read("src/app/layout.tsx").includes('lang="en"'), "the page language must be declared");
+});
+
 // ---------------------------------------------------------------- advanced charts (5.17)
 
 test("tornado: bars are drawn around the Base case and the largest swing comes first", () => {

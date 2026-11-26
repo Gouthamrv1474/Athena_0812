@@ -157,6 +157,7 @@ export function GlobalEditTable({ c, stepId }: { c: GovCase; stepId: "I4" | "B4"
                     <input
                       className={cn(inputClass, "w-24")}
                       type="number"
+                      aria-label={`${a.label}: new global value`}
                       step={a.step}
                       disabled={!t.canEdit}
                       value={d?.value ?? c.assumptions[a.id]}
@@ -246,6 +247,7 @@ export function CountryEditor({ c }: { c: GovCase }) {
                     <input
                       className={cn(inputClass, "w-24")}
                       type="number"
+                      aria-label={`${a.label}: proposed value`}
                       step={a.step}
                       disabled={!editable}
                       value={p?.value ?? c.assumptions[a.id]}
