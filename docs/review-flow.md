@@ -19,6 +19,6 @@ Version 1 is the forecast as loaded. Working iterations by the regional team 1.1
 
 ## Data and integration
 - `src/lib/setup-config.ts` copies fields, options and defaults from the Setup screens; `src/lib/review-model.ts` builds the Workspace tables, replays edits and holds the workflow. Both are illustrative: the Forecast screens are static and do not write to Review.
-- Stored in this browser only under `athena-review-forecast-tab-v3`; earlier Review keys are left untouched. The demo person selector does not enforce permissions.
+- Stored in this browser only under `athena-review-forecast-tab-v4`; earlier Review keys are left untouched. The demo person selector does not enforce permissions.
 - Launch Details restates the Launch & Lifecycle setup values (LoE date, Sandoz launch date, OoE, competition). SKU-split tables use the Setup SKUs rather than the Workspace pages' placeholder SKU names. The Workspace pages' own default values (35 %, $ 1000, Event Name n, 2021-06-01) are used as loaded. The pages' month labels (Jan to Jul 2021) are placeholders, so Review uses 2026 to 2027.
 - Not connected: Forecast input controls to Review, a server, authentication, the calculation engine.

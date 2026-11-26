@@ -111,7 +111,7 @@ test("recordEdit appends an event with the real previous value, person, time and
   assert.throws(() => recordEdit(draft, { tableId: "launch", rowId: "ooe", from: "Jan 2027", to: "Mar 2027", after: "2nd", reason: " " }, mariana, at), /rationale/);
   assert.throws(() => recordEdit(draft, { tableId: "launch", rowId: "ooe", from: "Jan 2027", to: "Mar 2027", after: "1st", reason: "same" }, mariana, at), /not changed/);
   assert.throws(() => recordEdit(draft, { tableId: "nope", rowId: "ooe", from: "Jan 2027", to: "Mar 2027", after: "2nd", reason: "x" }, mariana, at), /does not exist/);
-  assert.throws(() => recordEdit(draft, { tableId: "launch", rowId: "ooe", from: "Jan 2027", to: "Mar 2027", after: "2nd", reason: "x" }, owner(draft.forecastId), at), /Forecast Owner/);
+  assert.throws(() => recordEdit(draft, { tableId: "launch", rowId: "ooe", from: "Jan 2027", to: "Mar 2027", after: "2nd", reason: "x" }, owner(draft.forecastId), at), /Global head|Approver/);
 });
 
 test("structural changes: Setup values replay onto Version 1, which stays as loaded", () => {
@@ -190,7 +190,7 @@ test("submitting preserves the version; only the Forecast Owner decides, a rejec
   assert.ok(submitted.submitted);
   const before = JSON.stringify(submitted);
   assert.throws(() => recordEdit(submitted, { tableId: "revenue", rowId: "sandoz-tpc", from: "Jan 2027", to: "Dec 2027", after: "$ 1", reason: "late" }, mariana, at), /preserved/);
-  assert.throws(() => decideItem(submitted, decisionItems(submitted)[0], "Approved", "", mariana, at), /Forecast Owner/);
+  assert.throws(() => decideItem(submitted, decisionItems(submitted)[0], "Approved", "", mariana, at), /Global head|Approver/);
   const o = owner("sdz-edaravone");
   assert.throws(() => decideItem(submitted, decisionItems(submitted)[0], "Rejected", " ", o, at), /reason/);
   assert.throws(() => decideReviewVersion(submitted, "Approved", "", o, at), /Approve every/);
@@ -213,7 +213,7 @@ test("any team member can submit a working version; the Base case and an empty v
   assert.ok(!draft.submitted);
   assert.throws(() => submitReviewVersion(version("sdz-ustekinumab:v1"), mariana, at), /preserved/);
   assert.throws(() => submitReviewVersion(submitted, mariana, at), /preserved/);
-  assert.throws(() => submitReviewVersion(draft, owner(draft.forecastId), at), /Forecast Owner/);
+  assert.throws(() => submitReviewVersion(draft, owner(draft.forecastId), at), /Global head|Approver/);
 });
 
 test("versions number 1, 1.1, 1.2 from Version 1 until approval, then the approved version becomes 2", () => {
