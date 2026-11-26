@@ -251,10 +251,11 @@ function catalogRows(
   country: string,
   countryKey: string,
   year: number,
-  edits: Record<string, { values?: Partial<Record<CaseKey, number>>; labels?: Partial<Record<CaseKey, string>>; rationale: string; suggestedBy: string }>,
+  edits: Record<string, { base?: number; values?: Partial<Record<CaseKey, number>>; labels?: Partial<Record<CaseKey, string>>; rationale: string; suggestedBy: string }>,
 ): AssumptionCompareRow[] {
   return ASSUMPTION_CATALOG.map((item) => {
     const edit = edits[item.key];
+    const base = edit?.base ?? item.base;
     const baseLabel = item.unit === "text" ? (item.key === "start" ? `30-01-${year}` : item.key === "sandoz-launch" ? `30-06-${year}` : item.baseLabel) : undefined;
     return {
       id: `${countryKey}-${year}-${item.key}`,
@@ -265,10 +266,10 @@ function catalogRows(
       year,
       period: String(year),
       where: String(year),
-      base: item.base,
+      base,
       baseLabel,
       unit: item.unit,
-      cases: scenarioValues(item.base, edit?.values ?? {}),
+      cases: scenarioValues(base, edit?.values ?? {}),
       caseLabels: edit?.labels,
       rationale: edit?.rationale ?? "",
       suggestedBy: edit?.suggestedBy ?? "",
@@ -285,34 +286,35 @@ export const ASSUMPTION_ROWS: AssumptionCompareRow[] = [
   ...catalogRows("United States", "us", 2026, {
     prevalence: { values: { upside: 94000 }, rationale: "Upside uses a larger treated population.", suggestedBy: analyst },
     algorithm: { labels: { upside: "ARIMA" }, rationale: "Upside switches the volume trend from Linear to ARIMA.", suggestedBy: analyst },
-    yoy: { values: { upside: 4 }, rationale: "Custom year-on-year growth applied in the Upside.", suggestedBy: analyst },
+    yoy: { values: { upside: 4 }, rationale: "Custom year-on-year growth applied in the upside.", suggestedBy: analyst },
     dot: { values: { downside: 300 }, rationale: "Downside shortens days of therapy.", suggestedBy: analyst },
-    compliance: { values: { downside: 82 }, rationale: "Lower persistence assumed in the Downside.", suggestedBy: analyst },
+    compliance: { values: { downside: 82 }, rationale: "Lower persistence assumed in the downside.", suggestedBy: analyst },
     ttp: { values: { upside: 9 }, rationale: "Faster time to peak after the tender.", suggestedBy: globalTeam },
-    impact: { values: { upside: 70, downside: 50 }, rationale: "Event impact revised for the Upside and Downside.", suggestedBy: globalTeam },
+    impact: { values: { upside: 70, downside: 50 }, rationale: "Event impact revised for the upside and downside.", suggestedBy: globalTeam },
     category: { labels: { downside: "Guideline change" }, rationale: "Downside files the event under a guideline change.", suggestedBy: globalTeam },
-    start: { labels: { upside: "30-06-2026" }, rationale: "Event start moved later in the Upside.", suggestedBy: globalTeam },
-    share: { values: { upside: 42, downside: 28 }, rationale: "Sandoz share follows the uptake case.", suggestedBy: countryForecaster },
+    start: { labels: { upside: "30-06-2026" }, rationale: "Event start moved later in the upside.", suggestedBy: globalTeam },
+    share: { base: 50, values: { upside: 70, downside: 40 }, rationale: "Market share grows with the case: downside 40%, base 50%, upside 70%.", suggestedBy: countryForecaster },
     originator: { values: { upside: 2525, downside: 2475 }, rationale: "Originator list price updated for the case.", suggestedBy: countryForecaster },
     "list-discount": { values: { upside: 41, downside: 39 }, rationale: "List price discount versus the originator revised for the case.", suggestedBy: countryForecaster },
   }),
   ...catalogRows("United States", "us", 2027, {
     dx: { values: { upside: 95 }, rationale: "Higher diagnosis rate from expanded screening.", suggestedBy: analyst },
-    eligibility: { values: { downside: 80 }, rationale: "Tighter eligibility in the Downside.", suggestedBy: countryForecaster },
+    eligibility: { values: { downside: 80 }, rationale: "Tighter eligibility in the downside.", suggestedBy: countryForecaster },
     retail: { values: { upside: 42 }, rationale: "More volume routed through retail.", suggestedBy: globalTeam },
     penetration: { values: { upside: 44, downside: 30 }, rationale: "Biosimilar penetration follows the scenario curve.", suggestedBy: countryForecaster },
-    "net-discount": { values: { upside: 26 }, rationale: "Sandoz list to net discount raised in the Upside.", suggestedBy: globalTeam },
+    share: { base: 50, values: { upside: 70, downside: 40 }, rationale: "2027 market share keeps the growth range: downside 40%, base 50%, upside 70%.", suggestedBy: countryForecaster },
+    "net-discount": { values: { upside: 26 }, rationale: "Sandoz list to net discount raised in the upside.", suggestedBy: globalTeam },
   }),
   ...catalogRows("United States", "us", 2028, {
-    dosage: { values: { upside: 360 }, rationale: "Higher average dose in the Upside.", suggestedBy: analyst },
-    hospital: { values: { downside: 28 }, rationale: "Hospital mix reduced in the Downside.", suggestedBy: countryForecaster },
+    dosage: { values: { upside: 360 }, rationale: "Higher average dose in the upside.", suggestedBy: analyst },
+    hospital: { values: { downside: 28 }, rationale: "Hospital mix reduced in the downside.", suggestedBy: countryForecaster },
     loe: { labels: { upside: "30-06-2033" }, rationale: "Loss of exclusivity moved out.", suggestedBy: globalTeam },
-    competition: { values: { downside: 25 }, rationale: "Fewer competitor packs in the Downside.", suggestedBy: countryForecaster },
-    share: { values: { upside: 40 }, rationale: "Share holds higher after launch.", suggestedBy: analyst },
+    competition: { values: { downside: 25 }, rationale: "Fewer competitor packs in the downside.", suggestedBy: countryForecaster },
+    share: { base: 50, values: { upside: 70, downside: 40 }, rationale: "Share holds the 2027 growth range after launch: downside 40%, base 50%, upside 70%.", suggestedBy: analyst },
   }),
   ...catalogRows("Germany", "de", 2026, {
-    dx: { values: { upside: 95 }, rationale: "Higher diagnosis rate in the German Upside.", suggestedBy: countryForecaster },
-    share: { values: { downside: 28 }, rationale: "Lower Sandoz share in the German Downside.", suggestedBy: analyst },
+    dx: { values: { upside: 95 }, rationale: "Higher diagnosis rate in the German upside.", suggestedBy: countryForecaster },
+    share: { base: 50, values: { upside: 70, downside: 40 }, rationale: "Market share grows with the case: downside 40%, base 50%, upside 70%.", suggestedBy: analyst },
   }),
 ];
 
