@@ -885,7 +885,7 @@ test("terminology: UI source files use the workbook wording", () => {
   const banned: [RegExp, string][] = [
     [/"Sanity"|\bSanity\b(?! ?[a-z])/, "write SANITY in capitals"],
     [/"In-house Product"|"BD Product"/, "Product Source is In-house or BD"],
-    [/Regional team \/ Reviewer|Global team \/ Approver|(?<![A-Za-z_])Approver(?![A-Za-z_])/, "the roles are the Assumption Reviewer (Region) and the Forecast Owner"],
+    [/Regional team \/ Reviewer|Global team \/ Approver|Global head|Regional head|(?<![A-Za-z_])Approver(?![A-Za-z_])/, "the roles are the Assumption Reviewer (Region) and the Forecast Owner"],
     [/[Aa]rchived in SANITY/, "final versions are stored in SANITY, not archived"],
     [/options: \["Base", "Low", "High"\]/, "scenarios are Base, Upside and Downside"],
     [/\b(?:Low|High) case\b|\b(?:low|high) case\b/, "the scenarios are called Upside and Downside, never low or high case"],
