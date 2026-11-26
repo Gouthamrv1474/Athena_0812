@@ -8,7 +8,7 @@ import {
 // (Market Estimation, Market Events, Market Segmentation, Launch Details, Demand & Revenue Estimation).
 // Illustrative example data. Nothing is connected to the Forecast screens, a server or the production calculation engine.
 
-export const REVIEW_STORAGE_KEY = "athena-review-forecast-tab-v3";
+export const REVIEW_STORAGE_KEY = "athena-review-forecast-tab-v4";
 
 // ---------- Tables: what each Workspace page holds ----------
 export const MONTHS_2026_2027 = Array.from({ length: 24 }, (_, i) => `${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][i % 12]} ${2026 + Math.floor(i / 12)}`);
@@ -154,7 +154,7 @@ export type WorkflowEvent = { id: string; kind: "submission" | "decision" | "ver
 export type ReviewVersion = {
   schema: 4; id: string; forecastId: string; number: number; label: string; savedBy: string; savedAt: string; basedOn?: string;
   structural: StructuralChange[]; edits: ValueEdit[];
-  /** Forecast Owner decisions by item: a structural change id, or a table id for the edits to that table. */
+  /** Global head / Approver decisions by item: a structural change id, or a table id for the edits to that table. */
   decisions: Record<string, ReviewDecision>;
   workflow: WorkflowEvent[];
   submitted?: { by: string; at: string };
@@ -179,7 +179,7 @@ export function inactiveEditedTables(version: ReviewVersion): { tableId: string;
 /** Whether a row or table exists in Version 1 (otherwise it is new in this version). */
 export const baseRowIds = (tableId: string) => baseTables().find((table) => table.id === tableId)?.rows.map((row) => row.id) ?? [];
 
-/** Items the Forecast Owner decides: every structural change and every table that has edits. */
+/** Items the Global head / Approver decides: every structural change and every table that has edits. */
 export const decisionItems = (version: ReviewVersion) => [...version.structural.map((item) => item.id), ...new Set(version.edits.map((edit) => edit.tableId))];
 
 // ---------- Seed data (illustrative) ----------
@@ -259,7 +259,7 @@ export function initialReviewVersions(): ReviewVersion[] {
         savedAt: new Date(last + 30 * 60000).toISOString(), structural, edits, decisions: {}, workflow: [] };
       if (forecast.id === "sdz-edaravone" && isLatest) {
         version.submitted = { by: "Sofia Martins", at: "2026-11-03T14:00:00.000Z" };
-        version.workflow.push({ id: `${version.id}:submission`, kind: "submission", text: "Version submitted for Forecast Owner approval", by: "Sofia Martins", at: version.submitted.at, reason: "Team iterations complete; update aligned internally." });
+        version.workflow.push({ id: `${version.id}:submission`, kind: "submission", text: "Version submitted for Global head / Approver approval", by: "Sofia Martins", at: version.submitted.at, reason: "Team iterations complete; update aligned internally." });
       }
       return version;
     });
@@ -267,8 +267,8 @@ export function initialReviewVersions(): ReviewVersion[] {
 }
 
 // ---------- Version numbering ----------
-export const reviewVersionStatus = (version: ReviewVersion) => version.ownerDecision?.status ?? (version.submitted ? "Awaiting Forecast Owner approval" : version.number === 1 ? "Base case" : "Team iteration");
-/** Base is 1; team iterations are 1.1, 1.2, ... until the Forecast Owner approves one, which becomes 2 (its iterations are 2.1, 2.2, ...). */
+export const reviewVersionStatus = (version: ReviewVersion) => version.ownerDecision?.status ?? (version.submitted ? "Awaiting Global head / Approver approval" : version.number === 1 ? "Base case" : "Team iteration");
+/** Base is 1; team iterations are 1.1, 1.2, ... until the Global head / Approver approves one, which becomes 2 (its iterations are 2.1, 2.2, ...). */
 export function versionLabels(versions: ReviewVersion[]): Record<string, string> {
   const labels: Record<string, string> = {};
   let major = 1, minor = 0;
@@ -285,17 +285,17 @@ export function derivedFromVersion(version: ReviewVersion, versions: ReviewVersi
   return siblings.filter((item) => item.number < version.number && !labels[item.id].includes(".")).sort((a, b) => b.number - a.number)[0];
 }
 
-// ---------- Rules: team members edit and submit, only the Forecast Owner decides ----------
+// ---------- Rules: team members edit and submit, only the Global head / Approver decides ----------
 function requireTeamDraft(version: ReviewVersion, user: ReviewUser) {
-  if (user.stage === "owner") throw new Error("The Forecast Owner reviews submitted versions. Team members edit and submit iterations.");
+  if (user.stage === "owner") throw new Error("The Global head / Approver reviews submitted versions. Team members edit and submit iterations.");
   if (version.number === 1) throw new Error("The Base case is preserved. Make changes in a new iteration.");
   if (version.submitted || version.ownerDecision) throw new Error("This submitted version is preserved. Continue in a new iteration.");
 }
 function requireApprover(version: ReviewVersion, user: ReviewUser) {
   const forecast = REVIEW_FORECASTS.find((item) => item.id === version.forecastId);
-  if (user.stage !== "owner" || user.name !== forecast?.owner) throw new Error("Only this forecast's Forecast Owner can approve or reject submitted changes.");
-  if (!version.submitted) throw new Error("The team must submit this version before the Forecast Owner decides.");
-  if (version.ownerDecision) throw new Error("The Forecast Owner's decision on this version has already been recorded.");
+  if (user.stage !== "owner" || user.name !== forecast?.owner) throw new Error("Only this forecast's Global head / Approver can approve or reject submitted changes.");
+  if (!version.submitted) throw new Error("The team must submit this version before the Global head / Approver decides.");
+  if (version.ownerDecision) throw new Error("The Global head / Approver's decision on this version has already been recorded.");
 }
 const addWorkflow = (version: ReviewVersion, entry: Omit<WorkflowEvent, "id">): WorkflowEvent[] => [...version.workflow, { ...entry, id: `${version.id}:wf:${version.workflow.length}` }];
 
@@ -369,16 +369,16 @@ export function recordStructuralChange(version: ReviewVersion, input: Structural
   return { ...version, savedBy: user.name, savedAt: at, structural: [...version.structural, change] };
 }
 
-export function submitReviewVersion(version: ReviewVersion, user: ReviewUser, at: string, reason = "Team aligned internally; submitting for Forecast Owner review."): ReviewVersion {
+export function submitReviewVersion(version: ReviewVersion, user: ReviewUser, at: string, reason = "Team aligned internally; submitting for Global head / Approver review."): ReviewVersion {
   requireTeamDraft(version, user);
   if (!version.edits.length && !version.structural.length) throw new Error("There are no changes to submit.");
-  return { ...version, savedBy: user.name, savedAt: at, submitted: { by: user.name, at }, workflow: addWorkflow(version, { kind: "submission", text: "Version submitted for Forecast Owner approval", by: user.name, at, reason }) };
+  return { ...version, savedBy: user.name, savedAt: at, submitted: { by: user.name, at }, workflow: addWorkflow(version, { kind: "submission", text: "Version submitted for Global head / Approver approval", by: user.name, at, reason }) };
 }
-/** The Forecast Owner approves or rejects one item (a structural change, or all edits to one table). A rejection needs a reason. */
+/** The Global head / Approver approves or rejects one item (a structural change, or all edits to one table). A rejection needs a reason. */
 export function decideItem(version: ReviewVersion, itemId: string, status: ReviewDecision["status"], reason: string, user: ReviewUser, at: string): ReviewVersion {
   requireApprover(version, user);
   if (!decisionItems(version).includes(itemId)) throw new Error("That item is not part of this version.");
-  if (version.decisions[itemId]) throw new Error("This item already has a Forecast Owner decision.");
+  if (version.decisions[itemId]) throw new Error("This item already has a Global head / Approver decision.");
   if (status === "Rejected" && !reason.trim()) throw new Error("A reason is required to reject.");
   return { ...version, decisions: { ...version.decisions, [itemId]: { status, reason: reason.trim(), by: user.name, at } } };
 }
@@ -386,7 +386,7 @@ export function decideReviewVersion(version: ReviewVersion, status: "Approved" |
   requireApprover(version, user);
   if (status === "Rejected" && !reason.trim()) throw new Error("A rejection reason is required.");
   if (status === "Approved" && !decisionItems(version).every((id) => version.decisions[id]?.status === "Approved")) throw new Error("Approve every structural change and edited table before approving the version.");
-  return { ...version, ownerDecision: { status, reason: reason.trim(), by: user.name, at }, workflow: addWorkflow(version, { kind: "decision", text: `Version ${status.toLowerCase()} by Forecast Owner`, by: user.name, at, reason: reason.trim() || "Every item approved." }) };
+  return { ...version, ownerDecision: { status, reason: reason.trim(), by: user.name, at }, workflow: addWorkflow(version, { kind: "decision", text: `Version ${status.toLowerCase()} by Global head / Approver`, by: user.name, at, reason: reason.trim() || "Every item approved." }) };
 }
 /** Adapter for the Forecast editing workflow: a new iteration copies the source and never changes it. Review itself has no "Save as new version" control. */
 export function createReviewIteration(versions: ReviewVersion[], source: ReviewVersion, label: string, user: ReviewUser, at: string): ReviewVersion {
