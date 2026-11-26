@@ -8,6 +8,7 @@ import { STEPS as FLOW_STEPS } from "@/lib/governance/flow";
 import { requirements as stepRequirements } from "@/lib/governance/step-rules";
 import { aggregate, buildPeriods, expandedFor, reconciles, sharesAddUp, spread, visibleColumns } from "@/lib/granularity";
 import * as Engine from "@/lib/governance/engine";
+import { sensitivityTornado, FORECAST_CASES } from "@/lib/scenario-comparison-data";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -674,6 +675,27 @@ test("granularity: shares must add to 100", () => {
   ok(reconciles(100, [60, 40], "sum").ok && !reconciles(100, [60, 30], "sum").ok, "segment shares reconcile to 100");
 });
 
+// ---------------------------------------------------------------- advanced charts (5.17)
+
+test("tornado: bars are drawn around the Base case and the largest swing comes first", () => {
+  for (const [country, year] of [["us", 2030], ["de", 2026], ["jp", 2041]] as const) {
+    const bars = sensitivityTornado(country, year);
+    ok(bars.length === 4, "four drivers");
+    for (const b of bars) {
+      ok(b.downsideImpact < 0 && b.upsideImpact > 0, `${b.assumption}: the downside is below Base and the upside above it`);
+      ok(Math.abs(b.downsideImpact - (b.downsideSales - b.baseSales) * 1_000_000) < 1, `${b.assumption}: impact is measured from Base`);
+    }
+    const swings = bars.map((b) => b.upsideSales - b.downsideSales);
+    ok(swings.every((x, i) => i === 0 || swings[i - 1] >= x), "sorted by swing, largest first");
+  }
+});
+
+test("scenarios are named Downside and Upside", () => {
+  const names = FORECAST_CASES.map((c) => c.name);
+  ok(names.includes("Downside") && names.includes("Upside"), "Downside and Upside exist");
+  ok(!names.some((n) => /\b(low|high)\b/i.test(n)), "no scenario is called low or high");
+});
+
 // ---------------------------------------------------------------- terminology (WS1 roles workbook and RACI deck)
 
 test("terminology: role, persona and storage names match the WS1 workbook and RACI deck", () => {
@@ -703,6 +725,7 @@ test("terminology: UI source files use the workbook wording", () => {
     [/"Sanity"|\bSanity\b(?! ?[a-z])/, "write SANITY in capitals"],
     [/"In-house Product"|"BD Product"/, "Product Source is In-house or BD"],
     [/options: \["Base", "Low", "High"\]/, "scenarios are Base, Upside and Downside"],
+    [/\b(?:Low|High) case\b|\b(?:low|high) case\b/, "the scenarios are called Upside and Downside, never low or high case"],
     [/Assumption Owner|Regional Lead|Country Lead|Forecasting CoE/, "use the workbook role names"],
   ];
   for (const f of files) {

@@ -18,8 +18,8 @@ import {
 } from "@/lib/scenario-comparison-data";
 
 const chartConfig = {
-  lowImpact: { label: "Downside", color: "var(--chart-5)" },
-  highImpact: { label: "Upside", color: "var(--chart-3)" },
+  downsideImpact: { label: "Downside", color: "var(--chart-5)" },
+  upsideImpact: { label: "Upside", color: "var(--chart-3)" },
 } satisfies ChartConfig;
 
 function RadioMark({ selected }: { selected: boolean }) {
@@ -140,7 +140,7 @@ export function SensitivityAnalysis() {
         <div>
           <h1 className="text-lg font-bold leading-[1.3] tracking-[-0.01em] text-navy-800">Sensitivity Analysis</h1>
           <p className="mt-1 max-w-2xl text-sm leading-[1.4] text-muted-foreground">
-            Range tested for each driver and the resulting L+10 net sales. Each bar is that driver at its downside value and its upside value. The longest bar is the driver that matters most.
+            Each bar shows how far L+10 net sales move from the Base case when that driver sits at its downside value (left) or its upside value (right), with every other driver at Base. The longest bar is the driver that matters most.
           </p>
         </div>
         <button
@@ -165,7 +165,7 @@ export function SensitivityAnalysis() {
           <div>
             <h2 className="text-sm font-semibold text-navy-800">Tornado · L+10 net sales · {year}</h2>
             <p className="mt-1 max-w-2xl text-xs leading-[1.4] text-muted-foreground">
-              2030 is the peak year. A bar to the left is the downside value. A bar to the right is the upside value.
+              The zero line is the Base case: net sales of USD {tornado[0]?.baseSales.toFixed(1)}m. 2030 is the peak year.
             </p>
           </div>
           <div className="flex items-center gap-4 text-xs font-semibold text-navy-800">
@@ -189,21 +189,21 @@ export function SensitivityAnalysis() {
                   <div className="rounded-lg border bg-white px-3 py-2 text-xs shadow-md">
                     <p className="font-semibold text-navy-800">{row.assumption}</p>
                     <p className="mt-1">Downside {row.downside} · {row.downsideSales.toFixed(1)}m</p>
-                    <p>Base {row.base}</p>
+                    <p>Base {row.base} · {row.baseSales.toFixed(1)}m</p>
                     <p>Upside {row.upside} · {row.upsideSales.toFixed(1)}m</p>
                   </div>
                 );
               }}
             />
-            <Bar dataKey="lowImpact" fill="var(--chart-5)" barSize={14} radius={2} />
-            <Bar dataKey="highImpact" fill="var(--chart-3)" barSize={14} radius={2} />
+            <Bar dataKey="downsideImpact" fill="var(--chart-5)" barSize={14} radius={2} />
+            <Bar dataKey="upsideImpact" fill="var(--chart-3)" barSize={14} radius={2} />
           </BarChart>
         </ChartContainer>
       </section>
 
       <section className="mx-4 mb-4 rounded-xl border border-navy-100 p-3">
         <h2 className="text-sm font-semibold text-navy-800">Driver ranges and impact</h2>
-        <p className="mt-1 text-xs leading-[1.4] text-muted-foreground">L+10 net sales, USD m, when that driver is at its downside or upside value. 2030 is the peak year.</p>
+        <p className="mt-1 text-xs leading-[1.4] text-muted-foreground">L+10 net sales, USD m, when that driver is at its downside or upside value. Base case: {tornado[0]?.baseSales.toFixed(1)}. 2030 is the peak year.</p>
         <div className="mt-3 overflow-auto rounded-lg border border-navy-100">
           <table className="w-full text-xs">
             <thead>

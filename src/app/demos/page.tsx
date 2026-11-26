@@ -1,5 +1,6 @@
 import { AppShell } from "@/components/layout/app-shell";
 import { DemoCards } from "@/components/tour/demo-cards";
+import { GranularityGuide } from "@/components/tour/granularity-guide";
 
 export default function DemosPage() {
   return (
@@ -13,6 +14,9 @@ export default function DemosPage() {
           </p>
         </div>
         <DemoCards />
+        <div className="grid gap-4 md:grid-cols-2">
+          <GranularityGuide />
+        </div>
       </div>
     </AppShell>
   );

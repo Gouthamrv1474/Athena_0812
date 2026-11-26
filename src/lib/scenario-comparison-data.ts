@@ -195,12 +195,12 @@ export type AssumptionCompareRow = {
 
 export const ASSUMPTION_YEARS = [2026, 2027, 2028];
 
-type CaseKey = "low" | "high" | "base-v31" | "base-v32" | "early-access";
+type CaseKey = "downside" | "upside" | "base-v31" | "base-v32" | "early-access";
 
 function scenarioValues(base: number, updates: Partial<Record<CaseKey, number>>) {
   return {
-    low: updates.low ?? base,
-    high: updates.high ?? base,
+    downside: updates.downside ?? base,
+    upside: updates.upside ?? base,
     "base-v31": updates["base-v31"] ?? base,
     "base-v32": updates["base-v32"] ?? base,
     "early-access": updates["early-access"] ?? base,
@@ -283,36 +283,36 @@ const countryForecaster = "Daniel Brooks";
 /** Every input from the forecast screens. Only edited rows carry a rationale and a name. */
 export const ASSUMPTION_ROWS: AssumptionCompareRow[] = [
   ...catalogRows("United States", "us", 2026, {
-    prevalence: { values: { high: 94000 }, rationale: "High case uses a larger treated population.", suggestedBy: analyst },
-    algorithm: { labels: { high: "ARIMA" }, rationale: "High case switches the volume trend from Linear to ARIMA.", suggestedBy: analyst },
-    yoy: { values: { high: 4 }, rationale: "Custom year-on-year growth applied in the high case.", suggestedBy: analyst },
-    dot: { values: { low: 300 }, rationale: "Low case shortens days of therapy.", suggestedBy: analyst },
-    compliance: { values: { low: 82 }, rationale: "Lower persistence assumed in the low case.", suggestedBy: analyst },
-    ttp: { values: { high: 9 }, rationale: "Faster time to peak after the tender.", suggestedBy: globalTeam },
-    impact: { values: { high: 70, low: 50 }, rationale: "Event impact revised for the high and low cases.", suggestedBy: globalTeam },
-    category: { labels: { low: "Guideline change" }, rationale: "Low case files the event under a guideline change.", suggestedBy: globalTeam },
-    start: { labels: { high: "30-06-2026" }, rationale: "Event start moved later in the high case.", suggestedBy: globalTeam },
-    share: { values: { high: 42, low: 28 }, rationale: "Sandoz share follows the uptake case.", suggestedBy: countryForecaster },
-    originator: { values: { high: 2525, low: 2475 }, rationale: "Originator list price updated for the case.", suggestedBy: countryForecaster },
-    "list-discount": { values: { high: 41, low: 39 }, rationale: "List price discount versus the originator revised for the case.", suggestedBy: countryForecaster },
+    prevalence: { values: { upside: 94000 }, rationale: "Upside uses a larger treated population.", suggestedBy: analyst },
+    algorithm: { labels: { upside: "ARIMA" }, rationale: "Upside switches the volume trend from Linear to ARIMA.", suggestedBy: analyst },
+    yoy: { values: { upside: 4 }, rationale: "Custom year-on-year growth applied in the Upside.", suggestedBy: analyst },
+    dot: { values: { downside: 300 }, rationale: "Downside shortens days of therapy.", suggestedBy: analyst },
+    compliance: { values: { downside: 82 }, rationale: "Lower persistence assumed in the Downside.", suggestedBy: analyst },
+    ttp: { values: { upside: 9 }, rationale: "Faster time to peak after the tender.", suggestedBy: globalTeam },
+    impact: { values: { upside: 70, downside: 50 }, rationale: "Event impact revised for the Upside and Downside.", suggestedBy: globalTeam },
+    category: { labels: { downside: "Guideline change" }, rationale: "Downside files the event under a guideline change.", suggestedBy: globalTeam },
+    start: { labels: { upside: "30-06-2026" }, rationale: "Event start moved later in the Upside.", suggestedBy: globalTeam },
+    share: { values: { upside: 42, downside: 28 }, rationale: "Sandoz share follows the uptake case.", suggestedBy: countryForecaster },
+    originator: { values: { upside: 2525, downside: 2475 }, rationale: "Originator list price updated for the case.", suggestedBy: countryForecaster },
+    "list-discount": { values: { upside: 41, downside: 39 }, rationale: "List price discount versus the originator revised for the case.", suggestedBy: countryForecaster },
   }),
   ...catalogRows("United States", "us", 2027, {
-    dx: { values: { high: 95 }, rationale: "Higher diagnosis rate from expanded screening.", suggestedBy: analyst },
-    eligibility: { values: { low: 80 }, rationale: "Tighter eligibility in the low case.", suggestedBy: countryForecaster },
-    retail: { values: { high: 42 }, rationale: "More volume routed through retail.", suggestedBy: globalTeam },
-    penetration: { values: { high: 44, low: 30 }, rationale: "Biosimilar penetration follows the scenario curve.", suggestedBy: countryForecaster },
-    "net-discount": { values: { high: 26 }, rationale: "Sandoz list to net discount raised in the high case.", suggestedBy: globalTeam },
+    dx: { values: { upside: 95 }, rationale: "Higher diagnosis rate from expanded screening.", suggestedBy: analyst },
+    eligibility: { values: { downside: 80 }, rationale: "Tighter eligibility in the Downside.", suggestedBy: countryForecaster },
+    retail: { values: { upside: 42 }, rationale: "More volume routed through retail.", suggestedBy: globalTeam },
+    penetration: { values: { upside: 44, downside: 30 }, rationale: "Biosimilar penetration follows the scenario curve.", suggestedBy: countryForecaster },
+    "net-discount": { values: { upside: 26 }, rationale: "Sandoz list to net discount raised in the Upside.", suggestedBy: globalTeam },
   }),
   ...catalogRows("United States", "us", 2028, {
-    dosage: { values: { high: 360 }, rationale: "Higher average dose in the high case.", suggestedBy: analyst },
-    hospital: { values: { low: 28 }, rationale: "Hospital mix reduced in the low case.", suggestedBy: countryForecaster },
-    loe: { labels: { high: "30-06-2033" }, rationale: "Loss of exclusivity moved out.", suggestedBy: globalTeam },
-    competition: { values: { low: 25 }, rationale: "Fewer competitor packs in the low case.", suggestedBy: countryForecaster },
-    share: { values: { high: 40 }, rationale: "Share holds higher after launch.", suggestedBy: analyst },
+    dosage: { values: { upside: 360 }, rationale: "Higher average dose in the Upside.", suggestedBy: analyst },
+    hospital: { values: { downside: 28 }, rationale: "Hospital mix reduced in the Downside.", suggestedBy: countryForecaster },
+    loe: { labels: { upside: "30-06-2033" }, rationale: "Loss of exclusivity moved out.", suggestedBy: globalTeam },
+    competition: { values: { downside: 25 }, rationale: "Fewer competitor packs in the Downside.", suggestedBy: countryForecaster },
+    share: { values: { upside: 40 }, rationale: "Share holds higher after launch.", suggestedBy: analyst },
   }),
   ...catalogRows("Germany", "de", 2026, {
-    dx: { values: { high: 95 }, rationale: "Higher diagnosis rate in the German high case.", suggestedBy: countryForecaster },
-    share: { values: { low: 28 }, rationale: "Lower Sandoz share in the German low case.", suggestedBy: analyst },
+    dx: { values: { upside: 95 }, rationale: "Higher diagnosis rate in the German Upside.", suggestedBy: countryForecaster },
+    share: { values: { downside: 28 }, rationale: "Lower Sandoz share in the German Downside.", suggestedBy: analyst },
   }),
 ];
 
@@ -468,11 +468,11 @@ export const SCENARIO_STRUCTURES = {
 export type ScenarioStructureId = keyof typeof SCENARIO_STRUCTURES;
 
 export const FORECAST_CASES = [
-  { id: "low", name: "Low case", color: "var(--chart-5)", structure: "commercial" },
-  { id: "high", name: "High case", color: "var(--chart-3)", structure: "commercial" },
+  { id: "downside", name: "Downside", color: "var(--chart-5)", structure: "commercial" },
+  { id: "upside", name: "Upside", color: "var(--chart-3)", structure: "commercial" },
   { id: "base-v31", name: "Base case v3.1", color: "var(--color-navy-400)", structure: "base" },
   { id: "base-v32", name: "Base case v3.2", color: "var(--color-gold-700)", structure: "base" },
-  { id: "early-access", name: "High case: Early Access", color: "var(--chart-1)", structure: "launch" },
+  { id: "early-access", name: "Upside: Early Access", color: "var(--chart-1)", structure: "launch" },
 ] as const;
 
 export function scenariosShareStructure(leftId: string, rightId: string) {
@@ -485,8 +485,8 @@ function caseShape(year: number, id: string) {
   const span = (start: number) => (year >= start ? Math.min(1, (year - start) / (FY_MAX - start)) : 0);
   const progress = span(2027);
   const early = span(2025);
-  if (id === "low") return year >= 2027 ? 1 - 0.14 * progress : 0.985;
-  if (id === "high") return year >= 2027 ? 1 + 0.16 * progress : 1.01;
+  if (id === "downside") return year >= 2027 ? 1 - 0.14 * progress : 0.985;
+  if (id === "upside") return year >= 2027 ? 1 + 0.16 * progress : 1.01;
   if (id === "base-v31") return year >= 2027 ? 1 + 0.035 * progress : 1;
   if (id === "base-v32") return year >= 2027 ? 1 + 0.08 * progress : 1.005;
   return 1 + 0.22 * early;
@@ -602,8 +602,8 @@ const BRIDGE_STEPS: { id: string; label: string; dimension: BridgeDimension }[] 
 
 /** Share of the gap explained by each dimension. Missing steps stay at zero. */
 const CASE_BRIDGE_SHARE: Record<string, Record<string, number>> = {
-  low: { baseline: 0.2, expansion: 0.15, penetration: 0.18, launch: 0.1, share: 0.22, "pricing-gtn": 0.15 },
-  high: { baseline: 0.18, expansion: 0.16, penetration: 0.22, launch: 0.1, share: 0.2, "pricing-gtn": 0.14 },
+  downside: { baseline: 0.2, expansion: 0.15, penetration: 0.18, launch: 0.1, share: 0.22, "pricing-gtn": 0.15 },
+  upside: { baseline: 0.18, expansion: 0.16, penetration: 0.22, launch: 0.1, share: 0.2, "pricing-gtn": 0.14 },
   "base-v31": { baseline: 0.35, share: 0.4, "pricing-gtn": 0.25 },
   "base-v32": { baseline: 0.25, expansion: 0.2, share: 0.3, "pricing-gtn": 0.25 },
   "early-access": { expansion: 0.15, penetration: 0.2, launch: 0.35, share: 0.18, "pricing-gtn": 0.12 },
@@ -822,12 +822,12 @@ export type SensitivityRow = {
   unit: AssumptionUnit;
   base: number;
   baseLabel?: string;
-  low: number;
-  high: number;
-  lowLabel?: string;
-  highLabel?: string;
-  lowImpact: number;
-  highImpact: number;
+  downside: number;
+  upside: number;
+  downsideLabel?: string;
+  upsideLabel?: string;
+  downsideImpact: number;
+  upsideImpact: number;
 };
 
 function assumptionKey(row: AssumptionCompareRow) {
@@ -878,10 +878,10 @@ export function buildSensitivity({
     const group = scoped.filter((row) => row.assumption === name);
     const picked = group.reduce((best, row) => {
       const score = (item: AssumptionCompareRow) => {
-        const lowDelta = Math.abs((item.cases.low ?? item.base) - item.base);
-        const highDelta = Math.abs((item.cases.high ?? item.base) - item.base);
-        const text = (item.caseLabels?.low && item.caseLabels.low !== item.baseLabel ? 1 : 0) + (item.caseLabels?.high && item.caseLabels.high !== item.baseLabel ? 1 : 0);
-        return lowDelta + highDelta + text;
+        const downsideDelta = Math.abs((item.cases.downside ?? item.base) - item.base);
+        const upsideDelta = Math.abs((item.cases.upside ?? item.base) - item.base);
+        const text = (item.caseLabels?.downside && item.caseLabels.downside !== item.baseLabel ? 1 : 0) + (item.caseLabels?.upside && item.caseLabels.upside !== item.baseLabel ? 1 : 0);
+        return downsideDelta + upsideDelta + text;
       };
       return score(row) > score(best) ? row : best;
     });
@@ -891,10 +891,10 @@ export function buildSensitivity({
     if (channelId === "hospital" && key === "retail") weight *= 0.4;
     if (channelId === "retail" && key === "retail") weight *= 1.35;
     if (channelId === "hospital" && key === "hospital") weight *= 1.35;
-    const lowLabel = picked.caseLabels?.low;
-    const highLabel = picked.caseLabels?.high;
-    const lowRelative = picked.unit === "text" ? (lowLabel && lowLabel !== picked.baseLabel ? -0.12 : 0) : relativeMove(picked.base, picked.cases.low ?? picked.base, picked.unit);
-    const highRelative = picked.unit === "text" ? (highLabel && highLabel !== picked.baseLabel ? 0.12 : 0) : relativeMove(picked.base, picked.cases.high ?? picked.base, picked.unit);
+    const downsideLabel = picked.caseLabels?.downside;
+    const upsideLabel = picked.caseLabels?.upside;
+    const downsideRelative = picked.unit === "text" ? (downsideLabel && downsideLabel !== picked.baseLabel ? -0.12 : 0) : relativeMove(picked.base, picked.cases.downside ?? picked.base, picked.unit);
+    const upsideRelative = picked.unit === "text" ? (upsideLabel && upsideLabel !== picked.baseLabel ? 0.12 : 0) : relativeMove(picked.base, picked.cases.upside ?? picked.base, picked.unit);
     return {
       key,
       stepId: picked.stepId,
@@ -904,19 +904,22 @@ export function buildSensitivity({
       unit: picked.unit,
       base: picked.base,
       baseLabel: picked.baseLabel,
-      low: picked.cases.low ?? picked.base,
-      high: picked.cases.high ?? picked.base,
-      lowLabel,
-      highLabel,
-      lowImpact: baseValue * weight * lowRelative,
-      highImpact: baseValue * weight * highRelative,
+      downside: picked.cases.downside ?? picked.base,
+      upside: picked.cases.upside ?? picked.base,
+      downsideLabel,
+      upsideLabel,
+      downsideImpact: baseValue * weight * downsideRelative,
+      upsideImpact: baseValue * weight * upsideRelative,
     };
   });
 
   return { baseValue, rows };
 }
 
-/** Illustrative L+10 net sales when one driver sits at its downside or upside. */
+/** Illustrative L+10 net sales, USD m, with every driver at Base. Each driver's downside and upside result sits either side of it. */
+export const SENSITIVITY_BASE_SALES = 254;
+
+/** Illustrative L+10 net sales, USD m, when one driver sits at its downside or upside and every other driver is at Base. */
 export const SENSITIVITY_DRIVERS = [
   { assumption: "Sandoz share", downside: "22%", base: "24.5%", upside: "27%", downsideSales: 228.3, upsideSales: 280.2 },
   { assumption: "Market growth", downside: "3%", base: "4%", upside: "5%", downsideSales: 240.5, upsideSales: 268.8 },
@@ -931,8 +934,11 @@ export type TornadoBar = {
   upside: string;
   downsideSales: number;
   upsideSales: number;
-  lowImpact: number;
-  highImpact: number;
+  /** Net sales at Base for the chosen country and year, USD m. */
+  baseSales: number;
+  /** Change from Base when the driver is at its downside / upside, in USD. The zero line is the Base result. */
+  downsideImpact: number;
+  upsideImpact: number;
 };
 
 export const PEAK_YEAR = 2030;
@@ -943,16 +949,17 @@ export function sensitivityTornado(countryId: string, year: number): TornadoBar[
   const countryScale = country && unitedStates ? country.factor / unitedStates.factor : 1;
   const yearScale = Math.max(0.45, 1 - Math.abs(year - PEAK_YEAR) * 0.08);
   const scale = countryScale * yearScale;
+  const baseSales = Math.round(SENSITIVITY_BASE_SALES * scale * 10) / 10;
   return SENSITIVITY_DRIVERS.map((driver) => {
     const downsideSales = Math.round(driver.downsideSales * scale * 10) / 10;
     const upsideSales = Math.round(driver.upsideSales * scale * 10) / 10;
-    const mid = (downsideSales + upsideSales) / 2;
     return {
       ...driver,
       downsideSales,
       upsideSales,
-      lowImpact: (downsideSales - mid) * 1_000_000,
-      highImpact: (upsideSales - mid) * 1_000_000,
+      baseSales,
+      downsideImpact: (downsideSales - baseSales) * 1_000_000,
+      upsideImpact: (upsideSales - baseSales) * 1_000_000,
     };
   }).sort((left, right) => (right.upsideSales - right.downsideSales) - (left.upsideSales - left.downsideSales));
 }

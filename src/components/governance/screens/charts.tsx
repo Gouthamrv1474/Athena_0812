@@ -69,7 +69,7 @@ export function ScenarioLines({ base, picked }: { base: number; picked: string[]
   );
 }
 
-/** Base / low / high net sales by year as a table. */
+/** Base, Downside and Upside net sales by year as a table. */
 export function YearTable({ base }: { base: number }) {
   const rows = [{ label: "P90", m: 1.18 }, { label: "P50", m: 1 }, { label: "P10", m: 0.82 }];
   return (
