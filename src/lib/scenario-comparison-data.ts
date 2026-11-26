@@ -251,10 +251,11 @@ function catalogRows(
   country: string,
   countryKey: string,
   year: number,
-  edits: Record<string, { values?: Partial<Record<CaseKey, number>>; labels?: Partial<Record<CaseKey, string>>; rationale: string; suggestedBy: string }>,
+  edits: Record<string, { base?: number; values?: Partial<Record<CaseKey, number>>; labels?: Partial<Record<CaseKey, string>>; rationale: string; suggestedBy: string }>,
 ): AssumptionCompareRow[] {
   return ASSUMPTION_CATALOG.map((item) => {
     const edit = edits[item.key];
+    const base = edit?.base ?? item.base;
     const baseLabel = item.unit === "text" ? (item.key === "start" ? `30-01-${year}` : item.key === "sandoz-launch" ? `30-06-${year}` : item.baseLabel) : undefined;
     return {
       id: `${countryKey}-${year}-${item.key}`,
@@ -265,10 +266,10 @@ function catalogRows(
       year,
       period: String(year),
       where: String(year),
-      base: item.base,
+      base,
       baseLabel,
       unit: item.unit,
-      cases: scenarioValues(item.base, edit?.values ?? {}),
+      cases: scenarioValues(base, edit?.values ?? {}),
       caseLabels: edit?.labels,
       rationale: edit?.rationale ?? "",
       suggestedBy: edit?.suggestedBy ?? "",
@@ -283,36 +284,37 @@ const countryForecaster = "Daniel Brooks";
 /** Every input from the forecast screens. Only edited rows carry a rationale and a name. */
 export const ASSUMPTION_ROWS: AssumptionCompareRow[] = [
   ...catalogRows("United States", "us", 2026, {
-    prevalence: { values: { high: 94000 }, rationale: "High case uses a larger treated population.", suggestedBy: analyst },
-    algorithm: { labels: { high: "ARIMA" }, rationale: "High case switches the volume trend from Linear to ARIMA.", suggestedBy: analyst },
-    yoy: { values: { high: 4 }, rationale: "Custom year-on-year growth applied in the high case.", suggestedBy: analyst },
-    dot: { values: { low: 300 }, rationale: "Low case shortens days of therapy.", suggestedBy: analyst },
-    compliance: { values: { low: 82 }, rationale: "Lower persistence assumed in the low case.", suggestedBy: analyst },
+    prevalence: { values: { high: 94000 }, rationale: "Upside uses a larger treated population.", suggestedBy: analyst },
+    algorithm: { labels: { high: "ARIMA" }, rationale: "Upside switches the volume trend from Linear to ARIMA.", suggestedBy: analyst },
+    yoy: { values: { high: 4 }, rationale: "Custom year-on-year growth applied in the upside.", suggestedBy: analyst },
+    dot: { values: { low: 300 }, rationale: "Downside shortens days of therapy.", suggestedBy: analyst },
+    compliance: { values: { low: 82 }, rationale: "Lower persistence assumed in the downside.", suggestedBy: analyst },
     ttp: { values: { high: 9 }, rationale: "Faster time to peak after the tender.", suggestedBy: globalTeam },
-    impact: { values: { high: 70, low: 50 }, rationale: "Event impact revised for the high and low cases.", suggestedBy: globalTeam },
-    category: { labels: { low: "Guideline change" }, rationale: "Low case files the event under a guideline change.", suggestedBy: globalTeam },
-    start: { labels: { high: "30-06-2026" }, rationale: "Event start moved later in the high case.", suggestedBy: globalTeam },
-    share: { values: { high: 42, low: 28 }, rationale: "Sandoz share follows the uptake case.", suggestedBy: countryForecaster },
+    impact: { values: { high: 70, low: 50 }, rationale: "Event impact revised for the upside and downside.", suggestedBy: globalTeam },
+    category: { labels: { low: "Guideline change" }, rationale: "Downside files the event under a guideline change.", suggestedBy: globalTeam },
+    start: { labels: { high: "30-06-2026" }, rationale: "Event start moved later in the upside.", suggestedBy: globalTeam },
+    share: { base: 50, values: { high: 70, low: 40 }, rationale: "Market share grows with the case: downside 40%, base 50%, upside 70%.", suggestedBy: countryForecaster },
     originator: { values: { high: 2525, low: 2475 }, rationale: "Originator list price updated for the case.", suggestedBy: countryForecaster },
     "list-discount": { values: { high: 41, low: 39 }, rationale: "List price discount versus the originator revised for the case.", suggestedBy: countryForecaster },
   }),
   ...catalogRows("United States", "us", 2027, {
     dx: { values: { high: 95 }, rationale: "Higher diagnosis rate from expanded screening.", suggestedBy: analyst },
-    eligibility: { values: { low: 80 }, rationale: "Tighter eligibility in the low case.", suggestedBy: countryForecaster },
+    eligibility: { values: { low: 80 }, rationale: "Tighter eligibility in the downside.", suggestedBy: countryForecaster },
     retail: { values: { high: 42 }, rationale: "More volume routed through retail.", suggestedBy: globalTeam },
     penetration: { values: { high: 44, low: 30 }, rationale: "Biosimilar penetration follows the scenario curve.", suggestedBy: countryForecaster },
-    "net-discount": { values: { high: 26 }, rationale: "Sandoz list to net discount raised in the high case.", suggestedBy: globalTeam },
+    share: { base: 50, values: { high: 70, low: 40 }, rationale: "2027 market share keeps the growth range: downside 40%, base 50%, upside 70%.", suggestedBy: countryForecaster },
+    "net-discount": { values: { high: 26 }, rationale: "Sandoz list to net discount raised in the upside.", suggestedBy: globalTeam },
   }),
   ...catalogRows("United States", "us", 2028, {
-    dosage: { values: { high: 360 }, rationale: "Higher average dose in the high case.", suggestedBy: analyst },
-    hospital: { values: { low: 28 }, rationale: "Hospital mix reduced in the low case.", suggestedBy: countryForecaster },
+    dosage: { values: { high: 360 }, rationale: "Higher average dose in the upside.", suggestedBy: analyst },
+    hospital: { values: { low: 28 }, rationale: "Hospital mix reduced in the downside.", suggestedBy: countryForecaster },
     loe: { labels: { high: "30-06-2033" }, rationale: "Loss of exclusivity moved out.", suggestedBy: globalTeam },
-    competition: { values: { low: 25 }, rationale: "Fewer competitor packs in the low case.", suggestedBy: countryForecaster },
-    share: { values: { high: 40 }, rationale: "Share holds higher after launch.", suggestedBy: analyst },
+    competition: { values: { low: 25 }, rationale: "Fewer competitor packs in the downside.", suggestedBy: countryForecaster },
+    share: { base: 50, values: { high: 70, low: 40 }, rationale: "Share holds the 2027 growth range after launch: downside 40%, base 50%, upside 70%.", suggestedBy: analyst },
   }),
   ...catalogRows("Germany", "de", 2026, {
-    dx: { values: { high: 95 }, rationale: "Higher diagnosis rate in the German high case.", suggestedBy: countryForecaster },
-    share: { values: { low: 28 }, rationale: "Lower Sandoz share in the German low case.", suggestedBy: analyst },
+    dx: { values: { high: 95 }, rationale: "Higher diagnosis rate in the German upside.", suggestedBy: countryForecaster },
+    share: { base: 50, values: { high: 70, low: 40 }, rationale: "Market share grows with the case: downside 40%, base 50%, upside 70%.", suggestedBy: analyst },
   }),
 ];
 
@@ -468,11 +470,11 @@ export const SCENARIO_STRUCTURES = {
 export type ScenarioStructureId = keyof typeof SCENARIO_STRUCTURES;
 
 export const FORECAST_CASES = [
-  { id: "low", name: "Low case", color: "var(--chart-5)", structure: "commercial" },
-  { id: "high", name: "High case", color: "var(--chart-3)", structure: "commercial" },
+  { id: "low", name: "Downside", color: "var(--chart-5)", structure: "commercial" },
+  { id: "high", name: "Upside", color: "var(--chart-3)", structure: "commercial" },
   { id: "base-v31", name: "Base case v3.1", color: "var(--color-navy-400)", structure: "base" },
   { id: "base-v32", name: "Base case v3.2", color: "var(--color-gold-700)", structure: "base" },
-  { id: "early-access", name: "High case: Early Access", color: "var(--chart-1)", structure: "launch" },
+  { id: "early-access", name: "Upside: Early Access", color: "var(--chart-1)", structure: "launch" },
 ] as const;
 
 export function scenariosShareStructure(leftId: string, rightId: string) {

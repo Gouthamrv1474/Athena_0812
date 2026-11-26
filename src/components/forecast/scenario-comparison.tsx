@@ -809,7 +809,7 @@ function AssumptionVariance({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold text-navy-800">Assumption analysis</h2>
-          <p className="mt-1 text-xs leading-[1.3] text-muted-foreground">Each assumption lists Base case and the selected scenarios. An updated year is highlighted, and the rationale sits under that assumption.</p>
+          <p className="mt-1 text-xs leading-[1.3] text-muted-foreground">Each assumption lists Downside, Base, and Upside. An updated year is highlighted, and the rationale sits under that assumption.</p>
         </div>
         <div className="flex flex-wrap items-end justify-end gap-3">
         <div className="w-36">
@@ -831,7 +831,7 @@ function AssumptionVariance({
         </div>
       </div>
       {scenarios.length === 0 ? (
-        <p className="mt-4 text-sm text-navy-800">Select at least one scenario to compare with Base case.</p>
+        <p className="mt-4 text-sm text-navy-800">Select at least one scenario to compare with Base.</p>
       ) : scopedRows.length === 0 ? (
         <p className="mt-4 text-sm text-navy-800">No assumptions for the selected country in {yearStart}–{yearEnd}.</p>
       ) : (
@@ -865,7 +865,7 @@ function AssumptionVariance({
                         if (!row || !scenarios.some((item) => assumptionChanged(row, item.id))) return [];
                         return [{ year, rationale: row.rationale, suggestedBy: row.suggestedBy }];
                       });
-                      const tracks = [{ id: "base", name: "Base case", color: "var(--color-navy-800)" }, ...scenarios];
+                      const tracks = [{ id: "base", name: "Base", color: "var(--color-navy-800)" }, ...scenarios];
                       return (
                         <Fragment key={name}>
                           {tracks.map((track, trackIndex) => {
@@ -905,7 +905,7 @@ function AssumptionVariance({
                                 })}
                                 <td className="px-3 py-2.5 text-right">
                                   {track.id === "base" ? (
-                                    <span className="text-[11px] font-medium text-navy-300">Base case</span>
+                                    <span className="text-[11px] font-medium text-navy-300">Base</span>
                                   ) : latest == null ? (
                                     <span className="text-navy-300">—</span>
                                   ) : latest.kind === "text" ? (
