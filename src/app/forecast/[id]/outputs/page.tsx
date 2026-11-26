@@ -45,7 +45,7 @@ async function OutputsContent({ params, searchParams }: OutputsPageProps) {
         )}
       </div>
       <ModelDataBoundary forecastId={id}>
-        <OutputsStep initialTab={asTab(tab)} />
+        <OutputsStep initialTab={asTab(tab)} forecastId={id} />
       </ModelDataBoundary>
       <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
         <Link href={stepHref(id, "demand-revenue")} className={cn(buttonVariants({ variant: "outline", size: "lg" }))}>

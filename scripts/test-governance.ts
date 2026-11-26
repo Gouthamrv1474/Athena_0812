@@ -675,6 +675,114 @@ test("granularity: shares must add to 100", () => {
   ok(reconciles(100, [60, 40], "sum").ok && !reconciles(100, [60, 30], "sum").ok, "segment shares reconcile to 100");
 });
 
+// ---------------------------------------------------------------- personal scenarios (5.12)
+
+const SC_CASE = "sdz-ustekinumab";
+/** Everything that makes up the working forecast and the Source of Truth. A personal scenario must leave all of it alone. */
+const forecastOf = (st: Engine.GovState) => {
+  const c = st.cases[SC_CASE];
+  return JSON.stringify({ a: c.assumptions, d: c.draft, v: c.version, n: c.netSales, vs: c.versions, p: c.proposals, r: c.review, o: c.overrides, step: c.stepId, phase: c.phase, cycle: c.cycle, in: c.inputs });
+};
+const lastScenario = (st: Engine.GovState) => st.cases[SC_CASE].scenarios!.at(-1)!;
+const visibleTo = (st: Engine.GovState, who: ActorId) => Engine.scenariosVisibleTo(st.cases[SC_CASE], who).map((x) => x.id);
+
+test("scenarios: saved under the owner's name, dated, and tied to the version it was built from", () => {
+  const s0 = seedState();
+  const s1 = Engine.saveScenario(s0, SC_CASE, { actor: "fc-coe", name: "  Slower uptake  ", changes: { "peak-share": 18 }, day: 2 });
+  const sc = lastScenario(s1);
+  eq(sc.owner, "fc-coe");
+  eq(sc.name, "Slower uptake");
+  eq(sc.status, "private");
+  eq(sc.createdDay, 2);
+  eq(sc.basedOnVersion, s0.cases[SC_CASE].version);
+  ok(sc.ownerStamp.includes("Gaurav Verma") && sc.ownerStamp.includes("CoE / Co-owners"), "stamped with the person and the role");
+  eq(sc.changes, { "peak-share": 18 });
+});
+
+test("scenarios: a private scenario is invisible to everyone but its owner", () => {
+  const s1 = Engine.saveScenario(seedState(), SC_CASE, { actor: "fc-coe", name: "Mine", changes: { "peak-share": 18 } });
+  const id = lastScenario(s1).id;
+  ok(visibleTo(s1, "fc-coe").includes(id), "the owner sees it");
+  for (const other of ["accountable", "region", "country", "country-colead", "stakeholders", "audience", "governance"] as ActorId[]) {
+    ok(!visibleTo(s1, other).includes(id), `${other} must not see another user's private scenario`);
+  }
+});
+
+test("scenarios: private, then submitted, then promoted: visibility follows the status", () => {
+  let st = Engine.saveScenario(seedState(), SC_CASE, { actor: "country", name: "Germany what-if", changes: { "time-to-peak": 3 } });
+  const id = lastScenario(st).id;
+  st = Engine.submitScenario(st, SC_CASE, { actor: "country", scenarioId: id });
+  eq(lastScenario(st).status, "submitted");
+  ok(visibleTo(st, "accountable").includes(id), "the Forecast Owner sees a submitted scenario");
+  ok(!visibleTo(st, "region").includes(id) && !visibleTo(st, "fc-coe").includes(id), "others still do not");
+  st = Engine.decideScenario(st, SC_CASE, { actor: "accountable", scenarioId: id, decision: "promote", note: "Worth carrying into the next version" });
+  eq(lastScenario(st).status, "promoted");
+  ok(visibleTo(st, "region").includes(id) && visibleTo(st, "fc-coe").includes(id), "a promoted scenario is governed and visible to those who work on the forecast");
+  ok(!visibleTo(st, "audience").includes(id), "the Audience builds and sees no scenarios");
+});
+
+test("scenarios: saving, submitting, promoting, returning and deleting never change the working forecast or the Source of Truth", () => {
+  const s0 = seedState();
+  const before = forecastOf(s0);
+  let st = Engine.saveScenario(s0, SC_CASE, { actor: "country", name: "A", changes: { "peak-share": 15, "tender-discount": 45 } });
+  eq(forecastOf(st), before);
+  const id = lastScenario(st).id;
+  st = Engine.submitScenario(st, SC_CASE, { actor: "country", scenarioId: id });
+  eq(forecastOf(st), before);
+  st = Engine.decideScenario(st, SC_CASE, { actor: "accountable", scenarioId: id, decision: "return", note: "Not plausible" });
+  eq(forecastOf(st), before);
+  st = Engine.submitScenario(st, SC_CASE, { actor: "country", scenarioId: id });
+  st = Engine.decideScenario(st, SC_CASE, { actor: "accountable", scenarioId: id, decision: "promote", note: "Fine" });
+  eq(forecastOf(st), before);
+  st = Engine.saveScenario(st, SC_CASE, { actor: "country", name: "B", changes: { "launch-delay": 3 } });
+  st = Engine.deleteScenario(st, SC_CASE, { actor: "country", scenarioId: lastScenario(st).id });
+  eq(forecastOf(st), before);
+});
+
+test("scenarios: only governed moments are logged, and a private save is not one of them", () => {
+  const s0 = seedState();
+  const audit0 = s0.cases[SC_CASE].audit.length;
+  let st = Engine.saveScenario(s0, SC_CASE, { actor: "fc-coe", name: "Quiet", changes: { "peak-share": 20 } });
+  eq(st.cases[SC_CASE].audit.length, audit0);
+  const id = lastScenario(st).id;
+  st = Engine.submitScenario(st, SC_CASE, { actor: "fc-coe", scenarioId: id });
+  eq(st.cases[SC_CASE].audit.length, audit0 + 1);
+  const entry = st.cases[SC_CASE].audit.at(-1)!;
+  eq(entry.kind, "scenario");
+  ok(entry.actor.includes("Gaurav Verma") && entry.action.includes("Quiet"), "the log names the person and the scenario");
+  st = Engine.decideScenario(st, SC_CASE, { actor: "accountable", scenarioId: id, decision: "promote", note: "Good" });
+  eq(st.cases[SC_CASE].audit.length, audit0 + 2);
+});
+
+test("scenarios: who may do what", () => {
+  const s0 = seedState();
+  const ch = { "peak-share": 18 };
+  // Building
+  for (const who of ["audience", "governance"] as ActorId[]) eq(Engine.saveScenario(s0, SC_CASE, { actor: who, name: "x", changes: ch }), s0);
+  eq(Engine.saveScenario(s0, SC_CASE, { actor: "fc-coe", name: "   ", changes: ch }), s0);
+  eq(Engine.saveScenario(s0, SC_CASE, { actor: "fc-coe", name: "same as SoT", changes: { "peak-share": s0.cases[SC_CASE].assumptions["peak-share"] } }), s0);
+  eq(Engine.saveScenario(s0, SC_CASE, { actor: "fc-coe", name: "unknown", changes: { nonsense: 5 } }), s0);
+  // Submitting: only the owner
+  const st = Engine.saveScenario(s0, SC_CASE, { actor: "country", name: "Mine", changes: ch });
+  const id = lastScenario(st).id;
+  eq(Engine.submitScenario(st, SC_CASE, { actor: "accountable", scenarioId: id }), st);
+  eq(Engine.deleteScenario(st, SC_CASE, { actor: "accountable", scenarioId: id }), st);
+  // Deciding: only the Forecast Owner, only a submitted scenario, only with a rationale
+  const sub = Engine.submitScenario(st, SC_CASE, { actor: "country", scenarioId: id });
+  eq(Engine.decideScenario(st, SC_CASE, { actor: "accountable", scenarioId: id, decision: "promote", note: "ok" }), st);
+  for (const who of ["region", "fc-coe", "country", "stakeholders"] as ActorId[]) eq(Engine.decideScenario(sub, SC_CASE, { actor: who, scenarioId: id, decision: "promote", note: "ok" }), sub);
+  eq(Engine.decideScenario(sub, SC_CASE, { actor: "accountable", scenarioId: id, decision: "promote", note: "  " }), sub);
+  // A submitted scenario can no longer be deleted by its owner
+  eq(Engine.deleteScenario(sub, SC_CASE, { actor: "country", scenarioId: id }), sub);
+});
+
+test("scenarios: the effect on 2031 net sales is measured from the Source of Truth", () => {
+  const c = seedState().cases[SC_CASE];
+  const r = Engine.scenarioNetSales(c, { changes: { "peak-share": c.assumptions["peak-share"] - 2 } });
+  eq(r.delta, -22);
+  eq(r.netSales, Math.round((c.netSales - 22) * 10) / 10);
+});
+
 // ---------------------------------------------------------------- advanced charts (5.17)
 
 test("tornado: bars are drawn around the Base case and the largest swing comes first", () => {
@@ -724,6 +832,7 @@ test("terminology: UI source files use the workbook wording", () => {
   const banned: [RegExp, string][] = [
     [/"Sanity"|\bSanity\b(?! ?[a-z])/, "write SANITY in capitals"],
     [/"In-house Product"|"BD Product"/, "Product Source is In-house or BD"],
+    [/[Aa]rchived in SANITY/, "final versions are stored in SANITY, not archived"],
     [/options: \["Base", "Low", "High"\]/, "scenarios are Base, Upside and Downside"],
     [/\b(?:Low|High) case\b|\b(?:low|high) case\b/, "the scenarios are called Upside and Downside, never low or high case"],
     [/Assumption Owner|Regional Lead|Country Lead|Forecasting CoE/, "use the workbook role names"],

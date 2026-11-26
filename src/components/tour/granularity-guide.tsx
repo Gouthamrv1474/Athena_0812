@@ -37,7 +37,7 @@ const WAYS: { dimension: string; levels: string; what: string; links: { label: s
 /** Where the progressive granularity pattern shows up. It is a pattern inside screens, not a screen of its own. */
 export function GranularityGuide() {
   return (
-    <Card className="md:col-span-2">
+    <Card id="progressive-granularity" className="scroll-mt-20 md:col-span-2">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-lg text-navy-800">
           <Layers className="size-5 text-gold-600" /> Progressive granularity: where you will see it

@@ -10,7 +10,9 @@ import {
   initialState,
   markL3,
   newCase,
+  saveScenario,
   startCycle,
+  submitScenario,
   stepOf,
   type GovState,
 } from "./engine";
@@ -90,6 +92,12 @@ export function seedState(): GovState {
     { id: "CL-001", forecastId: "sdz-edaravone", platform: "generics-ai", source: "in-house", product: "SDZ-Edaravone", region: "Western & Central Europe", dateShared: -6, initiatedBy: "Nalina Sen", feedback: "", impact: "", status: "WIP" },
     { id: "CL-002", forecastId: "sdz-ustekinumab", platform: "biosimilars", source: "in-house", product: "SDZ-Ustekinumab", region: "Western & Central Europe", dateShared: -40, initiatedBy: "Nalina Sen", feedback: "Regional tender pricing is likely to settle below the global assumption", impact: "Penetration curve shifted ~2 pts lower in EU5", status: "Closed" },
   ];
+
+  // Personal scenarios (5.12): the Forecast Owner has a private what-if, and the Country team has submitted one for review.
+  state = saveScenario(state, "sdz-ustekinumab", { actor: "accountable", name: "Slower uptake and tender squeeze", changes: { "peak-share": 20, "tender-discount": 38 }, day: -5 });
+  state = saveScenario(state, "sdz-ustekinumab", { actor: "country", name: "Germany: earlier peak share", changes: { "time-to-peak": 3 }, day: -4 });
+  const submitted = state.cases["sdz-ustekinumab"].scenarios?.find((x) => x.owner === "country");
+  if (submitted) state = submitScenario(state, "sdz-ustekinumab", { actor: "country", scenarioId: submitted.id, day: -3 });
 
   state.day = 0;
   return advanceClock(state, 0);

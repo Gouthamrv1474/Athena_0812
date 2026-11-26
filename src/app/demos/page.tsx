@@ -10,7 +10,8 @@ export default function DemosPage() {
           <h1 className="text-2xl font-bold tracking-tight text-navy-900">Demos</h1>
           <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
             Each part of Athena can be shown on its own with a guided walkthrough, or you can open it freely. The end-to-end
-            walkthrough follows one forecast through a full cycle.
+            walkthrough follows one forecast through a full cycle.{" "}
+            <a href="#progressive-granularity" className="font-medium text-navy-600 underline">Where progressive granularity appears</a>
           </p>
         </div>
         <DemoCards />

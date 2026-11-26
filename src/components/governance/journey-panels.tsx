@@ -43,7 +43,7 @@ export function VersionChain({ c, hideDraft = false }: { c: GovCase; hideDraft?:
                 {v.n > 1 && <span className={cn("tabular-nums", v.delta < 0 ? "text-red-700" : "text-emerald-700")}>{v.delta > 0 ? "+" : ""}{v.delta.toFixed(1)}</span>}
                 {v.aligned && <span title="Aligned by Global and Region" className="rounded bg-emerald-200 px-1 text-[10px] font-semibold text-emerald-900">Aligned</span>}
                 <span className="ml-auto">{formatDay(v.day)}{latest && " · Source of Truth"}</span>
-                {v.archivedDay !== undefined && <span className="basis-full text-[10px] text-muted-foreground" title={v.scenarios.map((x) => `${x.label} $${x.netSales.toFixed(1)}M`).join(" · ")}>Archived in SANITY with {v.scenarios.length} scenarios: {v.scenarios.map((x) => x.label.split(" (")[0]).join(", ")}</span>}
+                {v.archivedDay !== undefined && <span className="basis-full text-[10px] text-muted-foreground" title={v.scenarios.map((x) => `${x.label} $${x.netSales.toFixed(1)}M`).join(" · ")}>Stored in SANITY with {v.scenarios.length} scenarios: {v.scenarios.map((x) => x.label.split(" (")[0]).join(", ")}</span>}
               </li>
             );
           })}
@@ -168,6 +168,7 @@ function Fact({ label, value }: { label: string; value: string }) {
 
 const KIND_STYLE: Record<AuditKind, string> = {
   step: "bg-navy-500",
+  scenario: "bg-violet-500",
   system: "bg-slate-400",
   role: "bg-teal-500",
   version: "bg-emerald-500",
