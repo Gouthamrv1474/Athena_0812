@@ -283,7 +283,7 @@ export const PERSONAS: Persona[] = [
       department: "Executive Leadership Team & Sandoz Portfolio Board",
     },
     icon: Gavel,
-    disabledReason: "Not in the SME governance flow (thresholds and escalation removed; alignment between Global and Region is required instead). Kept for the demo, disabled until the flow defines a board step.",
+    disabledReason: "Not in the SME governance flow (escalation is not defined yet; alignment between Global and Region is required). Kept for the demo, disabled until the flow defines a board step.",
     purpose: "Reviews and decides escalated material matters under the approved governance framework.",
     accountabilities: [
       "Review escalated forecast changes against the approved governance framework",

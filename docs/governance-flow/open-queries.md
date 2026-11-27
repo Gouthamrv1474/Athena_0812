@@ -44,4 +44,4 @@ The flowchart tab and the profile-tab step lists do not fully agree. We followed
 2. The designated stakeholder for the D+1 escalation: the Forecast Owner.
 3. Reject loops need a rationale.
 4. L-3 role handover (A0): the Forecast Owner marks "L-3 reached" between cycles.
-5. Thresholds: none in the flow; the earlier dashboards label them illustrative.
+5. Thresholds: a percentage-based threshold check applies at the assumption review in every phase (Shilajit). The percentage is still to be defined; the earlier dashboards label their figures illustrative.
