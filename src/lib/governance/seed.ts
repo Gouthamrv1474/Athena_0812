@@ -7,6 +7,7 @@ import {
   act,
   advanceClock,
   confirmHandshake,
+  decideScenario,
   initialState,
   markL3,
   newCase,
@@ -98,6 +99,24 @@ export function seedState(): GovState {
   state = saveScenario(state, "sdz-ustekinumab", { actor: "country", name: "Germany: earlier peak share", changes: { "time-to-peak": 3 }, day: -4 });
   const submitted = state.cases["sdz-ustekinumab"].scenarios?.find((x) => x.owner === "country");
   if (submitted) state = submitScenario(state, "sdz-ustekinumab", { actor: "country", scenarioId: submitted.id, day: -3 });
+
+  // More examples on other forecasts so every role that can build scenarios has something to look at, in each status.
+  const addScenario = (forecastId: string, actor: ActorId, name: string, changes: Record<string, number>, day: number, then?: "submit" | { promote: string } | { ret: string }) => {
+    state = saveScenario(state, forecastId, { actor, name, changes, day });
+    const sc = state.cases[forecastId].scenarios?.at(-1);
+    if (!sc || !then) return;
+    state = submitScenario(state, forecastId, { actor, scenarioId: sc.id, day: day + 1 });
+    if (typeof then === "object") {
+      const owner: ActorId = state.cases[forecastId].regionOwned ? "region" : "accountable";
+      state = decideScenario(state, forecastId, { actor: owner, scenarioId: sc.id, decision: "promote" in then ? "promote" : "return", note: "promote" in then ? then.promote : then.ret, day: day + 2 });
+    }
+  };
+  addScenario("sdz-denosumab", "region", "Nordic tender squeeze", { "tender-discount": 39 }, -8);
+  addScenario("sdz-denosumab", "country-colead", "Italy: slower uptake", { "peak-share": 19 }, -7, "submit");
+  addScenario("sdz-denosumab", "stakeholders", "Supply risk: launch slips six months", { "launch-delay": 6 }, -9, { promote: "A realistic supply risk. Worth carrying into the next version's scenarios." });
+  addScenario("sdz-edaravone", "fc-coe", "Market growth upside", { "market-growth": 5.2 }, -6);
+  addScenario("sdz-aflibercept", "country", "France: faster peak share", { "time-to-peak": 3 }, -10, { ret: "Outside the range agreed for France. Add the supporting evidence and resubmit." });
+  addScenario("sdz-daptomycin", "accountable", "Retail channel grows", { "retail-share": 35 }, -4);
 
   state.day = 0;
   return advanceClock(state, 0);

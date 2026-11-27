@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { CheckCircle2, FlaskConical, Lock, Send, Trash2, Undo2 } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, CheckCircle2, FlaskConical, Lock, Send, Trash2, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { inputClass } from "@/components/forecast/section";
@@ -23,14 +24,14 @@ import {
 } from "@/lib/governance/engine";
 import { useGovernance } from "./governance-store";
 
-const STATUS: Record<ScenarioStatus, { label: string; tone: string; hint: string }> = {
+export const STATUS: Record<ScenarioStatus, { label: string; tone: string; hint: string }> = {
   private: { label: "Private", tone: "bg-slate-200 text-slate-800", hint: "Only its owner can see it. Not governed." },
   submitted: { label: "Submitted", tone: "bg-amber-200 text-amber-900", hint: "Visible to its owner and the Forecast Owner. Awaiting a decision." },
   promoted: { label: "Promoted", tone: "bg-emerald-200 text-emerald-900", hint: "A governed candidate for the next version's scenarios." },
   returned: { label: "Returned", tone: "bg-red-200 text-red-900", hint: "Sent back by the Forecast Owner with a reason." },
 };
 
-function Pill({ status }: { status: ScenarioStatus }) {
+export function Pill({ status }: { status: ScenarioStatus }) {
   const s = STATUS[status];
   return <span title={s.hint} className={cn("rounded px-1.5 py-0.5 text-[10px] font-semibold", s.tone)}>{s.label}</span>;
 }
@@ -115,7 +116,12 @@ export function ScenarioLab({ c }: { c: GovCase }) {
   return (
     <Card id="my-scenarios" className="scroll-mt-20">
       <CardHeader className="pb-2">
-        <CardTitle className="flex items-center gap-2"><FlaskConical className="size-4 text-violet-600" /> My scenarios</CardTitle>
+        <CardTitle className="flex flex-wrap items-center gap-2">
+          <FlaskConical className="size-4 text-violet-600" /> My scenarios
+          <Link href="/governance/my-scenarios" className="ml-auto flex items-center gap-1.5 rounded-lg bg-navy-800 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-navy-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy-800">
+            See all my scenarios across forecasts <ArrowRight className="size-3.5" />
+          </Link>
+        </CardTitle>
         <CardDescription>
           Try a what-if without touching the forecast. A scenario belongs to the person who saves it, stays private until its owner submits it, and never changes the working forecast or the Source of Truth.
         </CardDescription>
