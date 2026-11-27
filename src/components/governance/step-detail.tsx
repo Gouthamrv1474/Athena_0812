@@ -24,7 +24,7 @@ export function StepDetail({ stepId, profile }: { stepId: string; profile: Profi
           <span className="mt-0.5 size-3 shrink-0 rounded-full" style={{ backgroundColor: role.color }} />
           <div>
             <p className="text-[11px] font-semibold text-muted-foreground">
-              {step.id} · {step.kind === "optional" ? "Case by case" : step.kind}
+              {step.id} · {step.kind === "optional" ? "Criteria based" : step.kind}
             </p>
             <CardTitle className="mt-0.5">{step.label}</CardTitle>
           </div>

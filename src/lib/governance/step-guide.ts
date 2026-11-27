@@ -14,7 +14,7 @@ export const STEP_GUIDE: Record<string, { purpose: string; tip?: string }> = {
   B3: { purpose: "The forecast is unchanged. Athena records the reason so the yearly confirmation is auditable and no new version is created." },
   B4: { purpose: "The CoE Co-owner applies the update: change the global assumptions that moved, and say why for each." },
   B5: { purpose: "The CoE consolidates the update and re-runs scenarios; every technical check must pass before the Owner reviews." },
-  B6: { purpose: "The Owner reviews what the CoE changed and what it does to the numbers, and re-selects scenarios. Region input is optional and case by case." },
+  B6: { purpose: "The Owner reviews what the CoE changed and what it does to the numbers, and re-selects scenarios. Region input is optional and criteria based." },
   B7: { purpose: "The Owner approves and marks final (pushing a new version to SANITY), or rejects back to the CoE with a reason." },
   B8: { purpose: "Automatic. The new version is pushed to SANITY with the picked scenarios and becomes the Source of Truth. Drafts stay in Athena." },
   B8a: { purpose: "Automatic. Only the final version is pushed to SANITY, along with its scenarios. Drafts stay in Athena." },

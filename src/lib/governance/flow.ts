@@ -6,7 +6,7 @@ export type PhaseId = "initial" | "beforeL3" | "afterL3";
 
 export const PHASES: Record<PhaseId, { label: string; short: string; blurb: string }> = {
   initial: { label: "1 · Initial — Create forecast", short: "Initial", blurb: "CCO creates the forecast; CoE generates it; Owner approves V1." },
-  beforeL3: { label: "2 · Before L-3 — Update forecast", short: "Before L-3", blurb: "Centrally driven yearly / event-based update; Region input only case by case." },
+  beforeL3: { label: "2 · Before L-3 — Update forecast", short: "Before L-3", blurb: "Centrally driven yearly / event-based update; Region input only when criteria are met and Global asks." },
   afterL3: { label: "3 · After L-3 — Update forecast", short: "After L-3", blurb: "Countries update assumptions; Region reviews; Global ⇄ Region handshake." },
 };
 
@@ -65,7 +65,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
     short: "Region Input / Editor",
     description: "Used only when Global asks for region input before L-3. No approval role.",
     color: "#dba138",
-    heldBy: { initial: "Case by case", beforeL3: "Case by case", afterL3: "Not used (Region holds Assumption Reviewer instead)" },
+    heldBy: { initial: "Criteria based", beforeL3: "Criteria based", afterL3: "Not used (Region holds Assumption Reviewer instead)" },
   },
   "country-lead": {
     id: "country-lead",

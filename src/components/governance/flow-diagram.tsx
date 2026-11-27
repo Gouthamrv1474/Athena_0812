@@ -177,7 +177,7 @@ export function FlowDiagram({ phase, selectedId, onSelect, highlightRoles, statu
 export function FlowLegend() {
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[11px] text-muted-foreground">
-      <span className="flex items-center gap-1.5"><span className="inline-block h-3 w-5 rounded border border-dashed border-slate-400 bg-white" /> Case by case / optional</span>
+      <span className="flex items-center gap-1.5"><span className="inline-block h-3 w-5 rounded border border-dashed border-slate-400 bg-white" /> Criteria based / optional</span>
       <span className="flex items-center gap-1.5"><span className="inline-block w-6 border-t-2 border-dashed border-slate-500" /> Revise / role link</span>
       <span className="flex items-center gap-1.5"><span className="rounded bg-yellow-300 px-1 text-[9px] font-semibold text-yellow-950">Qn</span> Open query (see Open queries)</span>
       <span className="flex items-center gap-1.5"><span className="inline-block h-3 w-5 rounded bg-slate-300" /> SANITY: final versions only</span>

@@ -213,7 +213,7 @@ export function defaultHolders(): Record<RoleId, string[]> {
     "forecast-owner": ["Nalina Sen"],
     coe: ["Dr. Gaurav Verma (CoE)"],
     aor: ["Nalina Sen (Global holder)"],
-    "region-input": ["Marcus Lindner (case by case)"],
+    "region-input": ["Marcus Lindner (criteria based)"],
     "country-lead": [],
     "country-coleads": [],
     sanity: ["SANITY (system)"],
@@ -773,7 +773,7 @@ export function requestRegionInput(state: GovState, forecastId: string, input: {
     status: "WIP",
   });
   const step = c.lifecycle === "initial" ? "I8" : "B4a";
-  log(s, c, { actor: actorStamp(input.actor), action: `${step} · ${direct ? "Country" : "Region"} input requested (case by case)`, note: input.feedbackRequest.trim() || undefined, kind: "case-log", stepId: step });
+  log(s, c, { actor: actorStamp(input.actor), action: `${step} · ${direct ? "Country" : "Region"} input requested (criteria based)`, note: input.feedbackRequest.trim() || undefined, kind: "case-log", stepId: step });
   return s;
 }
 

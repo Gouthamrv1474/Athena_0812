@@ -279,14 +279,14 @@ export const BEFORE_BEATS: Beat[] = [
   {
     id: "bb6", step: "B6", actor: "accountable",
     title: "The Owner reviews the change",
-    story: "Nalina sees what the CoE changed and what it does to the numbers, and picks the three scenarios again. She could ask Region for input here, case by case.",
+    story: "Nalina sees what the CoE changed and what it does to the numbers, and picks the three scenarios again. She could ask Region for input here, when the criteria are met.",
     perform: { kind: "act", actionId: "next" },
     done: (c) => c.stepId === "B7",
   },
   {
     id: "bb7", step: "B7", actor: "accountable",
     title: "The Owner approves: V2 is pushed to SANITY",
-    story: "A new final version replaces V1 as the Source of Truth and is pushed to SANITY. There is no Global and Region handshake before L-3: Region involvement as reviewer begins after L-3, and before that it is case by case.",
+    story: "A new final version replaces V1 as the Source of Truth and is pushed to SANITY. There is no Global and Region handshake before L-3: Region involvement as reviewer begins after L-3, and before that it is criteria based.",
     perform: { kind: "act", actionId: "approve" },
     done: (c) => c.version >= 2 && c.stepId === null,
   },

@@ -9,7 +9,7 @@ import { platformLabel, sourceLabel } from "@/lib/governance/project-profile";
 import { formatDay } from "@/lib/governance/engine";
 import { inputClass } from "@/components/forecast/section";
 
-/** The SME "Before L-3 case log": one row per Region input request, case by case. */
+/** The SME "Before L-3 case log": one row per Region input request (criteria based). */
 export function CaseLogTable({ forecastId }: { forecastId?: string }) {
   const { state, actor, closeCaseLog } = useGovernance();
   const rows = state.caseLog.filter((r) => !forecastId || r.forecastId === forecastId);

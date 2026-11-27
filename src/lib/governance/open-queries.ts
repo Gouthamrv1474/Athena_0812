@@ -89,7 +89,7 @@ export const OPEN_QUERIES: OpenQuery[] = [
     question: "After Co-leads update assumptions in the shared file, can any Co-lead push them to the Assumption Reviewer, or only the Country Assumption Editor Lead?",
     status: "Open",
     shownAt: ["A8"],
-    inDemo: "Still unanswered. The demo assumes only the Country Assumption Editor Lead can submit from A8; flip it to see Co-leads submit.",
+    inDemo: "Still open in the WS1 workbook. The direction discussed is a Country group working on one shared version, with any member able to push. That is planned for after M1. The demo assumes only the Country Assumption Editor Lead can submit from A8; flip it to see Co-leads submit.",
     setting: "q8",
   },
   {

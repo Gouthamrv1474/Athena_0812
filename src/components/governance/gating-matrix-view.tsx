@@ -59,7 +59,7 @@ export function GatingMatrixView() {
                     <th scope="row" className={cn(td, "w-56 text-left font-medium text-navy-900")}>
                       {r.stepId} · {r.label}
                       {r.kind === "system" && <span className="block text-[11px] font-normal text-muted-foreground">Automatic</span>}
-                      {r.kind === "optional" && <span className="block text-[11px] font-normal text-muted-foreground">Optional, case by case</span>}
+                      {r.kind === "optional" && <span className="block text-[11px] font-normal text-muted-foreground">Optional</span>}
                     </th>
                     <td className={cn(td, "w-52 text-muted-foreground")}>{r.role}</td>
                     <td className={cn(td, "w-64")}>

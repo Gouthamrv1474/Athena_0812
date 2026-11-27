@@ -141,7 +141,7 @@ export function OwnerReviewScreen({ c, stepId }: P & { stepId: "I5" | "B6" }) {
   const [ask, setAsk] = React.useState("");
   const draft = Object.entries(c.draft);
   return (
-    <ScreenFrame c={c} stepId={stepId} title="Owner review" intro={stepId === "B6" ? "Review what the CoE changed, check the re-run scenarios, and pick the three to carry forward. Region input is optional and case by case." : "Review the generated forecast for strategic fit and pick the three scenarios to carry forward."}>
+    <ScreenFrame c={c} stepId={stepId} title="Owner review" intro={stepId === "B6" ? "Review what the CoE changed, check the re-run scenarios, and pick the three to carry forward. Region input is optional and criteria based." : "Review the generated forecast for strategic fit and pick the three scenarios to carry forward."}>
       <Facts items={[{ label: stepId === "B6" ? `Proposed V${c.version + 1}` : "Draft V1", value: `$${base.toFixed(1)}M` }, { label: stepId === "B6" ? `Current V${c.version}` : "Method", value: stepId === "B6" ? `$${c.netSales.toFixed(1)}M` : String(c.inputs.I3?.method ?? "—") }, { label: "Changes", value: stepId === "B6" ? draft.length : "—" }, { label: "Strategic fit", value: t.val("fit", "—") }]} />
       {stepId === "B6" && <AiSummary c={c} stepId="B6" />}
       {stepId === "B6" && draft.length > 0 && (
@@ -159,7 +159,7 @@ export function OwnerReviewScreen({ c, stepId }: P & { stepId: "I5" | "B6" }) {
       </div>
       {t.canEdit && (
         <details className="rounded-lg border bg-muted/30 p-3">
-          <summary className="cursor-pointer text-xs font-semibold text-navy-800">Need Region&apos;s view first? Ask for input (case by case)</summary>
+          <summary className="cursor-pointer text-xs font-semibold text-navy-800">Need Region&apos;s view first? Ask for input (criteria based)</summary>
           <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_1.5fr_auto] sm:items-end">
             <input className={inputClass} value={region} onChange={(e) => setRegion(e.target.value)} />
             <input className={inputClass} value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="What input is needed" />
