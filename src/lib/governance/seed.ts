@@ -28,7 +28,7 @@ const INITIAL: Op[] = [
 const BEFORE_L3: Op[] = ["START", op("next"), op("yes"), op("next"), op("next"), op("next"), op("approve")];
 // After L-3: A1 request, A2 "Update?" yes, then the CoE baseline (A4). Countries are then notified automatically (A4a).
 const AFTER_L3_TO_A4: Op[] = ["L3", "START", op("next"), op("yes")];
-const A4_TO_A7: Op[] = [op("next"), op("next")]; // baseline set; Country SME inputs recorded; now at A8
+const A4_TO_A7: Op[] = [op("next"), op("next"), op("yes"), op("next")]; // baseline set; Region assesses (A5) and asks for Country input (A6); Country SME inputs recorded; now at A8
 const A7_TO_A8: Op[] = [op("next")]; // the Editor Lead submits
 
 const SCRIPTS: Record<string, Op[]> = {

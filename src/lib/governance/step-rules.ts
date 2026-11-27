@@ -108,6 +108,10 @@ export function requirements(c: GovCase, stepId: string, actionId: string): Req[
       return [r("At least one assumption changed", Object.keys(c.draft).length > 0, "No assumption has changed. Change at least one."), r("Every change has a reason", Object.values(c.draft).every((d) => d.note.trim()), "Some changes have no reason. Give a reason for each change.")];
     case "B5":
       return [r("QA checks run and all passed", allPass(g<Record<string, CheckResult> | undefined>("results", undefined), QA_CHECKS.model.map((x) => x.id)), "The QA checks have not all passed. Run them, and fix any that fail.")];
+    case "A5":
+      return [r("Impact assessment recorded", !!String(g("assessment", "")).trim(), "The impact assessment is empty. Say what the update means for your markets.")];
+    case "A6":
+      return [r("Reason recorded", !!String(g("reason", "")).trim(), "The reason is empty. Record why Country input is or is not needed.")];
     case "A7": {
       const days = Number(g("days", c.deadline?.requestedDays ?? 0));
       return [
@@ -189,6 +193,12 @@ export function autofill(c: GovCase, stepId: string, actionId?: string) {
       break;
     case "B5":
       setAll({ results: evaluateChecks(c, "model") });
+      break;
+    case "A5":
+      setAll({ assessment: "The launch change moves uptake in two of our markets; tender timing is the main exposure." });
+      break;
+    case "A6":
+      setAll({ reason: actionId === "no" ? "No market-specific change; the central baseline is sufficient." : "Tender timing differs by country, so Country input is needed." });
       break;
     case "A7":
       setAll({ smes: [PEOPLE.smes[0], PEOPLE.smes[1]], smeNotes: "Pricing SME: tender discounts are moving up. Market access SME: listing timelines are slipping.", days: 7 });

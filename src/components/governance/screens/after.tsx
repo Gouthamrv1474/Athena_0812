@@ -74,6 +74,27 @@ export function BaselineScreen({ c }: P) {
   );
 }
 
+// ---------- A5 / A6: Regional review and the Country input decision ----------
+
+export function RegionalReviewScreen({ c }: P) {
+  const t = useTask(c, "A5");
+  return (
+    <ScreenFrame c={c} stepId="A5" title="Regional review: assess the impact" intro="Region is the first point of contact for Countries. Assess what the update means for your markets before you decide whether Country input is needed.">
+      <Facts items={[{ label: "Baseline version", value: `V${c.version}` }, { label: "2031 net sales", value: `$${c.netSales.toFixed(1)}M` }, { label: "Cycle", value: `#${c.cycle}` }]} />
+      <Field label="Impact on your markets" required hint="Recorded in the audit trail."><TextArea value={t.val("assessment", "")} onChange={(v) => t.set("assessment", v)} placeholder="e.g. The launch change moves uptake in two markets" /></Field>
+    </ScreenFrame>
+  );
+}
+
+export function CountryInputDecisionScreen({ c }: P) {
+  const t = useTask(c, "A6");
+  return (
+    <ScreenFrame c={c} stepId="A6" title="Is Country input required?" intro="Yes: Region requests input from the Country team(s) and they input or refine assumptions by the agreed date. No: the update goes straight to technical QA. Either way the reason is recorded.">
+      <Field label="Reason" required hint="Recorded in the audit trail whichever you choose."><TextArea value={t.val("reason", "")} onChange={(v) => t.set("reason", v)} placeholder="e.g. Tender timing differs by country" /></Field>
+    </ScreenFrame>
+  );
+}
+
 // ---------- A7: Country SME inputs ----------
 
 export function SmeInputsScreen({ c }: P) {

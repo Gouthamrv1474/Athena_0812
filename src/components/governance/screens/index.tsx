@@ -13,6 +13,8 @@ import {
   HandshakeScreen,
   CountryEditScreen,
   NotifyOutcomeScreen,
+  RegionalReviewScreen,
+  CountryInputDecisionScreen,
   RequestScreen,
   ReviewScreen,
   SmeInputsScreen,
@@ -52,6 +54,8 @@ export function TaskScreen({ c }: { c: GovCase }) {
     case "A2": return <UpdateDecisionScreen c={c} stepId="A2" requestStep="A1" />;
     case "A3": return <ConfirmAsIsScreen c={c} stepId="A3" />;
     case "A4": return <BaselineScreen c={c} />;
+    case "A5": return <RegionalReviewScreen c={c} />;
+    case "A6": return <CountryInputDecisionScreen c={c} />;
     case "A7": return <SmeInputsScreen c={c} />;
     case "A8": return <CountryEditScreen c={c} />;
     case "A9": return <ReviewScreen c={c} />;

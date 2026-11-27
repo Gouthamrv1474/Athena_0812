@@ -70,6 +70,8 @@ const ok = (v: unknown, msg: string) => {
 const step = (s: GovState, id: string) => s.cases[id].stepId;
 const go = (s: GovState, id: string, actor: ActorId, actionId: string, extra: { note?: string; days?: number } = {}) =>
   act(s, id, { actor, actionId, autofill: true, ...extra });
+/** From the CoE baseline (A4) through Region's assessment (A5) and the Country input decision (A6) to the Country team (A7). */
+const toA7 = (s: GovState, id: string) => go(go(go(s, id, "fc-coe", "next"), id, "region", "next"), id, "region", "yes");
 const ACTORS = ACTIVE_ACTORS;
 
 /** Performs a walkthrough beat the way the story bar does. */
@@ -312,7 +314,7 @@ test("A4 baseline notifies Countries automatically (A4a) and creates a default d
   eq(step(s, id), "A4");
   s = go(s, id, "fc-coe", "next");
   const c = s.cases[id];
-  eq(c.stepId, "A7");
+  eq(c.stepId, "A5");
   eq(c.countries, ["DE", "FR", "IT"]);
   ok(c.holders["country-lead"].length === 3 && c.holders["country-coleads"].length > 0, "Editor Leads and Co-leads created");
   eq(c.deadline!.dueDay - c.deadline!.setDay, DEFAULT_WINDOW_DAYS);
@@ -320,10 +322,36 @@ test("A4 baseline notifies Countries automatically (A4a) and creates a default d
   ok(c.audit.some((a) => a.action.includes("Countries notified automatically")), "notification logged");
 });
 
-test("Q1: the Country team proposes the date; the Forecast Owner can modify or negotiate", () => {
+test("A5 and A6: Region assesses, then decides whether Country input is needed", () => {
   let s = seedState();
   const id = "sdz-liraglutide";
   s = go(s, id, "fc-coe", "next");
+  eq(step(s, id), "A5");
+  ok(act(s, id, { actor: "country-colead", actionId: "next", autofill: true }) === s, "only Region acts on A5");
+  ok(act(s, id, { actor: "region", actionId: "next" }) === s, "A5 needs an impact assessment");
+  s = go(s, id, "region", "next");
+  eq(step(s, id), "A6");
+  ok(act(s, id, { actor: "region", actionId: "yes" }) === s, "A6 needs a reason");
+  eq(step(go(s, id, "region", "yes"), id), "A7");
+  const no = go(s, id, "region", "no");
+  eq(step(no, id), "A10");
+  ok(no.cases[id].audit.some((a) => a.stepId === "A6"), "the decision is logged");
+});
+
+test("A6 no: straight to technical QA, then the handshake, with no Country edits", () => {
+  let s = seedState();
+  const id = "sdz-liraglutide";
+  s = go(go(go(s, id, "fc-coe", "next"), id, "region", "next"), id, "region", "no");
+  eq(step(s, id), "A10");
+  eq(Object.keys(s.cases[id].proposals).flatMap((k) => Object.keys(s.cases[id].proposals[k])).length, 0);
+  s = act(s, id, { actor: "fc-coe", actionId: "next", autofill: true });
+  eq(step(s, id), "A11");
+});
+
+test("Q1: the Country team proposes the date; the Forecast Owner can modify or negotiate", () => {
+  let s = seedState();
+  const id = "sdz-liraglutide";
+  s = toA7(s, id);
   s = act(s, id, { actor: "country-colead", actionId: "next", autofill: true, days: 7 });
   const d = s.cases[id].deadline!;
   eq(d.dueDay - d.setDay, 7);
@@ -348,7 +376,7 @@ test("Q8: lead-only by default; any Co-lead when switched", () => {
 test("A7 needs SME input and a proposed date before A8", () => {
   let s = seedState();
   const id = "sdz-liraglutide";
-  s = go(s, id, "fc-coe", "next");
+  s = toA7(s, id);
   eq(step(s, id), "A7");
   ok(act(s, id, { actor: "country-colead", actionId: "next" }) === s, "blocked without SME input");
   eq(step(go(s, id, "country-colead", "next"), id), "A8");
@@ -379,7 +407,7 @@ test("Q5: alignment is required: both confirm with a rationale; there is no over
 test("deadline: reminders D-3..D-1, escalation on D+1, nothing once input is received", () => {
   let s = seedState();
   const id = "sdz-liraglutide";
-  s = go(s, id, "fc-coe", "next");
+  s = toA7(s, id);
   s = act(s, id, { actor: "country-colead", actionId: "next", autofill: true, days: 4 });
   const due = s.cases[id].deadline!.dueDay;
   let t = advanceClock(s, due - 3 - s.day);
@@ -417,7 +445,7 @@ test("version maths: net sales moves by the accepted, weighted impacts only", ()
   const c0 = s.cases[id];
   const rows = changedRows(c0);
   s = go(s, id, "region", "accept");
-  s = go(s, id, "fc-coe", "next");
+  s = toA7(s, id);
   const expectedDelta = rows.reduce((sum, r) => sum + impactOf(ASSUMPTION_MAP[r.id], c0.assumptions[r.id], r.prop.value, COUNTRY_MAP[r.country].weight), 0);
   s = confirmHandshake(s, id, { actor: "accountable", side: "global", note: "ok" });
   s = confirmHandshake(s, id, { actor: "region", side: "region", note: "ok" });
@@ -444,7 +472,7 @@ test("QA checks must pass before B5 / A10 submit; running them stores results", 
   let s = seedState();
   const id = "sdz-edaravone";
   s = go(s, id, "accountable", "yes");
-  s = go(s, id, "fc-coe", "next");
+  s = toA7(s, id);
   eq(step(s, id), "B5");
   ok(act(s, id, { actor: "fc-coe", actionId: "next" }) === s, "blocked before running checks");
   const ran = runChecks(s, id, { actor: "fc-coe", step: "B5" });

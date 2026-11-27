@@ -331,7 +331,7 @@ const STAGES = [
   { id: "request", label: "Request submitted", steps: ["A1", "B1"] },
   { id: "decision", label: "Owner decision", steps: ["A2", "B2"] },
   { id: "update", label: "Baseline and update", steps: ["A4", "B4", "B5"] },
-  { id: "countries", label: "Countries update assumptions", steps: ["A4a", "A7", "A8"] },
+  { id: "countries", label: "Countries update assumptions", steps: ["A4a", "A5", "A6", "A7", "A8"] },
   { id: "review", label: "Region review and QA", steps: ["A9", "A10", "B6", "B7"] },
   { id: "handshake", label: "Global and Region confirm", steps: ["A11"] },
   { id: "published", label: "Pushed to SANITY and notified", steps: ["A13"] },
