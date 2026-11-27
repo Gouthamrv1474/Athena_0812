@@ -17,7 +17,7 @@ import { ASSUMPTIONS, ASSUMPTION_MAP, COUNTRIES, COUNTRY_MAP, SCENARIOS, impactO
 import { autofill, blockers, composeRejectNote, evaluateChecks, inp } from "./step-rules";
 
 export type GovSettings = {
-  /** Q8 (still open): who may submit the Country team's assumptions to the Assumption Reviewer. */
+  /** Q8: who may submit the Country team's assumptions to the Assumption Reviewer. */
   q8: "lead" | "any";
 };
 
@@ -454,8 +454,8 @@ export function whyCannotAct(state: GovState, c: GovCase, actor: ActorId, action
   if (!step) return "There is no task in progress on this forecast.";
   if (!canAct(state, c, actor)) return `This task belongs to ${roleList(waitingOn(state, c))}. You are acting as ${ACTOR_LABELS[actor]}, so you can read it but not act on it.`;
   if (actionId && !step.actions.some((a) => a.id === actionId)) return "That action is not available at this step.";
-  // Q8 (still open): by default only the Country Assumption Editor Lead submits to the Assumption Reviewer.
-  if (step.id === "A8" && actionId === "next" && state.settings.q8 === "lead" && actor === "country-colead") return "Only the Country Assumption Editor Lead can submit (open query Q8).";
+  // Q8: by default only the Country Assumption Editor Lead submits to the Assumption Reviewer.
+  if (step.id === "A8" && actionId === "next" && state.settings.q8 === "lead" && actor === "country-colead") return "Only the Country Assumption Editor Lead can submit in this version.";
   return null;
 }
 

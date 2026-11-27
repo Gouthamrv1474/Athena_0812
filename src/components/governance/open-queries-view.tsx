@@ -17,16 +17,15 @@ const Q8_OPTIONS = [
 function asText() {
   const queries = OPEN_QUERIES.map(
     (q) =>
-      `${q.id} [${q.status}] ${q.title}\n${q.question}\n${q.answer ? `SME answer: ${q.answer}\n` : "SME answer: not yet answered\n"}In the demo: ${q.inDemo}`,
+      `${q.id} ${q.title}\n${q.question}\nSME answer: ${q.answer ?? ""}\nIn the demo: ${q.inDemo}`,
   ).join("\n\n");
-  const follow = FOLLOW_UPS.map((f) => `${f.id} ${f.topic}\n${f.question}\nWe assumed: ${f.assumed}`).join("\n\n");
-  return `${queries}\n\nFollow-up questions\n\n${follow}`;
+  const follow = FOLLOW_UPS.map((f) => `${f.id} ${f.topic}\n${f.assumed}`).join("\n\n");
+  return `${queries}\n\nAssumptions\n\n${follow}`;
 }
 
 export function OpenQueriesView() {
   const { state, setSetting } = useGovernance();
   const [copied, setCopied] = React.useState(false);
-  const open = OPEN_QUERIES.filter((q) => q.status === "Open").length;
 
   const copy = async () => {
     try {
@@ -42,7 +41,7 @@ export function OpenQueriesView() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="max-w-3xl text-sm text-muted-foreground">
-          The SMEs have answered {OPEN_QUERIES.length - open} of the {OPEN_QUERIES.length} queries in the workbook. Each card shows the SME answer and how the demo applies it. {open > 0 ? `${open} still open (${OPEN_QUERIES.filter((q) => q.status === "Open").map((q) => q.id).join(", ")}).` : "None are open."} Below the queries are follow-ups where we had to interpret the updated workbook.
+          Each card shows a query from the workbook, the SME answer and how the demo applies it. Below the queries are the assumptions we followed where the workbook sheets differ.
         </p>
         <Button variant="outline" size="sm" onClick={copy}>
           {copied ? <Check /> : <Copy />} {copied ? "Copied" : "Copy all as text"}
@@ -51,12 +50,12 @@ export function OpenQueriesView() {
 
       <div className="grid gap-3 lg:grid-cols-2">
         {OPEN_QUERIES.map((q) => (
-          <Card key={q.id} className={q.status === "Open" ? "border-l-4 border-l-yellow-400" : "border-l-4 border-l-emerald-500"}>
+          <Card key={q.id} className={"border-l-4 border-l-emerald-500"}>
             <CardContent className="space-y-2.5 px-5 py-1 text-sm">
               <div className="flex flex-wrap items-center gap-2">
-                <span className={`rounded px-1.5 py-0.5 text-xs font-bold ${q.status === "Open" ? "bg-yellow-300 text-yellow-950" : "bg-emerald-100 text-emerald-900"}`}>{q.id}</span>
+                <span className={`rounded px-1.5 py-0.5 text-xs font-bold bg-emerald-100 text-emerald-900`}>{q.id}</span>
                 <h3 className="font-semibold text-navy-900">{q.title}</h3>
-                <Badge variant={q.status === "Open" ? "default" : "secondary"} className="ml-auto">{q.status}</Badge>
+                <Badge variant="secondary" className="ml-auto">Answered</Badge>
               </div>
               <p className="text-muted-foreground">{q.question}</p>
               {q.answer && <p className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-2.5 text-xs"><span className="font-semibold text-emerald-900">SME answer:</span> {q.answer}</p>}
@@ -85,15 +84,14 @@ export function OpenQueriesView() {
       </div>
 
       <div className="space-y-2">
-        <h2 className="text-lg font-semibold text-navy-900">Follow-ups to confirm with the SMEs</h2>
-        <p className="max-w-3xl text-sm text-muted-foreground">The updated workbook changed the step list and parts of the flowchart; where the sheets and the chart disagree, we followed the step list and note the assumption here.</p>
+        <h2 className="text-lg font-semibold text-navy-900">Assumptions</h2>
+        <p className="max-w-3xl text-sm text-muted-foreground">The updated workbook changed the step list and parts of the flowchart; where the sheets and the chart differ, we followed the step list. Each assumption is stated here.</p>
         <div className="grid gap-3 lg:grid-cols-2">
           {FOLLOW_UPS.map((f) => (
             <Card key={f.id} className="border-l-4 border-l-navy-300">
               <CardContent className="space-y-2 px-5 py-1 text-sm">
                 <div className="flex items-center gap-2"><span className="rounded bg-navy-100 px-1.5 py-0.5 text-xs font-bold text-navy-800">{f.id}</span><h3 className="font-semibold text-navy-900">{f.topic}</h3></div>
-                <p className="text-muted-foreground">{f.question}</p>
-                <p className="rounded-lg bg-muted/50 p-2.5 text-xs"><span className="font-semibold text-navy-800">We assumed:</span> {f.assumed}</p>
+                <p className="rounded-lg bg-muted/50 p-2.5 text-xs">{f.assumed}</p>
               </CardContent>
             </Card>
           ))}

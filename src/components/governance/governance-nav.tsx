@@ -7,7 +7,6 @@ import { cn } from "@/lib/utils";
 import { useGovernance } from "./governance-store";
 import { ACTIVE_ACTORS, ACTOR_LABELS, ACTOR_NAMES } from "@/lib/governance/engine";
 import type { ActorId } from "@/lib/governance/flow";
-import { OPEN_QUERIES } from "@/lib/governance/open-queries";
 
 const TABS: { href: string; label: string; icon: typeof Sparkles; exact?: boolean; badge?: string; highlight?: boolean }[] = [
   { href: "/governance/walkthrough", label: "Guided walkthrough", icon: Sparkles, highlight: true },
@@ -15,7 +14,7 @@ const TABS: { href: string; label: string; icon: typeof Sparkles; exact?: boolea
   { href: "/governance/flow", label: "Flow chart", icon: Workflow },
   { href: "/governance/matrix", label: "Who can act", icon: ShieldCheck },
   { href: "/governance/case-log", label: "Case log", icon: ClipboardList },
-  { href: "/governance/open-queries", label: "Open queries", icon: HelpCircle, badge: `${OPEN_QUERIES.filter((q) => q.status === "Open").length} open` },
+  { href: "/governance/open-queries", label: "SME answers", icon: HelpCircle },
 ];
 
 export function GovernanceNav() {

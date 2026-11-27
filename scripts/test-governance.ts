@@ -576,7 +576,7 @@ test("gating: every refusal has a plain reason", () => {
   ok(/belongs to .*Assumption Reviewer/.test(whyCannotAct(st, c, "fc-coe", "accept") ?? ""), "wrong persona gets a reason naming who holds the task");
   ok(/not available at this step/.test(whyCannotAct(st, c, "region", "nonsense") ?? ""), "unknown action has a reason");
   c.stepId = "A8";
-  ok(/open query Q8/.test(whyCannotAct(st, c, "country-colead", "next") ?? ""), "Q8 gate has a reason");
+  ok(/Editor Lead can submit/.test(whyCannotAct(st, c, "country-colead", "next") ?? ""), "Q8 gate has a reason");
   eq(whyCannotAct(st, c, "country", "next"), null);
   c.stepId = null;
   ok(/no task in progress/i.test(whyCannotAct(st, c, "region", "accept") ?? ""), "idle case has a reason");

@@ -63,11 +63,11 @@ export function StepDetail({ stepId, profile }: { stepId: string; profile: Profi
         </dl>
 
         {query && (
-          <div className="rounded-lg border border-yellow-300 bg-yellow-50 p-3 text-xs text-yellow-950">
-            <p className="flex items-center gap-1.5 font-semibold"><AlertCircle className="size-3.5" /> Open query {query.id}: {query.title}</p>
-            <p className="mt-1">{query.question}</p>
-            <p className="mt-1.5 text-yellow-900"><span className="font-semibold">Demo assumes:</span> {query.inDemo}</p>
-            <Link href="/governance/open-queries" className="mt-1.5 inline-block font-medium underline">All open queries</Link>
+          <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-950">
+            <p className="flex items-center gap-1.5 font-semibold"><AlertCircle className="size-3.5" /> SME answer {query.id}: {query.title}</p>
+            <p className="mt-1">{query.answer}</p>
+            <p className="mt-1.5 text-emerald-900"><span className="font-semibold">In the demo:</span> {query.inDemo}</p>
+            <Link href="/governance/open-queries" className="mt-1.5 inline-block font-medium underline">All SME answers</Link>
           </div>
         )}
 

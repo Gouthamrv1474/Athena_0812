@@ -89,9 +89,9 @@ export function TaskGuide({ c }: { c: GovCase }) {
         )}
 
         {query && (
-          <div className="rounded-lg border border-yellow-300 bg-yellow-50 p-3 text-xs text-yellow-950">
-            <p className="font-semibold">Open query {query.id}: {query.title}</p>
-            <p className="mt-1 text-yellow-900"><b>Demo assumes:</b> {query.inDemo}</p>
+          <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-950">
+            <p className="font-semibold">SME answer {query.id}: {query.title}</p>
+            <p className="mt-1 text-emerald-900"><b>In the demo:</b> {query.inDemo}</p>
           </div>
         )}
       </CardContent>

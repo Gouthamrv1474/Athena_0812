@@ -162,7 +162,7 @@ export function FlowDiagram({ phase, selectedId, onSelect, highlightRoles, statu
               <span className="flex items-center gap-1 text-[10px] font-bold opacity-90">
                 [{s.id}]
                 {s.kind === "decision" && <span className="rounded bg-white/25 px-1 text-[9px]">decision</span>}
-                {s.openQuery && <span className="rounded bg-yellow-300 px-1 text-[9px] font-semibold text-yellow-950">{s.openQuery}</span>}
+                {s.openQuery && <span className="rounded bg-emerald-200 px-1 text-[9px] font-semibold text-emerald-950">{s.openQuery}</span>}
                 {status === "done" && <span className="ml-auto text-[10px]">✓</span>}
               </span>
               <span className="line-clamp-2 text-[11px] font-medium leading-tight">{s.label}</span>
@@ -179,7 +179,7 @@ export function FlowLegend() {
     <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[11px] text-muted-foreground">
       <span className="flex items-center gap-1.5"><span className="inline-block h-3 w-5 rounded border border-dashed border-slate-400 bg-white" /> Criteria based / optional</span>
       <span className="flex items-center gap-1.5"><span className="inline-block w-6 border-t-2 border-dashed border-slate-500" /> Revise / role link</span>
-      <span className="flex items-center gap-1.5"><span className="rounded bg-yellow-300 px-1 text-[9px] font-semibold text-yellow-950">Qn</span> Open query (see Open queries)</span>
+      <span className="flex items-center gap-1.5"><span className="rounded bg-emerald-200 px-1 text-[9px] font-semibold text-emerald-950">Qn</span> SME answer (see SME answers)</span>
       <span className="flex items-center gap-1.5"><span className="inline-block h-3 w-5 rounded bg-slate-300" /> SANITY: final versions only</span>
       <span className="flex items-center gap-1.5"><span className="inline-block size-3 rounded-full ring-2 ring-gold-500" /> Current step</span>
     </div>

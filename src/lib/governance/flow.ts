@@ -158,7 +158,7 @@ export type FlowStep = {
   actions: StepAction[];
   /** Other actors authorised to act on this step (e.g. authorised update requests). */
   also?: ActorId[];
-  /** Open query shown on the step (see open-queries.ts). */
+  /** SME answer shown on the step (see open-queries.ts). */
   openQuery?: string;
   /** What an automatic (system) step does: push the final version to SANITY (publish), store it there (archive), or notify Countries. */
   effect?: "publish" | "archive" | "notify";

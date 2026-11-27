@@ -48,6 +48,6 @@ export const GENERAL_GATES: { action: string; who: string; when: string }[] = [
   { action: "Raise a Global challenge", who: "Forecast Owner", when: "At any time, with a note. The challenge is logged and the case does not move" },
   { action: "Modify or negotiate the Country deadline", who: "Forecast Owner", when: "A deadline exists and the Country input has not been received" },
   { action: "Request Region or Country input (I8, B4a)", who: "Forecast Owner", when: "Before L-3 only, criteria based" },
-  { action: "Submit at A8 (Country edits)", who: "Country Assumption Editor Lead; any Co-lead if open query Q8 is answered that way", when: "Every requirement of the step is met" },
+  { action: "Submit at A8 (Country edits)", who: "Country Assumption Editor Lead; any Co-lead once the Country group model is in place (after M1)", when: "Every requirement of the step is met" },
   { action: "Global confirms at A11 in degraded AI mode", who: "Forecast Owner", when: "After ticking the acknowledgement that the version was prepared while AI services were degraded" },
 ];

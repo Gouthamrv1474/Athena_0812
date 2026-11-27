@@ -30,7 +30,7 @@ const PERSONA_STEPS: TourStep[] = [
     talkingPoints: [
       "The SME swimlane chart, live: Initial, Before L-3 and After L-3. Lanes are platform roles, not org levels.",
       "Start with the Guided walkthrough tab: one update played across Owner, CoE, Country and Region, switching persona at each step.",
-      "Yellow Qn badges are open queries for the SMEs. The demo runs on a stated default; Q1, Q5 and Q8 can be flipped live.",
+      "Green Qn badges mark steps where an SME answer applies. The demo applies each answer; Q1, Q5 and Q8 can be flipped live.",
     ],
   },
   {
@@ -299,7 +299,7 @@ const END_TO_END_STEPS: TourStep[] = [
     title: "3. The update, role by role",
     talkingPoints: [
       "The governance walkthrough plays one update across Owner, FC CoE, Country and Region, switching role at each step.",
-      "Roles are platform roles, not org levels; the demo runs on stated defaults for open queries.",
+      "Roles are platform roles, not org levels; the demo applies the SME answers.",
     ],
   },
   {
