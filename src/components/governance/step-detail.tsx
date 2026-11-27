@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { AlertCircle, ArrowRight, Info } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -67,7 +66,6 @@ export function StepDetail({ stepId, profile }: { stepId: string; profile: Profi
             <p className="flex items-center gap-1.5 font-semibold"><AlertCircle className="size-3.5" /> SME answer {query.id}: {query.title}</p>
             <p className="mt-1">{query.answer}</p>
             <p className="mt-1.5 text-emerald-900"><span className="font-semibold">In the demo:</span> {query.inDemo}</p>
-            <Link href="/governance/open-queries" className="mt-1.5 inline-block font-medium underline">All SME answers</Link>
           </div>
         )}
 

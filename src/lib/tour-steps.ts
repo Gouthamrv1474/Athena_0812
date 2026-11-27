@@ -30,7 +30,7 @@ const PERSONA_STEPS: TourStep[] = [
     talkingPoints: [
       "The SME swimlane chart, live: Initial, Before L-3 and After L-3. Lanes are platform roles, not org levels.",
       "Start with the Guided walkthrough tab: one update played across Owner, CoE, Country and Region, switching persona at each step.",
-      "Green Qn badges mark steps where an SME answer applies. The demo applies each answer; Q1, Q5 and Q8 can be flipped live.",
+      "Green Qn badges mark steps where an SME answer applies. The demo applies each answer.",
     ],
   },
   {

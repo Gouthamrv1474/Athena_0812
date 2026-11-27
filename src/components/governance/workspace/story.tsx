@@ -60,7 +60,6 @@ function Intro({ onStart }: { onStart: (mode: WalkMode) => void }) {
         <ul className="list-disc space-y-1 pl-5 text-sm text-navy-100">
           <li>Each step is a real screen. Fill it in yourself, or let the guide fill it in and then submit.</li>
           <li>It includes a rejection loop, automated reminders and the two-button handshake.</li>
-          <li>SME answers appear where they matter.</li>
         </ul>
         <div className="flex flex-wrap items-center gap-3">
           <Button onClick={() => onStart("full")} className="h-11 bg-gold-400 px-6 text-base text-navy-900 hover:bg-gold-300"><Play /> Start the full walkthrough · {beatsFor("full").length} steps</Button>
@@ -89,7 +88,6 @@ function Finale({ onReplay }: { onReplay: () => void }) {
         <div className="flex flex-wrap gap-2">
           <Link href={`/governance/${F}`} onClick={() => setActor("audience")} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground"><Eye className="size-4" /> See what the Audience sees</Link>
           <Link href={`/governance/${F}`} onClick={() => setActor("accountable")} className="inline-flex h-9 items-center gap-1.5 rounded-lg border px-4 text-sm font-medium">Open the forecast</Link>
-          <Link href="/governance/open-queries" className="inline-flex h-9 items-center gap-1.5 rounded-lg border px-4 text-sm font-medium">SME answers</Link>
           <Button variant="outline" onClick={onReplay}><RotateCcw /> Replay</Button>
         </div>
       </div>

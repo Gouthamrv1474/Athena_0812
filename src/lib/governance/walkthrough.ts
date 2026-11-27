@@ -128,7 +128,7 @@ export const AFTER_BEATS: Beat[] = [
   {
     id: "b8", step: "A8", actor: "country",
     title: "Only the Editor Lead submits to Region",
-    story: "Claire Dupont, the Editor Lead, submits the Country team's assumptions to the Assumption Reviewer. In this version only the Lead submits; the Country group model, where any Co-lead can, follows after M1. Switch 'Acting as' to Country Co-lead to see Submit turn off, or flip Q8 on the SME answers page.",
+    story: "Claire Dupont, the Editor Lead, submits the Country team's assumptions to the Assumption Reviewer. In this version only the Lead submits; the Country group model, where any Co-lead can, follows after M1. Switch 'Acting as' to Country Co-lead to see Submit turn off.",
     lookAt: "Submit to Region on the editor screen, and the yellow Q8 note.",
     handoff: "Hands off to the Assumption Reviewer, held by Region.",
     query: "Q8",
