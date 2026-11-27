@@ -1,5 +1,5 @@
 // Queries from "Roles, Rules & Queries" (section C of the SME workbook, WS2 Unified Framework V-4-11). The SMEs have
-// answered all but Q8. Each entry keeps the question, the SME answer in their words, and how the demo applies it.
+// answered all of them (Q8 is closed on an agreed assumption). Each entry keeps the question, the SME answer in their words, and how the demo applies it.
 // Follow-ups at the bottom are the things we had to interpret and want the SMEs to confirm.
 
 export type QueryStatus = "Answered" | "Open";
@@ -87,9 +87,10 @@ export const OPEN_QUERIES: OpenQuery[] = [
     id: "Q8",
     title: "Who submits to the Assumption Reviewer",
     question: "After Co-leads update assumptions in the shared file, can any Co-lead push them to the Assumption Reviewer, or only the Country Assumption Editor Lead?",
-    status: "Open",
+    status: "Answered",
+    answer: "Agreed direction: a Country group works on one shared version and any member can push. This is planned for after M1.",
     shownAt: ["A8"],
-    inDemo: "Still open in the WS1 workbook. The direction discussed is a Country group working on one shared version, with any member able to push. That is planned for after M1. The demo assumes only the Country Assumption Editor Lead can submit from A8; flip it to see Co-leads submit.",
+    inDemo: "For M1 the demo lets the Country Assumption Editor Lead push from A8; flip it to see any Co-lead push, as the Country group model will allow.",
     setting: "q8",
   },
   {

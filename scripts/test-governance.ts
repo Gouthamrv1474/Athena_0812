@@ -562,7 +562,7 @@ test("every flow step has a purpose text and a definition; the SME answers are r
     if (st.kind !== "optional" && st.kind !== "event" && st.kind !== "system") ok(st.actions.length > 0 || st.id === "A11" || st.id === "A12", `${st.id} has actions`);
     if (st.kind === "system") ok(st.effect, `${st.id} system step names its effect`);
   }
-  eq(OPEN_QUERIES.filter((q) => q.status === "Open").map((q) => q.id), ["Q8"]);
+  eq(OPEN_QUERIES.filter((q) => q.status === "Open").map((q) => q.id), []);
   for (const q of OPEN_QUERIES.filter((x) => x.status === "Answered")) ok(q.answer, `${q.id} keeps the SME answer`);
 });
 

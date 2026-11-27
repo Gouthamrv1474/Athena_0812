@@ -42,7 +42,7 @@ export function OpenQueriesView() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="max-w-3xl text-sm text-muted-foreground">
-          The SMEs have answered {OPEN_QUERIES.length - open} of the {OPEN_QUERIES.length} queries in the workbook. Each card shows the SME answer and how the demo applies it. {open} still open ({OPEN_QUERIES.filter((q) => q.status === "Open").map((q) => q.id).join(", ")}). Below the queries are follow-ups where we had to interpret the updated workbook.
+          The SMEs have answered {OPEN_QUERIES.length - open} of the {OPEN_QUERIES.length} queries in the workbook. Each card shows the SME answer and how the demo applies it. {open > 0 ? `${open} still open (${OPEN_QUERIES.filter((q) => q.status === "Open").map((q) => q.id).join(", ")}).` : "None are open."} Below the queries are follow-ups where we had to interpret the updated workbook.
         </p>
         <Button variant="outline" size="sm" onClick={copy}>
           {copied ? <Check /> : <Copy />} {copied ? "Copied" : "Copy all as text"}
