@@ -130,7 +130,7 @@ test("structural changes: Setup values replay onto Version 1, which stays as loa
   assert.deepEqual(field("Procurement"), ["None selected", "Tender", "modified"]);
   assert.deepEqual(field("Product Type"), ["Retail, Hospital", "Retail, Hospital", "unchanged"]);
   assert.deepEqual(field("Sub-national or Provinces"), ["Not selected", "Not selected", "unchanged"]);
-  assert.deepEqual(rows("market-channel").map((row) => row.label), ["Segmentation type", "Product Type", "Payer", "Procurement", "Sub-national or Provinces"]);
+  assert.deepEqual(rows("market-channel").map((row) => row.label), ["Segmentation type", "Product Type", "Payer", "Procurement", "Molecule", "Sub-national or Provinces"]);
   assert.equal(rows("sku-pack").find((row) => row.key === "1 VIAL").status, "removed");
   assert.equal(rows("scope").find((row) => row.key === "horizon").status, "modified");
   assert.equal(rows("scope").find((row) => row.key === "molecule"), undefined);

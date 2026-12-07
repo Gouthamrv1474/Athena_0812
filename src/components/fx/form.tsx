@@ -25,7 +25,6 @@ export function Field({
   className?: string;
   children: React.ReactNode;
 }) {
-  const locked = source === "SANITY";
   return (
     <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
       <div className="flex items-center justify-between gap-2">
@@ -38,18 +37,9 @@ export function Field({
             </>
           )}
         </label>
-        {source && <span className="text-[11px] leading-[16.5px] whitespace-nowrap text-ink-500">Source: {source}{locked && " (read-only)"}</span>}
+        {source && <span className="text-[11px] leading-[16.5px] whitespace-nowrap text-ink-500">Source: {source}{source === "SANITY" && " (editable)"}</span>}
       </div>
-      {/* A SANITY value is kept in sync with SANITY, so it cannot be changed here. A disabled fieldset locks every control inside it. */}
-      <div className="relative flex">
-        {locked ? (
-          <fieldset disabled title="Set in SANITY. It cannot be changed in Athena." className="m-0 flex w-full min-w-0 border-0 p-0 [&_input]:cursor-not-allowed [&_input]:bg-surface-sunken [&_select]:cursor-not-allowed [&_select]:bg-surface-sunken [&_summary]:cursor-not-allowed [&_summary]:bg-surface-sunken">
-            {children}
-          </fieldset>
-        ) : (
-          children
-        )}
-      </div>
+      <div className="relative flex">{children}</div>
     </div>
   );
 }
@@ -58,11 +48,11 @@ export function TextInput({ className, ...props }: React.InputHTMLAttributes<HTM
   return <Input type="text" className={cn("h-9 bg-card text-sm", className)} {...props} />;
 }
 
-/** Read-only, verified field (sunken background + check icon). */
+/** Verified field (check icon); editable. */
 export function VerifiedInput({ className, ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <>
-      <Input type="text" readOnly className={cn("h-9 cursor-default bg-surface-sunken pe-9", className)} {...props} />
+      <Input type="text" className={cn("h-9 bg-card pe-9", className)} {...props} />
       <Icon name="verified" alt="Verified" className="pointer-events-none absolute inset-y-0 end-3 my-auto" />
     </>
   );

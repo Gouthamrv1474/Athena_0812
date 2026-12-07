@@ -19,6 +19,7 @@ type FieldDef = {
   | { kind: "date"; value: string }
 );
 
+import { getFieldEdit, setFieldEdit } from "@/lib/edit-store";
 import { THERAPY_AREAS } from "@/lib/setup-config";
 
 const NONE = "None";
@@ -61,7 +62,7 @@ const FIELDS: FieldDef[] = [
   { id: "scenario", label: "Scenario", source: "SANITY", kind: "select", options: ["Base", "Upside", "Downside"] },
   { id: "indication", label: "Indication", source: "SANITY", kind: "text", value: "Type 2 Diabetes" },
   { id: "therapy-area", label: "Therapy Area", source: "SANITY", kind: "select", options: THERAPY_AREAS },
-  { id: "atc-code", label: "ATC Code", source: "SANITY", kind: "select", options: ["ATC1", "ATC2", "ATC3", "NA"] },
+  { id: "atc-code", label: "ATC Code", source: "SANITY", kind: "select", options: ["ATC1", "ATC2", "ATC3", "ATC4", "NA"] },
   { id: "nfc-code", label: "NFC Code", source: "SANITY", kind: "select", options: ["NFC1", "NFC2", "NFC3", "NA"] },
   { id: "volume-definition", label: "Volume Definition", source: "SANITY", kind: "select", options: ["SU", "Units"] },
 ];
@@ -69,16 +70,32 @@ const FIELDS: FieldDef[] = [
 /** Select defaults that aren't the first option. */
 const SELECTED: Record<string, string> = { horizon: "L+10" };
 
-export function ScopeFields({ fields }: { fields: FieldDef[] }) {
+const initial = (f: FieldDef): string => {
+  if (f.kind === "multiselect") return (f.selected ?? []).join(", ");
+  if (f.kind === "select") return SELECTED[f.id] ?? f.options[0];
+  return f.kind === "bulkup" ? "" : f.value ?? "";
+};
+
+/** Fields are uncontrolled; changes are recorded in the edit store (so Results can list them) and restored on return. */
+export function ScopeFields({ fields, step = "scope" }: { fields: FieldDef[]; step?: string }) {
+  const start = (f: FieldDef) => getFieldEdit(f.id)?.value ?? initial(f);
+  const record = (e: React.ChangeEvent<HTMLDivElement>) => {
+    const name = (e.target as HTMLInputElement).name;
+    const f = fields.find((x) => x.id === name);
+    if (!f || f.kind === "bulkup") return;
+    const els = Array.from(e.currentTarget.querySelectorAll<HTMLInputElement>(`[name="${name}"]`));
+    const value = f.kind === "multiselect" ? els.filter((i) => i.checked).map((i) => i.value).join(", ") : els[0]?.value ?? "";
+    setFieldEdit({ id: f.id, step, label: f.label, value, original: initial(f) });
+  };
   return (
-    <div className="grid gap-6 md:grid-cols-2">
+    <div className="grid gap-6 md:grid-cols-2" onChange={record}>
       {fields.map((f) => f.kind === "bulkup" ? <BulkUp key={f.id} f={f} /> : (
         <Field key={f.id} id={`f-${f.id}`} label={f.label} source={f.source} required={!f.optional}>
-          {f.kind === "multiselect" && <MultiSelect id={`f-${f.id}`} name={f.id} options={f.options} defaultValue={f.selected} />}
-          {f.kind === "select" &&<SelectInput id={`f-${f.id}`} name={f.id} options={f.options} defaultValue={SELECTED[f.id] ?? f.options[0]} required={!f.optional} />}
-          {f.kind === "text" && <TextInput id={`f-${f.id}`} name={f.id} defaultValue={f.value} required />}
-          {f.kind === "verified" && <VerifiedInput id={`f-${f.id}`} name={f.id} defaultValue={f.value} />}
-          {f.kind === "date" && <DateInput id={`f-${f.id}`} name={f.id} defaultValue={f.value} required />}
+          {f.kind === "multiselect" && <MultiSelect id={`f-${f.id}`} name={f.id} options={f.options} defaultValue={start(f) ? start(f).split(", ") : []} />}
+          {f.kind === "select" && <SelectInput id={`f-${f.id}`} name={f.id} options={f.options} defaultValue={start(f)} required={!f.optional} />}
+          {f.kind === "text" && <TextInput id={`f-${f.id}`} name={f.id} defaultValue={start(f)} required />}
+          {f.kind === "verified" && <VerifiedInput id={`f-${f.id}`} name={f.id} defaultValue={start(f)} />}
+          {f.kind === "date" && <DateInput id={`f-${f.id}`} name={f.id} defaultValue={start(f)} required />}
         </Field>
       ))}
     </div>

@@ -3,6 +3,7 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { aggregate, buildPeriods, expandedFor, spread, visibleColumns, type Agg, type PeriodNode } from "@/lib/granularity";
+import { getEdit, publishEdits } from "@/lib/edit-store";
 import { Dialog } from "../dialog";
 import { Button, CellInput } from "../ui";
 import { useMonthWindow } from "./month-range";
@@ -52,8 +53,12 @@ export function GranularMatrix({ caption, rows, monthCount, total, calendar }: {
   const count = calendar ? win.count : monthCount;
   const periods = React.useMemo(() => (calendar ? buildPeriods(count, win.startYear, win.startMonth) : buildPeriods(count)), [calendar, count, win.startYear, win.startMonth]);
   const seed = React.useCallback((r: number, n: number) => Array.from({ length: n }, () => rows[r].value), [rows]);
-  const [values, setValues] = React.useState<number[][]>(() => rows.map((_, r) => seed(r, capacity)));
-  const [edited, setEdited] = React.useState<boolean[][]>(() => rows.map(() => Array(capacity).fill(false)));
+  // Start from the shared store so edits survive leaving the page (and show up on Results).
+  const [values, setValues] = React.useState<number[][]>(() => rows.map((_, r) => (calendar && getEdit(rows[r].name)?.values) || seed(r, capacity)));
+  const [edited, setEdited] = React.useState<boolean[][]>(() => values.map((row, r) => row.map((v) => v !== rows[r].value)));
+  React.useEffect(() => {
+    if (calendar) publishEdits(Object.fromEntries(rows.map((row, r) => [row.name, { values: values[r], base: row.value }])));
+  }, [calendar, rows, values]);
   const [expanded, setExpanded] = React.useState<ReadonlySet<string>>(new Set());
   const [drafts, setDrafts] = React.useState<Record<string, string>>({});
   const [errors, setErrors] = React.useState<Record<string, string>>({});

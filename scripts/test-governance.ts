@@ -839,13 +839,13 @@ test("scenarios: the effect on 2031 net sales is measured from the Source of Tru
   eq(r.netSales, Math.round((c.netSales - 22) * 10) / 10);
 });
 
-// ---------------------------------------------------------------- SANITY-sourced setup fields are read-only
+// ---------------------------------------------------------------- SANITY-sourced setup fields stay editable
 
-test("setup: a field sourced from SANITY is locked, so Athena cannot drift from SANITY", () => {
+test("setup: a field sourced from SANITY is editable and labelled as such", () => {
   const form = readFileSync(join(process.cwd(), "src/components/fx/form.tsx"), "utf8");
-  ok(form.includes('source === "SANITY"') && form.includes("<fieldset disabled"), "Field must lock every control whose source is SANITY");
+  ok(form.includes('source === "SANITY"') && !form.includes("<fieldset disabled"), "Field must label SANITY fields editable, not lock them");
   const scope = readFileSync(join(process.cwd(), "src/components/fx/screens/scope.tsx"), "utf8");
-  ok(/source=\{f\.source\}/.test(scope), "ScopeFields must pass each field's source to Field, so the lock applies");
+  ok(/source=\{f\.source\}/.test(scope), "ScopeFields must pass each field's source to Field");
   const lifecycle = readFileSync(join(process.cwd(), "src/components/fx/screens/launch-lifecycle.tsx"), "utf8");
   ok(lifecycle.includes("<ScopeFields"), "Launch & Lifecycle must render its fields through ScopeFields");
 });

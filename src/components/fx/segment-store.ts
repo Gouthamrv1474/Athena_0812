@@ -13,11 +13,12 @@ export const DEFAULT_SEGMENTS: SegmentState = {
     { name: "Product Type", leaves: ["Retail", "Hospital"] },
     { name: "Payer", leaves: ["Public", "Private", "Medicare", "Medicaid"] },
     { name: "Procurement", leaves: ["Tender", "Non - Tender"] },
+    { name: "Molecule", leaves: ["Semaglutide"] },
   ],
   checked: ["Product Type - Retail", "Product Type - Hospital", "Payer - Public", "Payer - Private", "Payer - Medicare", "Payer - Medicaid"],
 };
 
-const STORAGE = "athena-segments-v2";
+const STORAGE = "athena-segments-v3";
 let state = DEFAULT_SEGMENTS;
 let loaded = false;
 const listeners = new Set<() => void>();

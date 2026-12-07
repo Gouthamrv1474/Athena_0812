@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { CYCLE, getForecast } from "@/lib/forecast-data";
-import { FORECAST_STEPS, SETUP_STEPS, WORKSPACE_STEPS, nextStep, stepHref } from "@/lib/steps";
+import { FORECAST_STEPS, SETUP_STEPS, WORKSPACE_STEPS, nextStep, resultHref, stepHref, type ForecastStep } from "@/lib/steps";
 import { Badge, Button, Card, Icon, RequiredPill, Tag, buttonClass } from "./ui";
 
 /** Wraps every Figma-flow screen: Inter font and the design's page background. */
@@ -49,10 +49,10 @@ export function Autosave() {
 }
 
 /** Sticky bottom bar: autosave status left, actions right. */
-export function ActionBar({ children }: { children: React.ReactNode }) {
+export function ActionBar({ children, note }: { children: React.ReactNode; note?: string }) {
   return (
     <div className="sticky bottom-0 z-10 -mx-5 mt-6 flex flex-col gap-4 border-t border-line-200 bg-white/90 px-5 py-4 backdrop-blur sm:flex-row sm:items-center sm:justify-between lg:-mx-8 lg:px-8">
-      <Autosave />
+      {note ? <p className="text-xs leading-4 text-ink-600">{note}</p> : <Autosave />}
       <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">{children}</div>
     </div>
   );
@@ -109,16 +109,17 @@ function SetupStepper({ id, slug }: { id: string; slug: string }) {
                 i < SETUP_STEPS.length - 1 && "lg:before:absolute lg:before:inset-y-7 lg:before:start-[13px] lg:before:w-0.5 lg:before:rounded-full lg:before:bg-line-200 lg:before:content-['']",
               )}
             >
-              {done ? (
-                <Link href={stepHref(id, s.slug)} className="group flex items-center gap-3.5">
-                  {marker}
-                  <span className="group-hover:underline">{title}</span>
-                </Link>
-              ) : (
+              {/* Any step can be opened at any time. */}
+              {active ? (
                 <>
                   {marker}
                   {title}
                 </>
+              ) : (
+                <Link href={stepHref(id, s.slug)} className="group flex items-center gap-3.5">
+                  {marker}
+                  <span className="group-hover:underline">{title}</span>
+                </Link>
               )}
             </li>
           );
@@ -187,11 +188,18 @@ export function SetupPage({
   );
 }
 
-function ProgressStrip({ id, slug }: { id: string; slug: string }) {
-  const current = WORKSPACE_STEPS.findIndex((s) => s.slug === slug);
+function ProgressStrip({ steps, slug, href, linkAll }: { steps: readonly ForecastStep[]; slug: string; href: (slug: string) => string; linkAll?: boolean }) {
+  const current = steps.findIndex((s) => s.slug === slug);
+  const list = React.useRef<HTMLOListElement>(null);
+  // Long strips scroll sideways: bring the active step into view (sets scrollLeft only, never scrolls the page).
+  React.useEffect(() => {
+    const ol = list.current;
+    const li = ol?.querySelector<HTMLElement>('[aria-current="step"]');
+    if (ol && li) ol.scrollLeft = li.offsetLeft - (ol.clientWidth - li.offsetWidth) / 2;
+  }, [slug]);
   return (
-    <ol className="relative flex items-center overflow-x-auto px-5 py-4">
-      {WORKSPACE_STEPS.map((s, i) => {
+    <ol ref={list} className="relative flex items-center overflow-x-auto px-5 py-4">
+      {steps.map((s, i) => {
         const done = i < current;
         const active = i === current;
         const body = (
@@ -221,13 +229,13 @@ function ProgressStrip({ id, slug }: { id: string; slug: string }) {
             aria-current={active ? "step" : undefined}
             className={cn(
               "flex flex-none items-center gap-3",
-              i < WORKSPACE_STEPS.length - 1 &&
+              i < steps.length - 1 &&
                 "flex-1 basis-auto after:mx-4 after:h-0.5 after:min-w-8 after:flex-1 after:rounded-full after:bg-line-200 after:content-['']",
               done && "after:bg-success-600",
             )}
           >
-            {done ? (
-              <Link href={stepHref(id, s.slug)} className="flex items-center gap-3 hover:underline">{body}</Link>
+            {done || (linkAll && !active) ? (
+              <Link href={href(s.slug)} className="flex items-center gap-3 hover:underline">{body}</Link>
             ) : (
               body
             )}
@@ -238,14 +246,36 @@ function ProgressStrip({ id, slug }: { id: string; slug: string }) {
   );
 }
 
+/** Project card with the step progress strip. Shared by the Input workspace and the Results pages so they stay in step. */
+export function FlowHeader({ id, steps, slug, href, linkAll }: { id: string; steps: readonly ForecastStep[]; slug: string; href: (slug: string) => string; linkAll?: boolean }) {
+  const forecast = getForecast(id);
+  const name = forecast ? `${forecast.product} _ ${forecast.molecule} _ ${forecast.indication} Forecast` : "New forecast";
+  return (
+    <section aria-label="Forecast progress" className="rounded-fx-xl border border-line-200 bg-white shadow-fx-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line-200 px-5 py-4">
+        <div className="flex min-w-0 flex-wrap items-center gap-4">
+          <span className="flex size-12 flex-none items-center justify-center rounded-fx-lg border border-brand-border bg-brand-25">
+            <Icon name="flask" />
+          </span>
+          <h1 className="text-base leading-6 font-bold tracking-[-0.025em] text-ink-900">{name}</h1>
+          <Tag>{CYCLE.name}</Tag>
+        </div>
+        <div className="flex items-center gap-3">
+          <Badge tone="success" dot lg>In Progress</Badge>
+          <Tag plain>{forecast?.status ?? "Draft"}</Tag>
+        </div>
+      </div>
+      <ProgressStrip steps={steps} slug={slug} href={href} linkAll={linkAll} />
+    </section>
+  );
+}
+
 /**
  * Workspace-phase screen: breadcrumb, project card with 5-step progress, then the step body
  * and a footer with Previous / Next. `children` sits inside the form (id = `${slug}-form`).
  */
 export function WorkspacePage({ id, slug, children }: { id: string; slug: string; children: React.ReactNode }) {
   const router = useRouter();
-  const forecast = getForecast(id);
-  const name = forecast ? `${forecast.product} _ ${forecast.molecule} _ ${forecast.indication} Forecast` : "New forecast";
   const i = FORECAST_STEPS.findIndex((s) => s.slug === slug);
   const prev = FORECAST_STEPS[i - 1];
   const next = FORECAST_STEPS[i + 1];
@@ -254,28 +284,13 @@ export function WorkspacePage({ id, slug, children }: { id: string; slug: string
     <FlowFrame>
       <Breadcrumb trail={["Forecast Setup", FORECAST_STEPS[i].label]} />
       <div className="flex min-w-0 flex-col gap-6">
-        <section aria-label="Forecast progress" className="rounded-fx-xl border border-line-200 bg-white shadow-fx-sm">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line-200 px-5 py-4">
-            <div className="flex min-w-0 flex-wrap items-center gap-4">
-              <span className="flex size-12 flex-none items-center justify-center rounded-fx-lg border border-brand-border bg-brand-25">
-                <Icon name="flask" />
-              </span>
-              <h1 className="text-base leading-6 font-bold tracking-[-0.025em] text-ink-900">{name}</h1>
-              <Tag>{CYCLE.name}</Tag>
-            </div>
-            <div className="flex items-center gap-3">
-              <Badge tone="success" dot lg>In Progress</Badge>
-              <Tag plain>{forecast?.status ?? "Draft"}</Tag>
-            </div>
-          </div>
-          <ProgressStrip id={id} slug={slug} />
-        </section>
+        <FlowHeader id={id} steps={WORKSPACE_STEPS} slug={slug} href={(t) => stepHref(id, t)} />
         <form
           id={formId}
           className="flex min-w-0 flex-1 flex-col gap-6"
           onSubmit={(e) => {
             e.preventDefault();
-            router.push(next ? stepHref(id, next.slug) : `/forecast/${id}/outputs`);
+            router.push(next ? stepHref(id, next.slug) : resultHref(id, FORECAST_STEPS[0].slug));
           }}
         >
           {children}
@@ -293,8 +308,48 @@ export function WorkspacePage({ id, slug, children }: { id: string; slug: string
         )}
         <Button variant="secondary" type="reset" form={formId}>Clear</Button>
         <Button type="submit" form={formId}>
-          {next ? `Next Step: ${next.label}` : "Save & View Outputs"} <Icon name="arrow-right" />
+          {next ? `Next Step: ${next.label}` : "Save & View Results"} <Icon name="arrow-right" />
         </Button>
+      </ActionBar>
+    </FlowFrame>
+  );
+}
+
+/**
+ * Results-phase screen: the same breadcrumb, project card and strip as the Input flow, over every step,
+ * then the read-only step body and Previous / Next between result steps.
+ */
+export function ResultsPage({ id, slug, children }: { id: string; slug: string; children: React.ReactNode }) {
+  const i = FORECAST_STEPS.findIndex((s) => s.slug === slug);
+  const prev = FORECAST_STEPS[i - 1];
+  const next = FORECAST_STEPS[i + 1];
+  return (
+    <FlowFrame>
+      <Breadcrumb trail={["Forecast Results", FORECAST_STEPS[i].label]} />
+      <div className="flex min-w-0 flex-col gap-6">
+        <FlowHeader id={id} steps={FORECAST_STEPS} slug={slug} href={(t) => resultHref(id, t)} linkAll />
+        {children}
+      </div>
+      <ActionBar note="Calculated results, read-only. Change assumptions on the matching Input step.">
+        {prev ? (
+          <Link href={resultHref(id, prev.slug)} className={buttonClass("prev")}>
+            <Icon name="arrow-left" /> Previous: {prev.label}
+          </Link>
+        ) : (
+          <Link href={stepHref(id, "market-channel")} className={buttonClass("prev")}>
+            <Icon name="arrow-left" /> Back to Inputs
+          </Link>
+        )}
+        <Link href={stepHref(id, slug)} className={buttonClass("secondary")}>Edit inputs for this step</Link>
+        {next ? (
+          <Link href={resultHref(id, next.slug)} className={buttonClass("primary")}>
+            Next: {next.label} <Icon name="arrow-right" />
+          </Link>
+        ) : (
+          <Link href={`/forecast/${id}/outputs`} className={buttonClass("primary")}>
+            View Outputs <Icon name="arrow-right" />
+          </Link>
+        )}
       </ActionBar>
     </FlowFrame>
   );

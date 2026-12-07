@@ -39,7 +39,7 @@ export const SETUP_FIELDS: SetupField[] = [
   { id: "scenario", page: "scope", label: "Scenario", options: ["Base", "Upside", "Downside"], value: "Base" },
   { id: "indication", page: "scope", label: "Indication", value: "Type 2 Diabetes" },
   { id: "therapy-area", page: "scope", label: "Therapy Area", options: THERAPY_AREAS, value: "Oncology" },
-  { id: "atc-code", page: "scope", label: "ATC Code", options: ["ATC1", "ATC2", "ATC3", "NA"], value: "ATC1" },
+  { id: "atc-code", page: "scope", label: "ATC Code", options: ["ATC1", "ATC2", "ATC3", "ATC4", "NA"], value: "ATC1" },
   { id: "nfc-code", page: "scope", label: "NFC Code", options: ["NFC1", "NFC2", "NFC3", "NA"], value: "NFC1" },
   { id: "volume-definition", page: "scope", label: "Volume Definition", options: ["SU", "Units"], value: "SU" },
   { id: "product-lifecycle", page: "launch-lifecycle", label: "Product Life cycle", options: ["Initial", "Before L-3", "After L-3"], value: "Initial" },
@@ -62,9 +62,9 @@ export const BASE_SKUS: SetupSku[] = [
 ];
 
 /** Market & Channel Segmentation: segmentation type and the checked options, as "Group - Option". */
-export const SEGMENT_TYPES = ["Product Type", "Payer", "Procurement", "Sub-national or Provinces"];
+export const SEGMENT_TYPES = ["Product Type", "Payer", "Procurement", "Molecule", "Sub-national or Provinces"];
 export const SEGMENT_GROUPS: { name: string; leaves: string[] }[] = [
-  { name: "Product Type", leaves: ["Retail", "Hospital"] }, { name: "Payer", leaves: ["Public", "Private", "Medicare", "Medicaid"] }, { name: "Procurement", leaves: ["Tender", "Non - Tender"] },
+  { name: "Product Type", leaves: ["Retail", "Hospital"] }, { name: "Payer", leaves: ["Public", "Private", "Medicare", "Medicaid"] }, { name: "Procurement", leaves: ["Tender", "Non - Tender"] }, { name: "Molecule", leaves: ["Semaglutide"] },
 ];
 /** A segmentation field with no options of its own: ticked as a whole. */
 export const SUBNATIONAL = "Sub-national or Provinces";

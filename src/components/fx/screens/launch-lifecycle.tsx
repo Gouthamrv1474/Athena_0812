@@ -23,7 +23,7 @@ export function LaunchLifecycleScreen({ id }: { id: string }) {
       title="Launch & Lifecycle Configuration"
       subtitle="Provide lifecycle stage, launch timelines, competition metrics, and probability of success parameters."
     >
-      <ScopeFields fields={FIELDS} />
+      <ScopeFields fields={FIELDS} step="launch-lifecycle" />
       <Callout icon="callout-rocket" title="About Launch & Lifecycle Configuration">
         Configure exclusivity loss milestones, generic entry wave position, and technical &amp; intellectual property probabilities of success to calibrate market uptake velocity.
       </Callout>
