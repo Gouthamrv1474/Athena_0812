@@ -4,6 +4,8 @@ import * as React from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Check, ChevronDown, ClipboardCheck, UserCircle2 } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { useLandingPersona } from "@/components/dashboard/landing-persona";
+import { landingPersonaFromSlug } from "@/lib/landing-config";
 import { PERSONAS, getPersona, type PersonaSlug } from "@/lib/persona-data";
 import { cn } from "@/lib/utils";
 import { useGovernance } from "@/components/governance/governance-store";
@@ -14,6 +16,7 @@ export function PersonaSwitcher() {
   const pathname = usePathname();
   const reviewIdentity = useReviewIdentity();
   const router = useRouter();
+  const { setPersonaId, config: landingConfig } = useLandingPersona();
   const [open, setOpen] = React.useState(false);
   const containerRef = React.useRef<HTMLDivElement>(null);
 
@@ -22,7 +25,8 @@ export function PersonaSwitcher() {
   const onGovernance = pathname.startsWith("/governance");
   const personaMatch = pathname.match(/\/persona\/([a-z-]+)/);
   const governanceSlug = (actor === "country-colead" ? "country" : actor) as PersonaSlug;
-  const activeSlug = (personaMatch ? personaMatch[1] : onGovernance ? governanceSlug : "fc-coe") as PersonaSlug;
+  const onHome = pathname === "/";
+  const activeSlug = (onHome ? landingConfig.personaSlug : personaMatch ? personaMatch[1] : onGovernance ? governanceSlug : "fc-coe") as PersonaSlug;
   const isReviewer = pathname.startsWith("/review");
   const persona = getPersona(activeSlug) || PERSONAS[1];
   const currentPersona = isReviewer ? {
@@ -48,6 +52,11 @@ export function PersonaSwitcher() {
 
   const handleSelectPersona = (slug: PersonaSlug) => {
     setOpen(false);
+    const landingPersona = landingPersonaFromSlug(slug);
+    if (onHome && landingPersona) {
+      setPersonaId(landingPersona);
+      return;
+    }
     // On the governance pages the switcher changes who you are acting as, without leaving the page.
     if (onGovernance) setActor(slug as ActorId);
     else router.push(`/persona/${slug}`);
@@ -77,7 +86,7 @@ export function PersonaSwitcher() {
               {currentPersona.representativeUser.name}
             </span>
             <span className="rounded bg-navy-100 px-1 py-0.5 text-[10px] font-medium text-navy-700">
-              {currentPersona.shortLabel}
+              {onHome ? landingConfig.roleLabel : currentPersona.shortLabel}
             </span>
           </div>
           <p className="mt-0.5 max-w-[130px] truncate text-[11px] text-muted-foreground">
