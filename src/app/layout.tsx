@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Jost } from "next/font/google";
 import "./globals.css";
+import { LandingPersonaProvider } from "@/components/dashboard/landing-persona";
 import { GovernanceProvider } from "@/components/governance/governance-store";
 import { TourProvider } from "@/components/tour/tour-context";
 import { TourPanel } from "@/components/tour/tour-panel";
@@ -24,12 +25,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${jost.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <GovernanceProvider>
-          <TourProvider>
-            {children}
-            <TourPanel />
-          </TourProvider>
-        </GovernanceProvider>
+        <LandingPersonaProvider>
+          <GovernanceProvider>
+            <TourProvider>
+              {children}
+              <TourPanel />
+            </TourProvider>
+          </GovernanceProvider>
+        </LandingPersonaProvider>
       </body>
     </html>
   );

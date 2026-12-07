@@ -12,6 +12,7 @@ import {
   Lightbulb,
   ShieldCheck,
   SlidersHorizontal,
+  UserPlus,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -23,6 +24,7 @@ const WORKSPACE: Item[] = [
   { label: "Dashboard", href: "/", icon: LayoutDashboard },
   { label: "Demos", href: "/demos", icon: Presentation, match: "/demos" },
   { label: "Forecasts", href: "/forecast/sdz-ustekinumab/scope", icon: FileStack, match: "/forecast" },
+  { label: "Assign Co-owners", href: "/forecast/new/assign-co-owners", icon: UserPlus, match: "/assign-co-owners" },
   { label: "Review", href: "/review", icon: ClipboardCheck, match: "/review" },
   { label: "Personas", href: "/persona", icon: Users, match: "/persona" },
 ];
@@ -40,11 +42,17 @@ function NavGroup({ title, items, pathname }: { title: string; items: Item[]; pa
       <p className="px-3 pb-2 text-[11px] font-semibold text-navy-300">{title}</p>
       <ul className="space-y-0.5">
         {items.map((item) => {
-          const active = item.href
+          const matches = item.href
             ? item.match
-              ? pathname.startsWith(item.match)
+              ? pathname.includes(item.match)
               : pathname === item.href
             : false;
+          const closer = items.some((other) => {
+            if (other === item || !other.href) return false;
+            const otherMatch = other.match ? pathname.includes(other.match) : pathname === other.href;
+            return otherMatch && (other.match ?? other.href).length > (item.match ?? item.href ?? "").length;
+          });
+          const active = matches && !closer;
           const base = "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors";
           const Icon = item.icon;
           return (

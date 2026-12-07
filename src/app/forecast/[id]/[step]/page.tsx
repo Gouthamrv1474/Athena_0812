@@ -6,6 +6,7 @@ import { ScopeScreen } from "@/components/fx/screens/scope";
 import { LaunchLifecycleScreen } from "@/components/fx/screens/launch-lifecycle";
 import { SkuPackScreen } from "@/components/fx/screens/sku-pack";
 import { MarketChannelScreen } from "@/components/fx/screens/market-channel";
+import { AssignCoOwnersScreen } from "@/components/fx/screens/assign-co-owners";
 import { MarketEstimationScreen } from "@/components/fx/screens/market-estimation";
 import { MarketEventsScreen } from "@/components/fx/screens/market-events";
 import { MarketSegmentationScreen } from "@/components/fx/screens/market-segmentation";
@@ -17,6 +18,7 @@ const SCREENS: Record<string, React.ComponentType<{ id: string }>> = {
   "launch-lifecycle": LaunchLifecycleScreen,
   "sku-pack": SkuPackScreen,
   "market-channel": MarketChannelScreen,
+  "assign-co-owners": AssignCoOwnersScreen,
   "market-estimation": MarketEstimationScreen,
   "market-events": MarketEventsScreen,
   "market-segmentation": MarketSegmentationScreen,

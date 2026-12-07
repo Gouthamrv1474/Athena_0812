@@ -5,7 +5,9 @@ import { SETUP_STEPS } from "./steps.ts";
 // The screens are static and not connected to saved data, so Version 1 here is the screens' default state.
 
 export type SetupPageSlug = "scope" | "launch-lifecycle" | "sku-pack" | "market-channel";
-export const SETUP_PAGES: { slug: SetupPageSlug; label: string }[] = SETUP_STEPS.map((step) => ({ slug: step.slug as SetupPageSlug, label: step.label }));
+export const SETUP_PAGES: { slug: SetupPageSlug; label: string }[] = SETUP_STEPS
+  .filter((step) => step.slug !== "assign-co-owners")
+  .map((step) => ({ slug: step.slug as SetupPageSlug, label: step.label }));
 export const setupPageLabel = (slug: string) => SETUP_PAGES.find((page) => page.slug === slug)?.label ?? slug;
 
 export const THERAPY_AREAS = [

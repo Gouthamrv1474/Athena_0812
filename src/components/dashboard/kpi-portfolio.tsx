@@ -35,8 +35,16 @@ const chartConfig = { sales: { label: "Sales ($m)", color: "var(--color-navy-500
 
 const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
 
-export function KpiPortfolio() {
-  const [scope, setScope] = React.useState<Scope>("portfolio");
+export function KpiPortfolio({
+  scope: controlledScope,
+  showNavigation = true,
+}: {
+  scope?: Scope;
+  showNavigation?: boolean;
+} = {}) {
+  const [scopeState, setScopeState] = React.useState<Scope>(controlledScope ?? "portfolio");
+  const scope = controlledScope ?? scopeState;
+  const setScope = (next: Scope) => setScopeState(next);
   const [sel, setSel] = React.useState<Selection>(DEFAULT_SELECTION);
   const [year, setYear] = React.useState<number>(DEFAULT_YEAR);
   const [picked, setPicked] = React.useState<string | null>(null);
@@ -49,6 +57,7 @@ export function KpiPortfolio() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        {showNavigation ? (
         <Tabs
           value={scope}
           onValueChange={(v) => {
@@ -62,6 +71,7 @@ export function KpiPortfolio() {
             ))}
           </TabsList>
         </Tabs>
+        ) : null}
         <div className="flex flex-wrap items-center gap-3">
           <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
             SKU

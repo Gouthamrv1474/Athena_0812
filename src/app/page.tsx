@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, CheckCircle2, Download, Plus } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CheckCircle2 } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
-import { KpiPortfolio } from "@/components/dashboard/kpi-portfolio";
+import { ForecastLandingPage } from "@/components/dashboard/landing/forecast-landing-page";
 import { PortfolioChart } from "@/components/dashboard/portfolio-chart";
 import { StageMeter } from "@/components/dashboard/stage-meter";
 import { StatusBadge } from "@/components/forecast/status-badge";
@@ -16,25 +16,7 @@ export default function Dashboard() {
   return (
     <AppShell>
       <div className="mx-auto max-w-7xl space-y-8">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-sm font-medium text-gold-700">{CYCLE.owner}</p>
-            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-navy-800">Forecast portfolio</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Sandoz net sales and volume forecasts for the {CYCLE.name}.
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <button className={cn(buttonVariants({ variant: "outline", size: "lg" }))}>
-              <Download /> Export
-            </button>
-            <Link href="/forecast/new/scope" className={cn(buttonVariants({ size: "lg" }), "bg-gold-500 text-navy-900 hover:bg-gold-400")}>
-              <Plus /> New forecast
-            </Link>
-          </div>
-        </div>
-
-        <KpiPortfolio />
+        <ForecastLandingPage />
 
         <section className="grid gap-4 lg:grid-cols-3">
           <Card className="lg:col-span-2">
@@ -75,7 +57,7 @@ export default function Dashboard() {
           </Card>
         </section>
 
-        <Card>
+        <Card id="forecasts">
           <CardHeader className="flex-row items-center justify-between">
             <div>
               <CardTitle>Forecasts</CardTitle>
