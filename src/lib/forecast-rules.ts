@@ -30,7 +30,7 @@ export function lifecycleStage(launch: string | undefined, today: Date = new Dat
 
 /** Methodology, Data source and Rationale: the same three mandatory fields on every assumption. */
 export type MethodSource = { methodology: string; dataSource: string; rationale: string };
-export const DATA_SOURCES = ["IQVIA / MIDAS", "Sanity", "Local database (e.g. Canadian pharma database)", "Standard library", "Other"];
+export const DATA_SOURCES = ["IQVIA / MIDAS", "SANITY", "Local database (e.g. Canadian pharma database)", "Standard library", "Other"];
 export function missingMethodFields(v: Partial<MethodSource>): (keyof MethodSource)[] {
   return (["methodology", "dataSource", "rationale"] as const).filter((k) => !v[k]?.trim());
 }
@@ -64,3 +64,21 @@ export const SETUP_ROLES: { id: SetupRole; label: string }[] = [
 export const toSetupRole = (v: string | null | undefined): SetupRole => (SETUP_ROLES.some((r) => r.id === v) ? (v as SetupRole) : "co-owner");
 /** The last Setup step's button: owners hand over to co-owners, everyone else creates the forecast. */
 export const finalActionLabel = (role: SetupRole) => (role === "owner" ? "Assign co-owners" : "Create forecast");
+
+/** Pasted or uploaded data: one value per month. Many lines = last number on each line (so "Jan 2026,40000" works); one line = every number on it. Headers are skipped. */
+export function parseSeries(text: string): number[] {
+  const nums = (line: string) => line.split(/[\t,;]/).map((c) => c.trim().replace(/\s/g, "")).filter((c) => c !== "" && Number.isFinite(+c)).map(Number);
+  const lines = text.split(/\r?\n/).map(nums).filter((n) => n.length);
+  return lines.length === 1 ? lines[0] : lines.map((n) => n[n.length - 1]);
+}
+
+/** Market event: name, start date, time to peak, impact and probability. Probability is only collected; it is not applied to the curve yet. */
+export type MarketEvent = { name: string; start: string; ttp: string; impact: string; probability: string };
+export function validateEvent(e: MarketEvent): string[] {
+  const errors: string[] = [];
+  if (!e.name.trim()) errors.push("Enter an event name.");
+  if (!e.start) errors.push("Enter a start date.");
+  if (e.impact.trim() === "" || !Number.isFinite(+e.impact)) errors.push("Impact must be a number.");
+  if (e.probability.trim() === "" || !Number.isFinite(+e.probability) || +e.probability < 0 || +e.probability > 100) errors.push("Probability must be 0 to 100.");
+  return errors;
+}

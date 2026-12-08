@@ -1,13 +1,11 @@
 import { useMemo, useSyncExternalStore } from "react";
+import { forecastWindow, type ForecastWindow } from "./forecast-rules";
 
 /**
- * Input-sheet edits shared with Results. Each calendar GranularMatrix publishes its 120 monthly values per row
- * (index 0 = Jun 2021); Results asks for the yearly factor `edited average / loaded value`.
+ * Input-sheet edits shared with Results. Each calendar GranularMatrix publishes its monthly values per row
+ * (index 0 = the first month of the forecast window); Results asks for the yearly factor `edited average / loaded value`.
  * ponytail: in-memory, lost on full reload. Persist (localStorage or the API) when edits must survive a refresh.
  */
-const FIRST_YEAR = 2021;
-const FIRST_MONTH = 5; // June, zero-based
-
 type Entry = { values: number[]; base: number };
 let entries: Record<string, Entry> = {};
 const listeners = new Set<() => void>();
@@ -22,7 +20,8 @@ export const getEdit = (name: string) => entries[name];
 export function yearFactor(name: string, year: number | string): number {
   const e = entries[name];
   if (!e || !e.base) return 1;
-  const from = (Number(year) - FIRST_YEAR) * 12 - FIRST_MONTH;
+  const w = currentWindow();
+  const from = (Number(year) - w.startYear) * 12 - w.startMonth;
   const slice = e.values.slice(Math.max(from, 0), Math.max(from + 12, 0));
   return slice.length ? slice.reduce((a, b) => a + b, 0) / slice.length / e.base : 1;
 }
@@ -32,6 +31,15 @@ export function useYearFactor() {
   const snap = useSyncExternalStore((cb) => { listeners.add(cb); return () => { listeners.delete(cb); }; }, () => entries, () => entries);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   return useMemo(() => (name: string, year: number | string) => yearFactor(name, year), [snap]);
+}
+
+/** The Create Forecast window, from the setup start and launch dates (defaults until they are edited). Cached so hooks get a stable object. */
+let win: ForecastWindow & { key: string } | undefined;
+export function currentWindow(): ForecastWindow {
+  const start = fieldEdits["start-date"]?.value, launch = fieldEdits["sandoz-launch-date"]?.value;
+  const key = `${start}|${launch}`;
+  if (win?.key !== key) win = { ...forecastWindow(start, launch), key };
+  return win;
 }
 
 /** Setup fields the user changed from their loaded (SANITY or default) value, shown on Results. */

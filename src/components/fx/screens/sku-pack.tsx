@@ -38,7 +38,7 @@ function EditRow({ value, onChange, action, onSubmit, placeholders }: { value: S
   );
 }
 
-/** SKU and pack details: add, edit, delete. TODO: auto-map from Sanity when available (mock rows until the pull is wired). */
+/** SKU and pack details: add, edit, delete. TODO: auto-map from SANITY when available (mock rows until the pull is wired). */
 export function SkuSection() {
   const [skus, setSkus] = React.useState(INITIAL);
   const [editing, setEditing] = React.useState<number | null>(null);

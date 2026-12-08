@@ -159,7 +159,7 @@ const FORECAST_TOUR_STEPS: TourStep[] = [
     persona: "Forecast Owner",
     title: "Volume, SKU and Segmentations",
     talkingPoints: [
-      "Pack specifications (auto-mapped from Sanity when available) and the five segmentation categories, whose sub-categories can be renamed or added to.",
+      "Pack specifications (auto-mapped from SANITY when available) and the five segmentation categories, whose sub-categories can be renamed or added to.",
       "Create Forecast ends setup and opens the five-step workspace.",
     ],
   },

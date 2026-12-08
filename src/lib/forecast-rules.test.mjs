@@ -17,8 +17,8 @@ test("life cycle is back-calculated from the launch date", () => {
 
 test("methodology, data source and rationale are all mandatory", () => {
   assert.deepEqual(missingMethodFields({}), ["methodology", "dataSource", "rationale"]);
-  assert.deepEqual(missingMethodFields({ methodology: "x", dataSource: "Sanity", rationale: "  " }), ["rationale"]);
-  assert.deepEqual(missingMethodFields({ methodology: "x", dataSource: "Sanity", rationale: "why" }), []);
+  assert.deepEqual(missingMethodFields({ methodology: "x", dataSource: "SANITY", rationale: "  " }), ["rationale"]);
+  assert.deepEqual(missingMethodFields({ methodology: "x", dataSource: "SANITY", rationale: "why" }), []);
 });
 
 test("IP dates need a date and both POS in 0-100, in D1 <= D2 <= D3 order", () => {
@@ -52,4 +52,21 @@ test("Setup fields follow the review: order, multi-selects, optional ATC, read-o
   const life = LIFECYCLE_FIELDS.map((f) => f.id);
   assert.ok(life.indexOf("ip-dates") === life.indexOf("loe-date") + 1);
   assert.ok(!life.includes("development-pos") && !life.includes("ip-pos") && !life.includes("ip-key-markets"));
+});
+
+import { parseSeries, validateEvent } from "./forecast-rules.ts";
+test("pasted or uploaded series: headers skipped, one value per month", () => {
+  assert.deepEqual(parseSeries("Month,Volume\nJan 2026,40000\nFeb 2026,40 450"), [40000, 40450]);
+  assert.deepEqual(parseSeries("1,2,3"), [1, 2, 3]);
+  assert.deepEqual(parseSeries("5\r\n6\r\n"), [5, 6]);
+  assert.deepEqual(parseSeries("abc"), []);
+});
+
+test("an event needs a name, start date, impact and a probability of 0-100", () => {
+  const ok = { name: "Competitor entry", start: "2027-01-01", ttp: "12", impact: "-20", probability: "60" };
+  assert.deepEqual(validateEvent(ok), []);
+  assert.equal(validateEvent({ ...ok, name: " " }).length, 1);
+  assert.equal(validateEvent({ ...ok, probability: "" }).length, 1);
+  assert.equal(validateEvent({ ...ok, probability: "101" }).length, 1);
+  assert.equal(validateEvent({ ...ok, probability: "0" }).length, 0);
 });

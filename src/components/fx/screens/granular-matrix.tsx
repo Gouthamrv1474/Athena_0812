@@ -3,7 +3,7 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { aggregate, buildPeriods, expandedFor, spread, visibleColumns, type Agg, type PeriodNode } from "@/lib/granularity";
-import { getEdit, publishEdits } from "@/lib/edit-store";
+import { currentWindow, getEdit, publishEdits } from "@/lib/edit-store";
 import { Dialog } from "../dialog";
 import { Button, CellInput } from "../ui";
 import { useMonthWindow } from "./month-range";
@@ -30,7 +30,6 @@ const LEVELS: { id: Level; label: string }[] = [
   { id: "month", label: "Monthly" },
 ];
 
-const FORECAST_LENGTH = 120;
 const mth = "border-y border-line-200 bg-surface-sunken py-3 px-2 text-start font-semibold text-ink-800";
 const round = (n: number) => Math.round(n * 10) / 10;
 
@@ -42,19 +41,19 @@ type Pending = { row: number; node: PeriodNode; target: number };
  * Months are the source of truth: every summary cell is the average of its months, so opening, closing and
  * reconciling never lose or invent a value. Editing a summary spreads the change over its months.
  *
- * With `calendar`, the sheet covers the 120-month forecast window (Jun 2021 to May 2031) and shows the months chosen with
- * the month-range chip. All 120 months are kept, so narrowing or widening the range never loses an edit.
+ * With `calendar`, the sheet covers the whole forecast window (setup start date to launch + 10 years) and shows the months chosen with
+ * the month-range chip. Every month of the window is kept, so narrowing or widening the range never loses an edit.
  * Without it, the sheet covers `monthCount` months from January 2026.
  */
 export function GranularMatrix({ caption, rows, monthCount, total, calendar }: { caption: string; rows: readonly GranularRow[]; monthCount: number; total?: GranularTotal; calendar?: boolean }) {
   const win = useMonthWindow();
-  const capacity = calendar ? FORECAST_LENGTH : monthCount;
+  const capacity = calendar ? currentWindow().months : monthCount;
   const offset = calendar ? win.start : 0;
   const count = calendar ? win.count : monthCount;
   const periods = React.useMemo(() => (calendar ? buildPeriods(count, win.startYear, win.startMonth) : buildPeriods(count)), [calendar, count, win.startYear, win.startMonth]);
   const seed = React.useCallback((r: number, n: number) => Array.from({ length: n }, () => rows[r].value), [rows]);
   // Start from the shared store so edits survive leaving the page (and show up on Results).
-  const [values, setValues] = React.useState<number[][]>(() => rows.map((_, r) => (calendar && getEdit(rows[r].name)?.values) || seed(r, capacity)));
+  const [values, setValues] = React.useState<number[][]>(() => rows.map((_, r) => (calendar && getEdit(rows[r].name)?.values.length === capacity && getEdit(rows[r].name)?.values) || seed(r, capacity)));
   const [edited, setEdited] = React.useState<boolean[][]>(() => values.map((row, r) => row.map((v) => v !== rows[r].value)));
   React.useEffect(() => {
     if (calendar) publishEdits(Object.fromEntries(rows.map((row, r) => [row.name, { values: values[r], base: row.value }])));

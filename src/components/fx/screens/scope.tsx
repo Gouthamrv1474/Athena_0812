@@ -15,7 +15,7 @@ const initial = (f: FieldDef): string => {
   return f.kind === "readonly" || f.kind === "ipdates" ? "" : f.value;
 };
 
-// TODO: D1/D2/D3 come from Sanity when available; these are mock values until the pull is wired.
+// TODO: D1/D2/D3 come from SANITY when available; these are mock values until the pull is wired.
 const IP_DEFAULTS: IpDate[] = [
   { date: "2027-01-01", devPos: "90", ipPos: "85" },
   { date: "2027-07-01", devPos: "85", ipPos: "70" },

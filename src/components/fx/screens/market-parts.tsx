@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Button, Icon } from "../ui";
-import { FORECAST_MONTHS, useVisibleMonths } from "./month-range";
+import { useVisibleMonths } from "./month-range";
 
 /** Outer card of the workspace matrix screens. */
 export const matrixCard = "flex flex-1 flex-col gap-6 rounded-fx-xl border border-line-200 bg-white pb-6 shadow-fx-sm";
@@ -29,8 +29,6 @@ export const ExportButton = () => (
 );
 
 export const MONTHS = ["Jan 2021", "Feb 2021", "Mar 2021", "Apr 2021", "May 2021", "Jun 2021", "Jul 2021"] as const;
-
-export { FORECAST_MONTHS };
 
 const mth = "border-y border-line-200 bg-surface-sunken py-4 ps-4 pe-2 text-start font-semibold text-ink-800";
 
