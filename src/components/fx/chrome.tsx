@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { useFieldValue } from "@/lib/edit-store";
 import { CYCLE, getForecast } from "@/lib/forecast-data";
 import { FORECAST_STEPS, SETUP_STEPS, WORKSPACE_STEPS, nextStep, resultHref, stepHref, type ForecastStep } from "@/lib/steps";
-import { SETUP_ROLES, finalActionLabel, toSetupRole } from "@/lib/forecast-rules";
+import { SETUP_ROLES, toSetupRole } from "@/lib/forecast-rules";
 import { Badge, Button, Card, Icon, RequiredPill, Tag, buttonClass } from "./ui";
 
 /** Wraps every Figma-flow screen: Inter font and the design's page background. */
@@ -63,68 +63,101 @@ export function ActionBar({ children, note }: { children: React.ReactNode; note?
 /** Primary button label per setup step. */
 const NEXT_LABEL: Record<string, string> = {
   scope: "Next Step: Volume, SKU and Segmentations",
+  "volume-sku-segmentation": "Next Step: Assign Co-owners",
+  "assign-co-owners": "Notify Co-owners & Create Forecast",
 };
 
-function SetupStepper({ id, slug }: { id: string; slug: string }) {
+function SetupStepItems({ id, slug, layout }: { id: string; slug: string; layout: "side" | "top" }) {
   const current = SETUP_STEPS.findIndex((s) => s.slug === slug);
+  return (
+    <>
+      {SETUP_STEPS.map((s, i) => {
+        const done = i < current;
+        const active = i === current;
+        const marker = (
+          <span
+            className={cn(
+              "relative z-[1] inline-flex size-7 flex-none items-center justify-center rounded-full border-2 border-line-300 bg-white text-xs leading-4 font-semibold text-ink-400",
+              done && "border-brand-600 bg-brand-600",
+              active && "border-brand-600 bg-brand-600 font-bold text-white shadow-fx-step",
+            )}
+          >
+            {done ? <Icon name="check" /> : i + 1}
+          </span>
+        );
+        const title = (
+          <span
+            className={cn(
+              "text-xs leading-4 font-medium whitespace-nowrap text-ink-500",
+              layout === "side" && "lg:whitespace-normal",
+              done && "font-semibold text-brand-600",
+              active && layout === "side" && "-ms-1.5 rounded-fx-sm bg-brand-100 px-3 py-2 font-bold tracking-[-0.025em] text-brand-600 lg:flex-1",
+              active && layout === "top" && "font-bold text-brand-600",
+            )}
+          >
+            {s.label}
+            {done && <span className="sr-only"> (completed)</span>}
+          </span>
+        );
+        const body = !active ? (
+          <Link href={stepHref(id, s.slug)} className="group flex items-center gap-2.5">
+            {marker}
+            <span className="group-hover:underline">{title}</span>
+          </Link>
+        ) : (
+          <span className="flex items-center gap-2.5">
+            {marker}
+            {title}
+          </span>
+        );
+        return (
+          <li
+            key={s.slug}
+            aria-current={active ? "step" : undefined}
+            className={cn(
+              layout === "side" && "relative flex flex-none items-center gap-3.5 lg:pb-7 lg:last:pb-0",
+              layout === "side" && i < SETUP_STEPS.length - 1 && "lg:before:absolute lg:before:inset-y-7 lg:before:start-[13px] lg:before:w-0.5 lg:before:rounded-full lg:before:bg-line-200 lg:before:content-['']",
+              layout === "top" && "flex flex-none items-center",
+            )}
+          >
+            {layout === "top" && active ? (
+              <span className="relative inline-flex rounded-xl border border-dashed border-gold-400 bg-white px-3 py-2">
+                <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-gold-100 px-2 py-0.5 text-[9px] font-bold tracking-[0.08em] text-gold-800 uppercase">New step</span>
+                {body}
+              </span>
+            ) : (
+              body
+            )}
+          </li>
+        );
+      })}
+    </>
+  );
+}
+
+function SetupStepper({ id, slug }: { id: string; slug: string }) {
   return (
     <aside aria-labelledby="steps-title" className="flex min-w-0 flex-col gap-5">
       <h2 id="steps-title" className="text-sm leading-5 font-bold tracking-[-0.025em] text-ink-900">
         Forecast Setup Steps
       </h2>
       <ol className="flex gap-6 overflow-x-auto px-1 py-2 lg:flex-col lg:gap-0 lg:overflow-visible lg:py-0 lg:ps-1">
-        {SETUP_STEPS.map((s, i) => {
-          const done = i < current;
-          const active = i === current;
-          const marker = (
-            <span
-              className={cn(
-                "relative z-[1] inline-flex size-7 flex-none items-center justify-center rounded-full border-2 border-line-300 bg-white text-xs leading-4 font-semibold text-ink-400",
-                done && "border-brand-400 bg-brand-400",
-                active && "border-brand-600 bg-brand-600 font-bold text-white shadow-fx-step",
-              )}
-            >
-              {done ? <Icon name="check" /> : i + 1}
-            </span>
-          );
-          const title = (
-            <span
-              className={cn(
-                "text-xs leading-4 font-medium whitespace-nowrap text-ink-500 lg:whitespace-normal",
-                done && "font-bold text-brand-600",
-                active && "-ms-1.5 rounded-fx-sm bg-brand-100 px-3 py-2 font-bold tracking-[-0.025em] text-brand-600 lg:flex-1",
-              )}
-            >
-              {s.label}
-              {done && <span className="sr-only"> (completed)</span>}
-            </span>
-          );
-          return (
-            <li
-              key={s.slug}
-              aria-current={active ? "step" : undefined}
-              className={cn(
-                "relative flex flex-none items-center gap-3.5 lg:pb-7 lg:last:pb-0",
-                i < SETUP_STEPS.length - 1 && "lg:before:absolute lg:before:inset-y-7 lg:before:start-[13px] lg:before:w-0.5 lg:before:rounded-full lg:before:bg-line-200 lg:before:content-['']",
-              )}
-            >
-              {/* Any step can be opened at any time. */}
-              {active ? (
-                <>
-                  {marker}
-                  {title}
-                </>
-              ) : (
-                <Link href={stepHref(id, s.slug)} className="group flex items-center gap-3.5">
-                  {marker}
-                  <span className="group-hover:underline">{title}</span>
-                </Link>
-              )}
-            </li>
-          );
-        })}
+        <SetupStepItems id={id} slug={slug} layout="side" />
       </ol>
     </aside>
+  );
+}
+
+function SetupStepperTop({ id, slug }: { id: string; slug: string }) {
+  return (
+    <nav aria-labelledby="steps-title" className="mb-6">
+      <h2 id="steps-title" className="text-sm leading-5 font-bold tracking-[-0.025em] text-ink-900">
+        Forecast Setup Steps
+      </h2>
+      <ol className="mt-4 flex items-center gap-x-7 gap-y-4 overflow-x-auto pt-3 pb-1">
+        <SetupStepItems id={id} slug={slug} layout="top" />
+      </ol>
+    </nav>
   );
 }
 
@@ -138,12 +171,14 @@ export function SetupPage({
   title,
   subtitle,
   children,
+  stepper = "side",
 }: {
   id: string;
   slug: string;
   title: string;
   subtitle: string;
   children: React.ReactNode;
+  stepper?: "side" | "top";
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -153,6 +188,45 @@ export function SetupPage({
   const next = nextStep(slug);
   const last = next?.phase !== "setup";
   const formId = `${slug}-form`;
+  const card = (
+    <Card role="group" aria-labelledby="scope-title" className="flex flex-col gap-7">
+      <div className="flex flex-col items-start gap-4 md:flex-row md:flex-wrap md:justify-between">
+        <div className="max-w-[37.625rem]">
+          <h1 id="scope-title" className="text-2xl leading-8 font-bold tracking-[-0.025em] text-ink-900">{title}</h1>
+          <p className="mt-1 text-xs leading-4 text-ink-500">{subtitle}</p>
+        </div>
+        <RequiredPill />
+      </div>
+      <form
+        id={formId}
+        className="flex flex-col gap-6"
+        onSubmit={(e) => {
+          e.preventDefault();
+          router.push(stepHref(id, next.slug));
+        }}
+      >
+        {children}
+      </form>
+    </Card>
+  );
+  const actions = (
+    <ActionBar>
+      <Button variant="secondary" type="reset" form={formId}>Clear</Button>
+      <Button type="submit" form={formId}>
+        {NEXT_LABEL[slug]} <Icon name="arrow-right" />
+      </Button>
+    </ActionBar>
+  );
+  if (stepper === "top") {
+    return (
+      <FlowFrame>
+        <Breadcrumb trail={["Forecast Setup"]} />
+        <SetupStepperTop id={id} slug={slug} />
+        {card}
+        {actions}
+      </FlowFrame>
+    );
+  }
   return (
     <FlowFrame>
       <div className="flex items-start justify-between gap-4">
@@ -168,36 +242,9 @@ export function SetupPage({
         <div className="min-w-0 lg:col-span-3">
           <SetupStepper id={id} slug={slug} />
         </div>
-        <div className="min-w-0 lg:col-span-9">
-          <Card role="group" aria-labelledby="scope-title" className="flex flex-col gap-7">
-            <div className="flex flex-col items-start gap-4 md:flex-row md:flex-wrap md:justify-between">
-              <div className="max-w-[37.625rem]">
-                <h1 id="scope-title" className="text-2xl leading-8 font-bold tracking-[-0.025em] text-ink-900">{title}</h1>
-                <p className="mt-1 text-xs leading-4 text-ink-500">{subtitle}</p>
-              </div>
-              <RequiredPill />
-            </div>
-            <form
-              id={formId}
-              className="flex flex-col gap-6"
-              onSubmit={(e) => {
-                e.preventDefault();
-                // Owner: the last action is "Assign co-owners". TODO: no co-owner assignment screen in this module; the governance workspace (step I2) is the closest.
-                router.push(last && role === "owner" ? "/governance" : stepHref(id, next.slug));
-              }}
-            >
-              {children}
-            </form>
-          </Card>
-        </div>
+        <div className="min-w-0 lg:col-span-9">{card}</div>
       </div>
-      <ActionBar>
-        <Button variant="secondary" type="reset" form={formId}>Clear</Button>
-        {role === "super-admin" && !last && <Link href={stepHref(id, WORKSPACE_STEPS[0].slug)} className={buttonClass("secondary")}>Jump to Create Forecast</Link>}
-        <Button type="submit" form={formId}>
-          {last ? finalActionLabel(role) : NEXT_LABEL[slug]} <Icon name="arrow-right" />
-        </Button>
-      </ActionBar>
+      {actions}
     </FlowFrame>
   );
 }

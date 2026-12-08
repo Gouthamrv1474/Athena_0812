@@ -14,7 +14,7 @@ export type ResultSection =
   | { kind: "series"; title: string; /** Follows the SKU Split chosen on Input. */ perSku?: boolean; rows: ResultRow[] }
   | { kind: "facts"; title: string; facts: ResultFact[] };
 export type StepResults = { title: string; note: string; sections: ResultSection[] };
-export type Results = { years: string[]; steps: Record<StepSlug, StepResults> };
+export type Results = { years: string[]; steps: Record<Exclude<StepSlug, "assign-co-owners">, StepResults> };
 
 /** Share of each SKU in the Sandoz volume (SKU 1..4); adds to 1. */
 export const SKU_WEIGHTS = [0.4, 0.3, 0.2, 0.1];

@@ -87,7 +87,7 @@ function ViewToggle({ view, setView }: { view: View; setView: (v: View) => void 
 }
 
 /** One Results step, as a section of the single Results page. The layout comes from the Input workspace; the content from `getResults`. */
-function ResultStep({ id, slug }: { id: string; slug: StepSlug }) {
+function ResultStep({ id, slug }: { id: string; slug: Exclude<StepSlug, "assign-co-owners"> }) {
   const factor = useYearFactor();
   const results = React.useMemo(() => getResults("base", factor), [factor]);
   const edits = useFieldEdits(slug);

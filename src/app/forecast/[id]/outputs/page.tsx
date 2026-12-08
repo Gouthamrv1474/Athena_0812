@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowLeft, ChevronRight } from "lucide-react";
 import { OutputsStep, type OutputsTab } from "@/components/forecast/outputs-step";
+import { SubmitForOwnerButton } from "@/components/forecast/submit-for-owner";
 import { ModelDataBoundary } from "@/components/forecast/model-data-boundary";
 import { StatusBadge } from "@/components/forecast/status-badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -51,12 +52,7 @@ async function OutputsContent({ params, searchParams }: OutputsPageProps) {
         <Link href={stepHref(id, "revenue")} className={cn(buttonVariants({ variant: "outline", size: "lg" }))}>
           <ArrowLeft /> Back to Revenue Estimation
         </Link>
-        <Link
-          href={`/review?forecast=${id}&tab=approval#review-approval`}
-          className={cn(buttonVariants({ size: "lg" }), "bg-gold-500 text-navy-900 hover:bg-gold-400")}
-        >
-          Review &amp; submit
-        </Link>
+        <SubmitForOwnerButton forecastId={id} />
       </div>
     </div>
   );

@@ -4,6 +4,7 @@ import { FORECASTS } from "@/lib/forecast-data";
 import { FORECAST_STEPS } from "@/lib/steps";
 import { ScopeScreen } from "@/components/fx/screens/scope";
 import { VolumeSkuSegmentationScreen } from "@/components/fx/screens/volume-sku-segmentation";
+import { AssignCoOwnersScreen } from "@/components/fx/screens/assign-co-owners";
 import { MarketEstimationScreen } from "@/components/fx/screens/market-estimation";
 import { MarketEventsScreen } from "@/components/fx/screens/market-events";
 import { LaunchDetailsScreen } from "@/components/fx/screens/launch-details";
@@ -12,6 +13,7 @@ import { DemandScreen, RevenueScreen } from "@/components/fx/screens/demand-reve
 const SCREENS: Record<string, React.ComponentType<{ id: string }>> = {
   scope: ScopeScreen,
   "volume-sku-segmentation": VolumeSkuSegmentationScreen,
+  "assign-co-owners": AssignCoOwnersScreen,
   "market-estimation": MarketEstimationScreen,
   "market-events": MarketEventsScreen,
   "launch-details": LaunchDetailsScreen,

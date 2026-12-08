@@ -5,7 +5,7 @@
 
 export type SetupPageSlug = "scope" | "launch-lifecycle" | "sku-pack" | "market-channel";
 // TODO: Review still compares the Setup pages as they were before the 7 Dec UI review (Bulk-up, separate SKU and segmentation pages).
-// The live Setup is now 3 steps (Volume, SKU and Segmentations is one); bring this mirror and its seed data in line in the Review session.
+// The live Setup is now 3 steps (Volume, SKU and Segmentations is one, then Assign Co-owners); bring this mirror and its seed data in line in the Review session.
 export const SETUP_PAGES: { slug: SetupPageSlug; label: string }[] = [
   { slug: "scope", label: "Scope Configuration" }, { slug: "launch-lifecycle", label: "Launch & Lifecycle Configuration" },
   { slug: "sku-pack", label: "Volume and SKU Details" }, { slug: "market-channel", label: "Market & Channel Segmentation" },

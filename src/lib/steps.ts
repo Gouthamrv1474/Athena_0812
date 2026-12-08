@@ -1,9 +1,10 @@
-/** The forecast flow: a 2-step Setup phase, then a 5-step Workspace phase. Slugs are route segments. */
+/** The forecast flow: a 3-step Setup phase, then a 5-step Workspace phase. Slugs are route segments. */
 export type ForecastStep = { slug: string; label: string; phase: "setup" | "workspace" };
 
 export const SETUP_STEPS = [
   { slug: "scope", label: "Scope Configuration", phase: "setup" },
   { slug: "volume-sku-segmentation", label: "Volume, SKU and Segmentations", phase: "setup" },
+  { slug: "assign-co-owners", label: "Assign Co-owners & Send", phase: "setup" },
 ] as const satisfies readonly ForecastStep[];
 
 export const WORKSPACE_STEPS = [
