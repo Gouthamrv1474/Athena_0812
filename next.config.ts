@@ -3,6 +3,11 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */
   devIndicators: false,
+  // Tunnel hosts (ngrok / cloudflared) must be allowed for dev assets + server actions.
+  allowedDevOrigins: ["*.ngrok-free.dev", "*.trycloudflare.com"],
+  experimental: {
+    serverActions: { allowedOrigins: ["*.ngrok-free.dev", "*.trycloudflare.com"] },
+  },
   cacheComponents: true,
   partialPrefetching: true,
   // Old forecast step URLs (before the 9-step flow) keep working.

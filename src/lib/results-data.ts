@@ -121,3 +121,28 @@ export function getResults(scenario: Scenario = "base", factor: (name: string, y
 /** Rows for one SKU: amounts follow the SKU's weight, rates stay as they are. */
 export const skuRows = (rows: ResultRow[], weight: number): ResultRow[] =>
   rows.map((r) => (r.ratio ? r : { ...r, values: r.values.map((v) => r1(v * weight)) }));
+
+/** Rows that are a level at a point in time (rates, patient counts), not an amount per year. */
+const isLevel = (r: ResultRow) => r.ratio || r.unit === "k";
+
+/**
+ * Twelve values per year for one row. A level is interpolated between year mid-points; an amount is shaped the same
+ * way, then rescaled so each year's months add back up to the yearly value.
+ * ponytail: a smooth shape, not a model output. Replace with the calculator's monthly series when it exists.
+ */
+export function monthlyValues(r: ResultRow): number[] {
+  const n = r.values.length;
+  const level = isLevel(r);
+  const at = (m: number) => {
+    const t = (m + 0.5) / 12 - 0.5; // position in years, 0 = middle of the first year
+    const i = Math.min(Math.max(Math.floor(t), 0), n - 2);
+    const f = Math.min(Math.max(t - i, 0), 1);
+    return n < 2 ? r.values[0] : r.values[i] + (r.values[i + 1] - r.values[i]) * f;
+  };
+  return r.values.flatMap((yearly, y) => {
+    const shape = Array.from({ length: 12 }, (_, k) => at(y * 12 + k));
+    if (level) return shape.map(r1);
+    const sum = shape.reduce((a, b) => a + b, 0);
+    return shape.map((v) => r1(sum ? (v / sum) * yearly : yearly / 12));
+  });
+}

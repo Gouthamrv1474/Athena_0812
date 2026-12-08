@@ -2,18 +2,23 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import { getResults, skuRows, SKU_WEIGHTS, type ResultRow, type ResultSection } from "@/lib/results-data";
+import { getResults, monthlyValues, skuRows, SKU_WEIGHTS, type ResultRow, type ResultSection } from "@/lib/results-data";
 import { useFieldEdits, useYearFactor } from "@/lib/edit-store";
 import type { StepSlug } from "@/lib/steps";
 import { ResultsPage } from "../chrome";
 import { Callout } from "../ui";
+import { AlgorithmResults } from "../screens/market-estimation";
 import { MatrixGroup, SKUS, SkuSplitShell } from "../screens/sku-split-parts";
 
 const th = "border-y border-line-200 bg-surface-sunken py-4 ps-4 pe-2 text-start font-semibold text-ink-800";
+type View = "yearly" | "monthly";
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const fmt = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 1 });
 
 /** Read-only counterpart of the Input sheets: row label by year, same table look. */
-function ResultTable({ caption, rows, years }: { caption: string; rows: ResultRow[]; years: string[] }) {
+function ResultTable({ caption, rows, years, view }: { caption: string; rows: ResultRow[]; years: string[]; view: View }) {
+  const monthly = view === "monthly";
+  const cols = monthly ? years.flatMap((y) => MON.map((m) => `${m} ${y}`)) : years;
   return (
     <div className="overflow-x-auto">
       <table className="w-max min-w-full border-collapse text-xs leading-4 text-ink-800">
@@ -22,7 +27,7 @@ function ResultTable({ caption, rows, years }: { caption: string; rows: ResultRo
           <tr>
             <th scope="col" className={cn(th, "w-56")}>Category</th>
             <th scope="col" className={th}>Unit</th>
-            {years.map((y) => <th key={y} scope="col" className={cn(th, "text-end")}>{y}</th>)}
+            {cols.map((y) => <th key={y} scope="col" className={cn(th, "text-end whitespace-nowrap")}>{y}</th>)}
           </tr>
         </thead>
         <tbody>
@@ -30,7 +35,7 @@ function ResultTable({ caption, rows, years }: { caption: string; rows: ResultRo
             <tr key={r.label} className="border-b border-line-200 last:border-b-0">
               <th scope="row" className="p-2 ps-4 text-start font-medium">{r.label}</th>
               <td className="p-2 ps-4 text-ink-500">{r.unit}</td>
-              {r.values.map((v, i) => <td key={years[i]} className="p-2 pe-2 text-end tabular-nums">{fmt(v)}</td>)}
+              {(monthly ? monthlyValues(r) : r.values).map((v, i) => <td key={cols[i]} className="p-2 pe-2 text-end tabular-nums">{fmt(v)}</td>)}
             </tr>
           ))}
         </tbody>
@@ -52,27 +57,41 @@ function Facts({ facts }: { facts: { label: string; value: string }[] }) {
   );
 }
 
-function Section({ s, split, years }: { s: ResultSection; split: "yes" | "no"; years: string[] }) {
+function Section({ s, split, years, view }: { s: ResultSection; split: "yes" | "no"; years: string[]; view: View }) {
   if (s.kind === "facts") return <MatrixGroup title={s.title} defaultOpen><Facts facts={s.facts} /></MatrixGroup>;
   if (s.perSku && split === "yes") {
     return (
       <MatrixGroup title={s.title} defaultOpen>
         {SKUS.map((k, i) => (
           <MatrixGroup key={k.n} title={`${k.n} - ${k.d}`} defaultOpen={i === 0}>
-            <ResultTable caption={`${s.title}, ${k.n}`} rows={skuRows(s.rows, SKU_WEIGHTS[i])} years={years} />
+            <ResultTable caption={`${s.title}, ${k.n}`} rows={skuRows(s.rows, SKU_WEIGHTS[i])} years={years} view={view} />
           </MatrixGroup>
         ))}
       </MatrixGroup>
     );
   }
-  return <MatrixGroup title={s.title} defaultOpen><ResultTable caption={s.title} rows={s.rows} years={years} /></MatrixGroup>;
+  return <MatrixGroup title={s.title} defaultOpen><ResultTable caption={s.title} rows={s.rows} years={years} view={view} /></MatrixGroup>;
 }
 
-/** One Results step. The layout comes from the same step list as Input; the content from `getResults`. */
+function ViewToggle({ view, setView }: { view: View; setView: (v: View) => void }) {
+  return (
+    <div className="flex items-center justify-between gap-3 border-t border-line-200 px-4 py-3">
+      <span className="text-xs leading-4 font-semibold text-ink-800">View</span>
+      <div role="group" aria-label="Results granularity" className="inline-flex rounded-fx-sm bg-surface-hover p-1">
+        {(["yearly", "monthly"] as const).map((v) => (
+          <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={cn("rounded-fx-sm px-3 py-1 text-xs font-normal text-ink-500 capitalize", view === v && "bg-white font-semibold text-ink-900 shadow-fx-xs")}>{v}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** One Results step. The layout comes from the Input workspace; the content from `getResults`. */
 export function ResultStepScreen({ id, slug }: { id: string; slug: StepSlug }) {
   const factor = useYearFactor();
   const results = React.useMemo(() => getResults("base", factor), [factor]);
   const edits = useFieldEdits(slug);
+  const [view, setView] = React.useState<View>("yearly");
   const step = results.steps[slug];
   const edited: ResultSection | null = edits.length
     ? { kind: "facts", title: "Edited inputs", facts: edits.map((e) => ({ label: e.label, value: `${e.value || "None"} (loaded: ${e.original || "None"})` })) }
@@ -83,7 +102,11 @@ export function ResultStepScreen({ id, slug }: { id: string; slug: StepSlug }) {
         readOnly
         titleId={`${slug}-results-title`}
         title={`${step.title}: Results`}
-        renderBody={(split) => (edited ? [...step.sections, edited] : step.sections).map((s) => <Section key={s.title} s={s} split={split} years={results.years} />)}
+        renderBody={(split) => [
+          <ViewToggle key="view" view={view} setView={setView} />,
+          slug === "market-estimation" && <MatrixGroup key="algo" title="Baseline volume by algorithm" defaultOpen><AlgorithmResults /></MatrixGroup>,
+          ...(edited ? [...step.sections, edited] : step.sections).map((s) => <Section key={s.title} s={s} split={split} years={results.years} view={view} />),
+        ]}
       />
       <Callout icon="callout-archive" title={`About ${step.title} results`}>{step.note}</Callout>
     </ResultsPage>

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { FORECASTS } from "@/lib/forecast-data";
-import { FORECAST_STEPS, resultHref } from "@/lib/steps";
+import { WORKSPACE_STEPS, resultHref } from "@/lib/steps";
 
 export function generateStaticParams() {
   return [...FORECASTS.map((f) => ({ id: f.id })), { id: "new" }];
@@ -8,5 +8,5 @@ export function generateStaticParams() {
 
 export default async function ResultsIndex({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  redirect(resultHref(id, FORECAST_STEPS[0].slug));
+  redirect(resultHref(id, WORKSPACE_STEPS[0].slug));
 }

@@ -71,7 +71,7 @@ export function PersonaSwitcher() {
             {currentPersona.representativeUser.initials}
           </AvatarFallback>
         </Avatar>
-        <div className="hidden text-left sm:block">
+        <div className="text-left">
           <div className="flex items-center gap-1.5 leading-none">
             <span className="text-xs font-semibold text-navy-900">
               {currentPersona.representativeUser.name}

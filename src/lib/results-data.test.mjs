@@ -19,3 +19,12 @@ test("SKU split keeps volumes adding up and leaves rates alone", () => {
   assert.equal(parts.reduce((t, p) => t + p[0].values[0], 0), 100);
   assert.deepEqual(parts[0][1].values, [30]);
 });
+
+test("Monthly view: amounts add back to the year, levels stay between neighbours", async () => {
+  const { monthlyValues } = await import("./results-data.ts");
+  const m = monthlyValues({ label: "V", unit: "k units", values: [120, 240, 360] });
+  assert.equal(m.length, 36);
+  for (let y = 0; y < 3; y++) assert.ok(Math.abs(m.slice(y * 12, y * 12 + 12).reduce((a, b) => a + b, 0) - [120, 240, 360][y]) < 0.6);
+  const s = monthlyValues({ label: "S", unit: "%", values: [10, 20], ratio: true });
+  assert.ok(s[0] >= 10 && s[23] <= 20);
+});
