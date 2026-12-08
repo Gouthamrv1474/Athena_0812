@@ -10,11 +10,10 @@ type CoOwner = {
   name: string;
   role: string;
   markets: string[];
-  lead?: boolean;
 };
 
 const STARTERS: CoOwner[] = [
-  { id: "gv", initials: "GV", name: "Dr. Gaurav Verma", role: "Head of FC CoE", markets: ["All markets"], lead: true },
+  { id: "gv", initials: "GV", name: "Dr. Gaurav Verma", role: "Head of FC CoE", markets: ["All markets"] },
   { id: "am", initials: "AM", name: "Anjali M.", role: "Forecaster", markets: ["Germany", "Netherlands"] },
   { id: "rk", initials: "RK", name: "Rishabh K.", role: "Forecaster", markets: ["France", "Belgium"] },
   { id: "sr", initials: "SR", name: "Shekhar R.", role: "Forecaster", markets: ["Italy", "Spain"] },
@@ -24,14 +23,6 @@ const STARTERS: CoOwner[] = [
 function initialsFor(name: string) {
   const letters = name.split(" ").filter(Boolean).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
   return letters || "NC";
-}
-
-function Star() {
-  return (
-    <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3.5 fill-gold-500">
-      <path d="M8 1.4l1.7 3.7 4 .5-3 2.8.8 4L8 10.6 4.5 12.4l.8-4-3-2.8 4-.5L8 1.4z" />
-    </svg>
-  );
 }
 
 export function AssignCoOwnersScreen({ id }: { id: string }) {
@@ -146,15 +137,6 @@ export function AssignCoOwnersScreen({ id }: { id: string }) {
                             >
                               <span aria-hidden="true" className="text-sm leading-none">+</span>
                               Market
-                            </button>
-                          )}
-                          {row.lead ? (
-                            <span className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-navy-800">
-                              <Star /> Lead
-                            </span>
-                          ) : (
-                            <button type="button" onClick={() => setRows((current) => current.map((item) => ({ ...item, lead: item.id === row.id })))} className="ml-auto text-[11px] font-semibold text-navy-400 hover:text-gold-700">
-                              Make lead
                             </button>
                           )}
                         </div>
