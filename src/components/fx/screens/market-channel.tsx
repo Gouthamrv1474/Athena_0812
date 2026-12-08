@@ -2,10 +2,9 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import { SetupPage } from "../chrome";
 import { Field, SelectInput } from "../form";
 import { DEFAULT_SEGMENTS, groupSelected, segKey, setSegments, useSegments, type SegmentGroup } from "../segment-store";
-import { Callout, CellInput, Chip, Icon, PlainButton } from "../ui";
+import { CellInput, Chip, Icon, PlainButton } from "../ui";
 
 const SEGMENT_TYPES = [
   "Product Type",
@@ -38,7 +37,7 @@ function TreeCheck({ label, checked, indeterminate, onChange }: { label: string;
 
 const CustomBadge = () => <span className="rounded-fx-sm bg-violet-100 px-2 py-0.5 text-[11px] leading-4 font-bold text-violet-700">Custom</span>;
 
-export function MarketChannelScreen({ id }: { id: string }) {
+export function SegmentationSection() {
   const seg = useSegments();
   const { groups } = seg;
   const checked = React.useMemo(() => new Set(seg.checked), [seg.checked]);
@@ -97,7 +96,7 @@ export function MarketChannelScreen({ id }: { id: string }) {
     const old = draft.idx >= 0 ? groups[draft.idx] : undefined;
     const oldKeys = new Set(old ? [old.name, ...old.leaves.map((l) => segKey(old.name, l))] : []);
     const added = subs.length ? subs.filter((s) => s.on).map((s) => segKey(name, s.name)) : draft.on ? [name] : [];
-    const g: SegmentGroup = { name, leaves: subs.map((s) => s.name), custom: true };
+    const g: SegmentGroup = { name, leaves: subs.map((s) => s.name), custom: old ? old.custom : true };
     setSegments({
       groups: draft.idx >= 0 ? groups.map((x, i) => (i === draft.idx ? g : x)) : [...groups, g],
       checked: [...seg.checked.filter((k) => !oldKeys.has(k)), ...added],
@@ -122,11 +121,11 @@ export function MarketChannelScreen({ id }: { id: string }) {
             checked={draft.subs.length ? draft.subs.every((s) => s.on) : draft.on}
             onChange={(e) => patchDraft({ on: e.target.checked, subs: draft.subs.map((s) => ({ ...s, on: e.target.checked })) })}
           />
-          <CellInput aria-label="Category name" placeholder="Enter Category Name" value={draft.name} onChange={(e) => patchDraft({ name: e.target.value })} className="w-48" />
-          <CustomBadge />
+          <CellInput aria-label="Category name" placeholder="Enter Category Name" value={draft.name} onChange={(e) => patchDraft({ name: e.target.value })} className="w-48" disabled={draft.idx >= 0 && !groups[draft.idx]?.custom} />
+          {(draft.idx < 0 || groups[draft.idx]?.custom) && <CustomBadge />}
           <span className="ms-auto flex">
             <PlainButton aria-label="Save category" onClick={saveDraft}><Icon name="verified" /></PlainButton>
-            <PlainButton aria-label="Discard category" onClick={() => setDraft(null)}><Icon name="trash" /></PlainButton>
+            <PlainButton aria-label="Discard changes" onClick={() => setDraft(null)}><Icon name="x" /></PlainButton>
           </span>
         </div>
         {draft.subs.map((s, k) => (
@@ -175,12 +174,11 @@ export function MarketChannelScreen({ id }: { id: string }) {
             onChange={(v) => setKeys(g.name, keysOf(g), v)}
           />
           {g.custom && <CustomBadge />}
-          {g.custom && (
-            <span className="ms-auto flex">
-              <PlainButton aria-label={`Edit ${g.name}`} onClick={() => startEdit(gi)}><Icon name="pencil" /></PlainButton>
-              <PlainButton aria-label={`Delete ${g.name}`} onClick={() => removeGroup(gi)}><Icon name="trash" /></PlainButton>
-            </span>
-          )}
+          {/* Every category: sub-categories can be renamed or added to (naming differs by market). Only custom categories can be deleted. */}
+          <span className="ms-auto flex">
+            <PlainButton aria-label={`Edit ${g.name}`} onClick={() => startEdit(gi)}><Icon name="pencil" /></PlainButton>
+            {g.custom && <PlainButton aria-label={`Delete ${g.name}`} onClick={() => removeGroup(gi)}><Icon name="trash" /></PlainButton>}
+          </span>
         </div>
         {open && leaves.length > 0 && (
           <ul className="flex flex-col ps-6">
@@ -197,12 +195,6 @@ export function MarketChannelScreen({ id }: { id: string }) {
   };
 
   return (
-    <SetupPage
-      id={id}
-      slug="market-channel"
-      title="Market & Channel Segmentation"
-      subtitle="Select distribution channels, provincial scopes, or segment targets for forecast aggregation."
-    >
       <div ref={root} className="contents">
         <div className="flex flex-col gap-1.5">
           <h2 className="mb-1.5 text-xs leading-4 font-bold text-navy-600 ">Market Segmentation</h2>
@@ -259,10 +251,6 @@ export function MarketChannelScreen({ id }: { id: string }) {
           </button>
         </div>
 
-        <Callout icon="callout-pie" title="About Market & Channel Segmentation">
-          This configuration sets distribution channel splits and provincial reimbursement scopes for final uptake modeling.
-        </Callout>
       </div>
-    </SetupPage>
   );
 }

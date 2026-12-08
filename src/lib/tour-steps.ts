@@ -155,20 +155,11 @@ const FORECAST_TOUR_STEPS: TourStep[] = [
     ],
   },
   {
-    route: `${U}/sku-pack`,
+    route: `${U}/volume-sku-segmentation`,
     persona: "Forecast Owner",
-    title: "Volume and SKU Details",
+    title: "Volume, SKU and Segmentations",
     talkingPoints: [
-      "Primary pack specifications and hospital distribution units for volume modelling.",
-      "SKU splits and new SKUs open in dialogs so the page stays a single working view.",
-    ],
-  },
-  {
-    route: `${U}/market-channel`,
-    persona: "Forecast Owner",
-    title: "Market & Channel Segmentation",
-    talkingPoints: [
-      "Distribution channels and the country scope that the forecast aggregates over.",
+      "Pack specifications (auto-mapped from Sanity when available) and the five segmentation categories, whose sub-categories can be renamed or added to.",
       "Create Forecast ends setup and opens the five-step workspace.",
     ],
   },

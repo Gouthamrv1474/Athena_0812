@@ -61,15 +61,13 @@ export function getResults(scenario: Scenario = "base", factor: (name: string, y
           { label: "Peak net sales", value: `USD ${Math.max(...o.map((x) => x.netSales))} m` },
         ] }],
       },
-      "sku-pack": {
-        title: "Volume and SKU Details",
-        note: "Sandoz volume by pack, split with the same SKU weights as the Input step.",
-        sections: [{ kind: "series", title: "Sandoz volume", perSku: true, rows: [series("Volume", "k units", (x) => x.volume)] }],
-      },
-      "market-channel": {
-        title: "Market & Channel Segmentation",
-        note: "Market volume by channel.",
-        sections: [{ kind: "series", title: "Market volume by channel", rows: DEFAULT_CHANNELS.map((c) => series(c.name, "k units", (x) => (marketVol(x) * c.share) / 100)) }],
+      "volume-sku-segmentation": {
+        title: "Volume, SKU and Segmentations",
+        note: "Sandoz volume by pack (same SKU weights as the Input step) and market volume by channel.",
+        sections: [
+          { kind: "series", title: "Sandoz volume", perSku: true, rows: [series("Volume", "k units", (x) => x.volume)] },
+          { kind: "series", title: "Market volume by channel", rows: DEFAULT_CHANNELS.map((c) => series(c.name, "k units", (x) => (marketVol(x) * c.share) / 100)) },
+        ],
       },
       "market-estimation": {
         title: "Market Estimation",

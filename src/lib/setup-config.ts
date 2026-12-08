@@ -1,11 +1,15 @@
-import { SETUP_STEPS } from "./steps.ts";
 
 // The four Forecast Setup pages as Review compares them. Field names, options and Version 1 values are copied from
 // src/components/fx/screens/{scope,launch-lifecycle,sku-pack,market-channel}.tsx (the Forecasts tab is the source of truth).
 // The screens are static and not connected to saved data, so Version 1 here is the screens' default state.
 
 export type SetupPageSlug = "scope" | "launch-lifecycle" | "sku-pack" | "market-channel";
-export const SETUP_PAGES: { slug: SetupPageSlug; label: string }[] = SETUP_STEPS.map((step) => ({ slug: step.slug as SetupPageSlug, label: step.label }));
+// TODO: Review still compares the Setup pages as they were before the 7 Dec UI review (Bulk-up, separate SKU and segmentation pages).
+// The live Setup is now 3 steps (Volume, SKU and Segmentations is one); bring this mirror and its seed data in line in the Review session.
+export const SETUP_PAGES: { slug: SetupPageSlug; label: string }[] = [
+  { slug: "scope", label: "Scope Configuration" }, { slug: "launch-lifecycle", label: "Launch & Lifecycle Configuration" },
+  { slug: "sku-pack", label: "Volume and SKU Details" }, { slug: "market-channel", label: "Market & Channel Segmentation" },
+];
 export const setupPageLabel = (slug: string) => SETUP_PAGES.find((page) => page.slug === slug)?.label ?? slug;
 
 export const THERAPY_AREAS = [

@@ -1,8 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Badge, Button, Callout, CellInput, CellTextarea, DataCard, Icon, PlainButton, td, th } from "../ui";
-import { SetupPage } from "../chrome";
+import { Badge, Button, CellInput, CellTextarea, DataCard, Icon, PlainButton, td, th } from "../ui";
 
 type Sku = { pack: string; description: string };
 
@@ -39,23 +38,19 @@ function EditRow({ value, onChange, action, onSubmit, placeholders }: { value: S
   );
 }
 
-export function SkuPackScreen({ id }: { id: string }) {
+/** SKU and pack details: add, edit, delete. TODO: auto-map from Sanity when available (mock rows until the pull is wired). */
+export function SkuSection() {
   const [skus, setSkus] = React.useState(INITIAL);
   const [editing, setEditing] = React.useState<number | null>(null);
   const [draft, setDraft] = React.useState<Sku>(EMPTY);
   const [adding, setAdding] = React.useState<Sku>(EMPTY);
 
   return (
-    <SetupPage
-      id={id}
-      slug="sku-pack"
-      title="Volume and SKU Details"
-      subtitle="Configure relevant primary pack specifications, clinical secondary packaging, and hospital distribution units for global biosimilar volume modeling."
-    >
+    <>
       <DataCard
         title={
           <>
-            Volume &amp; SKU Details <Badge tone="count">{skus.length} SKUs Configured</Badge>
+            Volume &amp; SKU details <Badge tone="count">{skus.length} SKUs Configured</Badge>
           </>
         }
         actions={
@@ -130,9 +125,7 @@ export function SkuPackScreen({ id }: { id: string }) {
           </tbody>
         </table>
       </DataCard>
-      <Callout icon="callout-archive" title="About Volume & SKU Details">
-        Defines baseline physical packs and conversion factors essential for subsequent market tier calculations and manufacturing runs.
-      </Callout>
-    </SetupPage>
+      <p className="-mt-3 text-[11px] leading-4 text-ink-500">Source: SANITY. SKU and pack details are mapped automatically when available, and stay editable.</p>
+    </>
   );
 }

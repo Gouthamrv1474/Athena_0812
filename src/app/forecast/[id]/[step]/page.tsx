@@ -4,8 +4,7 @@ import { FORECASTS } from "@/lib/forecast-data";
 import { FORECAST_STEPS } from "@/lib/steps";
 import { ScopeScreen } from "@/components/fx/screens/scope";
 import { LaunchLifecycleScreen } from "@/components/fx/screens/launch-lifecycle";
-import { SkuPackScreen } from "@/components/fx/screens/sku-pack";
-import { MarketChannelScreen } from "@/components/fx/screens/market-channel";
+import { VolumeSkuSegmentationScreen } from "@/components/fx/screens/volume-sku-segmentation";
 import { MarketEstimationScreen } from "@/components/fx/screens/market-estimation";
 import { MarketEventsScreen } from "@/components/fx/screens/market-events";
 import { MarketSegmentationScreen } from "@/components/fx/screens/market-segmentation";
@@ -15,8 +14,7 @@ import { DemandRevenueScreen } from "@/components/fx/screens/demand-revenue";
 const SCREENS: Record<string, React.ComponentType<{ id: string }>> = {
   scope: ScopeScreen,
   "launch-lifecycle": LaunchLifecycleScreen,
-  "sku-pack": SkuPackScreen,
-  "market-channel": MarketChannelScreen,
+  "volume-sku-segmentation": VolumeSkuSegmentationScreen,
   "market-estimation": MarketEstimationScreen,
   "market-events": MarketEventsScreen,
   "market-segmentation": MarketSegmentationScreen,

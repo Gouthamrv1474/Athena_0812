@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test:governance": "node scripts/run-governance-tests.mjs",
-    "test:review": "node --test src/lib/review-model.test.mjs src/lib/results-data.test.mjs",
+    "test:review": "node --test src/lib/review-model.test.mjs src/lib/results-data.test.mjs src/lib/forecast-rules.test.mjs",
     "test": "npm run test:governance && npm run test:review"
   },
   "dependencies": {

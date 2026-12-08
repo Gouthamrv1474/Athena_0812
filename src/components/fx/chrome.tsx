@@ -2,10 +2,11 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { CYCLE, getForecast } from "@/lib/forecast-data";
 import { FORECAST_STEPS, SETUP_STEPS, WORKSPACE_STEPS, nextStep, resultHref, stepHref, type ForecastStep } from "@/lib/steps";
+import { SETUP_ROLES, finalActionLabel, toSetupRole } from "@/lib/forecast-rules";
 import { Badge, Button, Card, Icon, RequiredPill, Tag, buttonClass } from "./ui";
 
 /** Wraps every Figma-flow screen: Inter font and the design's page background. */
@@ -61,9 +62,7 @@ export function ActionBar({ children, note }: { children: React.ReactNode; note?
 /** Primary button label per setup step. */
 const NEXT_LABEL: Record<string, string> = {
   scope: "Next Step: Launch Details",
-  "launch-lifecycle": "Next Step: Volume & SKU Details",
-  "sku-pack": "Next Step: Market & Channel Segmentation",
-  "market-channel": "Create Forecast",
+  "launch-lifecycle": "Next Step: Volume, SKU and Segmentations",
 };
 
 function SetupStepper({ id, slug }: { id: string; slug: string }) {
@@ -147,11 +146,24 @@ export function SetupPage({
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const search = useSearchParams();
+  // TODO: the role comes from the signed-in user. Until then it is a ?role= query parameter (owner | co-owner | super-admin), picked below.
+  const role = toSetupRole(search.get("role"));
   const next = nextStep(slug);
+  const last = next?.phase !== "setup";
   const formId = `${slug}-form`;
   return (
     <FlowFrame>
-      <Breadcrumb trail={["Forecast Setup"]} />
+      <div className="flex items-start justify-between gap-4">
+        <Breadcrumb trail={["Forecast Setup"]} />
+        <label className="flex items-center gap-2 text-xs text-ink-500">
+          Viewing as
+          <select aria-label="Viewing as" value={role} onChange={(e) => router.replace(`${pathname}?role=${e.target.value}`)} className="h-8 rounded-fx-sm border border-line-200 bg-white px-2 text-xs text-ink-800">
+            {SETUP_ROLES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
+          </select>
+        </label>
+      </div>
       <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
         <div className="min-w-0 lg:col-span-3">
           <SetupStepper id={id} slug={slug} />
@@ -170,7 +182,8 @@ export function SetupPage({
               className="flex flex-col gap-6"
               onSubmit={(e) => {
                 e.preventDefault();
-                router.push(stepHref(id, next.slug));
+                // Owner: the last action is "Assign co-owners". TODO: no co-owner assignment screen in this module; the governance workspace (step I2) is the closest.
+                router.push(last && role === "owner" ? "/governance" : stepHref(id, next.slug));
               }}
             >
               {children}
@@ -180,8 +193,9 @@ export function SetupPage({
       </div>
       <ActionBar>
         <Button variant="secondary" type="reset" form={formId}>Clear</Button>
+        {role === "super-admin" && !last && <Link href={stepHref(id, WORKSPACE_STEPS[0].slug)} className={buttonClass("secondary")}>Jump to Create Forecast</Link>}
         <Button type="submit" form={formId}>
-          {NEXT_LABEL[slug]} <Icon name="arrow-right" />
+          {last ? finalActionLabel(role) : NEXT_LABEL[slug]} <Icon name="arrow-right" />
         </Button>
       </ActionBar>
     </FlowFrame>
@@ -247,7 +261,7 @@ function ProgressStrip({ steps, slug, href, linkAll }: { steps: readonly Forecas
 }
 
 /** Project card with the step progress strip. Shared by the Input workspace and the Results pages so they stay in step. */
-export function FlowHeader({ id, steps, slug, href, linkAll }: { id: string; steps: readonly ForecastStep[]; slug: string; href: (slug: string) => string; linkAll?: boolean }) {
+export function FlowHeader({ id, steps, slug, href, linkAll, badge }: { id: string; steps?: readonly ForecastStep[]; slug?: string; href?: (slug: string) => string; linkAll?: boolean; badge?: string }) {
   const forecast = getForecast(id);
   const name = forecast ? `${forecast.product} _ ${forecast.molecule} _ ${forecast.indication} Forecast` : "New forecast";
   return (
@@ -261,11 +275,11 @@ export function FlowHeader({ id, steps, slug, href, linkAll }: { id: string; ste
           <Tag>{CYCLE.name}</Tag>
         </div>
         <div className="flex items-center gap-3">
-          <Badge tone="success" dot lg>In Progress</Badge>
+          <Badge tone="success" dot lg>{badge ?? "In Progress"}</Badge>
           <Tag plain>{forecast?.status ?? "Draft"}</Tag>
         </div>
       </div>
-      <ProgressStrip steps={steps} slug={slug} href={href} linkAll={linkAll} />
+      {steps && slug && href && <ProgressStrip steps={steps} slug={slug} href={href} linkAll={linkAll} />}
     </section>
   );
 }
@@ -290,7 +304,7 @@ export function WorkspacePage({ id, slug, children }: { id: string; slug: string
           className="flex min-w-0 flex-1 flex-col gap-6"
           onSubmit={(e) => {
             e.preventDefault();
-            router.push(next ? stepHref(id, next.slug) : resultHref(id, FORECAST_STEPS[0].slug));
+            router.push(next ? stepHref(id, next.slug) : resultHref(id, WORKSPACE_STEPS[0].slug));
           }}
         >
           {children}
@@ -302,7 +316,7 @@ export function WorkspacePage({ id, slug, children }: { id: string; slug: string
             <Icon name="arrow-left" /> Previous: {prev.label}
           </Link>
         ) : (
-          <Link href={stepHref(id, "market-channel")} className={buttonClass("prev")}>
+          <Link href={stepHref(id, "volume-sku-segmentation")} className={buttonClass("prev")}>
             <Icon name="arrow-left" /> Back to Forecast Setup
           </Link>
         )}
@@ -315,19 +329,16 @@ export function WorkspacePage({ id, slug, children }: { id: string; slug: string
   );
 }
 
-/**
- * Results-phase screen: the same breadcrumb, project card and strip as the Input flow, over every step,
- * then the read-only step body and Previous / Next between result steps.
- */
+/** Results-phase screen: the Input workspace's breadcrumb, project card and 5-step strip, with the read-only step body and Previous / Next. */
 export function ResultsPage({ id, slug, children }: { id: string; slug: string; children: React.ReactNode }) {
-  const i = FORECAST_STEPS.findIndex((s) => s.slug === slug);
-  const prev = FORECAST_STEPS[i - 1];
-  const next = FORECAST_STEPS[i + 1];
+  const i = WORKSPACE_STEPS.findIndex((s) => s.slug === slug);
+  const prev = WORKSPACE_STEPS[i - 1];
+  const next = WORKSPACE_STEPS[i + 1];
   return (
     <FlowFrame>
-      <Breadcrumb trail={["Forecast Results", FORECAST_STEPS[i].label]} />
+      <Breadcrumb trail={["Forecast Results", WORKSPACE_STEPS[i].label]} />
       <div className="flex min-w-0 flex-col gap-6">
-        <FlowHeader id={id} steps={FORECAST_STEPS} slug={slug} href={(t) => resultHref(id, t)} linkAll />
+        <FlowHeader id={id} steps={WORKSPACE_STEPS} slug={slug} href={(t) => resultHref(id, t)} linkAll />
         {children}
       </div>
       <ActionBar note="Calculated results, read-only. Change assumptions on the matching Input step.">
@@ -336,7 +347,7 @@ export function ResultsPage({ id, slug, children }: { id: string; slug: string; 
             <Icon name="arrow-left" /> Previous: {prev.label}
           </Link>
         ) : (
-          <Link href={stepHref(id, "market-channel")} className={buttonClass("prev")}>
+          <Link href={stepHref(id, "volume-sku-segmentation")} className={buttonClass("prev")}>
             <Icon name="arrow-left" /> Back to Inputs
           </Link>
         )}
