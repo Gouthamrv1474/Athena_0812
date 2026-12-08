@@ -37,7 +37,9 @@ export type InboxStatus =
   | "pending-validation"
   | "challenged"
   | "feedback"
-  | "validated";
+  | "validated"
+  | "approved"
+  | "rejected";
 
 export type ActionTone = "gold" | "navy" | "outline";
 
@@ -116,7 +118,7 @@ export const LANDING_ACTIONS: Record<LandingActionId, LandingAction> = {
   "review-forecasts": { id: "review-forecasts", label: "Review existing forecasts", tone: "outline", allowed: OWNER },
   export: { id: "export", label: "Export", tone: "outline", allowed: OWNER },
   "accept-assign": { id: "accept-assign", label: "Accept & Assign", tone: "gold", allowed: OWNER },
-  "open-forecast": { id: "open-forecast", label: "Open Forecast", tone: "navy", allowed: OWNER },
+  "open-forecast": { id: "open-forecast", label: "Open Forecast", tone: "navy", allowed: [...OWNER, ...CO_OWNER] },
   "review-submission": { id: "review-submission", label: "Review Submission", tone: "navy", allowed: OWNER },
   approve: { id: "approve", label: "Approve", tone: "gold", allowed: OWNER },
   reject: { id: "reject", label: "Reject", tone: "outline", allowed: OWNER },
@@ -152,6 +154,8 @@ export const STATUS_LABEL: Record<InboxStatus, string> = {
   challenged: "Challenged",
   feedback: "Feedback requested",
   validated: "Validated",
+  approved: "Approved",
+  rejected: "Rejected",
 };
 
 const shareAssumptions = (proposed: string, status: AssumptionDraft["status"]): AssumptionDraft[] => [
@@ -295,6 +299,40 @@ const CO_OWNER_ITEMS: InboxItem[] = [
     views: ["mine", "markets", "submission"],
     href: "/forecast/sdz-daptomycin/scope",
     assumptions: shareAssumptions("38%", "Challenged"),
+  },
+  {
+    id: "co-eda",
+    name: "SDZ-Edaravone",
+    detail: "Approved by Forecast Owner",
+    from: "Nalina Sen",
+    type: "Decision",
+    due: "18 Dec",
+    submittedOn: "8 Dec",
+    status: "approved",
+    action: "open-forecast",
+    product: "SDZ-Edaravone",
+    market: "Global",
+    cycle: "Q4 2026",
+    views: ["mine", "submission"],
+    href: "/forecast/sdz-edaravone/scope",
+    assumptions: shareAssumptions("44%", "Validated"),
+  },
+  {
+    id: "co-lira",
+    name: "SDZ-Liraglutide",
+    detail: "Rejected by Forecast Owner",
+    from: "Nalina Sen",
+    type: "Decision",
+    due: "18 Dec",
+    submittedOn: "8 Dec",
+    status: "rejected",
+    action: "edit-forecast",
+    product: "SDZ-Liraglutide",
+    market: "Germany",
+    cycle: "Q4 2026",
+    views: ["mine", "submission"],
+    href: "/forecast/sdz-liraglutide/scope",
+    assumptions: shareAssumptions("36%", "Challenged"),
   },
 ];
 

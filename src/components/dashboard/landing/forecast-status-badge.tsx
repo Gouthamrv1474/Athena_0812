@@ -13,6 +13,8 @@ const STATUS_CLASS: Record<InboxStatus, string> = {
   challenged: "bg-gold-50 text-gold-800 ring-1 ring-gold-300",
   feedback: "bg-navy-50 text-navy-700",
   validated: "bg-navy-50 text-navy-800 ring-1 ring-navy-200",
+  approved: "bg-success-bg text-success-700 ring-1 ring-success-border",
+  rejected: "bg-danger-bg text-danger-text ring-1 ring-danger-border",
 };
 
 export function ForecastStatusBadge({ status }: { status: InboxStatus }) {

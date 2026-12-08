@@ -18,6 +18,7 @@ import { ForecastKpiCards } from "./forecast-kpi-cards";
 import { PersonaNavigation } from "./persona-navigation";
 import { PersonaPageHeader } from "./persona-page-header";
 import { WaitingOnMeInbox } from "./waiting-on-me-inbox";
+import { coOwnerInboxItem, consumeCoOwnerDecision, consumeFreshOwnerSubmission, ownerInboxItem, readDecisions, readOwnerSubmission, recordOwnerDecision, type TrackedSubmission } from "@/lib/owner-submission";
 
 const ASSUMPTION_ACTIONS = new Set<LandingActionId>([
   "review-assumptions",
@@ -42,15 +43,56 @@ export function ForecastLandingPage() {
   const [panel, setPanel] = React.useState<Panel>(null);
   const [drafts, setDrafts] = React.useState<AssumptionDraft[]>([]);
   const [notice, setNotice] = React.useState<{ tone: "info" | "success" | "error"; title: string; body: string } | null>(null);
+  const [submitted, setSubmitted] = React.useState<TrackedSubmission | null>(null);
+  const [decisions, setDecisions] = React.useState<TrackedSubmission[]>([]);
 
   React.useEffect(() => {
     setTab(config.tabs[0].id);
     setPanel(null);
+    const fresh = consumeFreshOwnerSubmission();
+    const decidedProduct = consumeCoOwnerDecision();
+    const pending = readOwnerSubmission();
+    const saved = readDecisions();
+    setSubmitted(pending);
+    setDecisions(saved);
+    if (personaId === "owner" && fresh) {
+      setNotice({
+        tone: "success",
+        title: "Forecast submitted",
+        body: `${fresh.name} is in Waiting on me. Review Submission lets the Forecast Owner accept it.`,
+      });
+      return;
+    }
+    const decided = saved.find((item) => item.product === decidedProduct);
+    if (personaId === "co-owner" && decided?.decision) {
+      setNotice({
+        tone: decided.decision === "approved" ? "success" : "info",
+        title: decided.decision === "approved" ? "Forecast approved" : "Forecast rejected",
+        body: `${decided.name} is at the top of Waiting on me with status ${decided.decision === "approved" ? "Approved" : "Rejected"}.`,
+      });
+      return;
+    }
     setNotice(null);
-  }, [config]);
+  }, [config, personaId]);
 
   const activeTab = config.tabs.find((item) => item.id === tab) ?? config.tabs[0];
-  const source = LANDING_INBOX[personaId];
+  const decidedProducts = new Set(decisions.map((item) => item.product));
+  const pendingRow = submitted && !submitted.decision && !decidedProducts.has(submitted.product) ? ownerInboxItem(submitted) : null;
+  const source = personaId === "owner"
+    ? [
+        ...(pendingRow ? [pendingRow] : []),
+        ...decisions.map(ownerInboxItem),
+        ...LANDING_INBOX.owner.filter((item) => item.id !== pendingRow?.id && !decidedProducts.has(item.product) && !decisions.some((decision) => decision.id === item.id)),
+      ]
+    : personaId === "co-owner"
+      ? [
+          ...decisions.flatMap((item) => {
+            const row = coOwnerInboxItem(item);
+            return row ? [row] : [];
+          }),
+          ...LANDING_INBOX["co-owner"].filter((item) => !decidedProducts.has(item.product)),
+        ]
+      : LANDING_INBOX[personaId];
   const visible = source.filter((item) => personaId === "owner" || item.views.includes(activeTab.id));
 
   const deny = (action: LandingActionId) => {
@@ -173,8 +215,13 @@ export function ForecastLandingPage() {
               router.push(panel.item.href);
               return;
             }
-            const outcome = action === "approve" ? "Approved by the Forecast Owner." : action === "reject" ? "Rejected by the Forecast Owner." : "Sent back for changes. Country validation is unchanged.";
-            setNotice({ tone: "success", title: landingAction(action).label, body: `${panel.item.name}: ${outcome} This phase does not update the forecast record.` });
+            if (action === "approve" || action === "reject") {
+              recordOwnerDecision(action === "approve" ? "approved" : "rejected", panel.item);
+              setSubmitted(readOwnerSubmission());
+              setDecisions(readDecisions());
+            }
+            const outcome = action === "approve" ? "Approved by the Forecast Owner. The Co-owner list now shows Approved." : action === "reject" ? "Rejected by the Forecast Owner. The Co-owner list now shows Rejected." : "Sent back for changes. Country validation is unchanged.";
+            setNotice({ tone: "success", title: landingAction(action).label, body: `${panel.item.name}: ${outcome}` });
             closePanel();
           }}
         />
