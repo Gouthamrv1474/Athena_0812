@@ -3,22 +3,24 @@
 import * as React from "react";
 import { Badge, Button, CellInput, CellTextarea, DataCard, Icon, PlainButton, td, th } from "../ui";
 
-type Sku = { pack: string; description: string };
+type Sku = { form: string; strength: string; size: string; description: string };
+const FORMS = ["Pre-filled pen", "Pre-filled syringe", "Vial", "Tablet", "Capsule"];
+/** Pack details follow one convention: dosage form, strength, pack size. E.g. "Pre-filled pen (0.25 mg) 1". */
+const packOf = (s: Sku) => `${s.form} (${s.strength}) ${s.size}`.trim();
 
 const LOREM = "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.";
 const INITIAL: Sku[] = [
-  { pack: "1 Pre-filled pen (0.25 mg)", description: LOREM },
-  { pack: "1 Pre-filled Syring (0.25 mg)", description: LOREM },
-  { pack: "1 VIAL (0.25 mg)", description: "" },
+  { form: "Pre-filled pen", strength: "0.25 mg", size: "1", description: LOREM },
+  { form: "Pre-filled syringe", strength: "0.25 mg", size: "1", description: LOREM },
+  { form: "Vial", strength: "0.25 mg", size: "1", description: "" },
 ];
-const EMPTY: Sku = { pack: "", description: "" };
+const EMPTY: Sku = { form: "", strength: "", size: "", description: "" };
 
-const COLS = ["w-[26%]", "w-[46%]", "w-[14%]", "w-[14%]"];
+const COLS = ["w-[36%]", "w-[36%]", "w-[14%]", "w-[14%]"];
 
-/** "1 VIAL (0.25 mg)": the trailing strength is shown bold on its own line when there is one. */
-function PackLabel({ pack }: { pack: string }) {
-  const m = /^(.*?)\s*(\([^)]*\))$/.exec(pack);
-  return m ? <>{m[1]} <b className="font-bold text-ink-900">{m[2]}</b></> : <>{pack}</>;
+/** "Vial (0.25 mg) 1": the strength is shown bold. */
+function PackLabel({ sku }: { sku: Sku }) {
+  return <>{sku.form} <b className="font-bold text-ink-900">({sku.strength})</b> <span className="text-ink-500">· Pack size: {sku.size}</span></>;
 }
 
 /** Editable row: used both to edit an existing SKU ("Update") and to add one ("Done"). */
@@ -26,7 +28,12 @@ function EditRow({ value, onChange, action, onSubmit, placeholders }: { value: S
   return (
     <tr>
       <td className="p-3 align-top">
-        <CellInput aria-label="Pack details" value={value.pack} placeholder={placeholders ? "Enter Details" : undefined} onChange={(e) => onChange({ ...value, pack: e.target.value })} />
+        <div className="flex gap-1.5">
+          <CellInput aria-label="Dosage form" list="sku-forms" value={value.form} placeholder="Dosage form" onChange={(e) => onChange({ ...value, form: e.target.value })} />
+          <CellInput aria-label="Strength" value={value.strength} placeholder="Strength, e.g. 0.25 mg" onChange={(e) => onChange({ ...value, strength: e.target.value })} />
+          <CellInput aria-label="Pack size" value={value.size} placeholder="Pack size, e.g. 1" onChange={(e) => onChange({ ...value, size: e.target.value })} />
+        </div>
+        <datalist id="sku-forms">{FORMS.map((x) => <option key={x} value={x} />)}</datalist>
       </td>
       <td colSpan={2} className="p-3 align-top">
         <CellTextarea aria-label="Description (optional)" value={value.description} placeholder={placeholders ? "Enter Description" : undefined} onChange={(e) => onChange({ ...value, description: e.target.value })} />
@@ -66,7 +73,7 @@ export function SkuSection() {
           <colgroup>{COLS.map((c) => <col key={c} className={c} />)}</colgroup>
           <thead>
             <tr>
-              <th scope="col" className={th}>Pack Details</th>
+              <th scope="col" className={th}>Pack Details <small className="block font-normal tracking-normal normal-case">(Dosage form, strength, pack size)</small></th>
               <th scope="col" className={th}>
                 Description <small className="block font-normal tracking-normal normal-case">(Optional)</small>
               </th>
@@ -89,13 +96,13 @@ export function SkuSection() {
                 />
               ) : (
                 <tr key={i}>
-                  <td className={td}><PackLabel pack={s.pack} /></td>
+                  <td className={td}><PackLabel sku={s} /></td>
                   <td className={td}><span className="text-ink-500">{s.description || "-"}</span></td>
                   <td className={td}><Badge dot>Active</Badge></td>
                   <td className={td}>
                     <div className="flex gap-1">
                       <PlainButton
-                        aria-label={`Edit ${s.pack}`}
+                        aria-label={`Edit ${packOf(s)}`}
                         onClick={() => {
                           setEditing(i);
                           setDraft(s);
@@ -103,7 +110,7 @@ export function SkuSection() {
                       >
                         <Icon name="pencil" />
                       </PlainButton>
-                      <PlainButton aria-label={`Delete ${s.pack}`} onClick={() => setSkus(skus.filter((_, j) => j !== i))}>
+                      <PlainButton aria-label={`Delete ${packOf(s)}`} onClick={() => setSkus(skus.filter((_, j) => j !== i))}>
                         <Icon name="trash" />
                       </PlainButton>
                     </div>
@@ -117,7 +124,7 @@ export function SkuSection() {
               action="Done"
               placeholders
               onSubmit={() => {
-                if (!adding.pack.trim()) return;
+                if (!adding.form.trim() || !adding.strength.trim() || !adding.size.trim()) return;
                 setSkus([...skus, adding]);
                 setAdding(EMPTY);
               }}
@@ -125,7 +132,7 @@ export function SkuSection() {
           </tbody>
         </table>
       </DataCard>
-      <p className="-mt-3 text-[11px] leading-4 text-ink-500">Source: SANITY. SKU and pack details are mapped automatically when available, and stay editable.</p>
+      <p className="-mt-3 text-[11px] leading-4 text-ink-500">SKU and pack details are mapped automatically when available, and stay editable.</p>
     </>
   );
 }

@@ -16,7 +16,7 @@ const nextConfig: NextConfig = {
       { source: "/forecast/:id/configuration", destination: "/forecast/:id/scope", permanent: false },
       { source: "/forecast/:id/market", destination: "/forecast/:id/market-estimation", permanent: false },
       { source: "/forecast/:id/penetration", destination: "/forecast/:id/launch-details", permanent: false },
-      { source: "/forecast/:id/pricing", destination: "/forecast/:id/demand-revenue", permanent: false },
+      { source: "/forecast/:id/pricing", destination: "/forecast/:id/demand", permanent: false },
     ];
   },
   turbopack: {

@@ -222,7 +222,7 @@ export function RegionDashboard() {
                     <TableCell className="pl-6">
                       <p className="font-bold text-navy-900">{sub.country}</p>
                       <Link
-                        href={`/forecast/${sub.forecastId}/demand-revenue`}
+                        href={`/forecast/${sub.forecastId}/demand`}
                         className="text-xs text-navy-600 hover:underline"
                       >
                         {sub.product}

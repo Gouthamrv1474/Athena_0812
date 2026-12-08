@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from "react";
-import { forecastWindow, type ForecastWindow } from "./forecast-rules";
+import { DEFAULT_HORIZON_MONTHS, forecastWindow, type ForecastWindow } from "./forecast-rules";
 
 /**
  * Input-sheet edits shared with Results. Each calendar GranularMatrix publishes its monthly values per row
@@ -37,8 +37,9 @@ export function useYearFactor() {
 let win: ForecastWindow & { key: string } | undefined;
 export function currentWindow(): ForecastWindow {
   const start = fieldEdits["start-date"]?.value, launch = fieldEdits["sandoz-launch-date"]?.value;
-  const key = `${start}|${launch}`;
-  if (win?.key !== key) win = { ...forecastWindow(start, launch), key };
+  const months = Number(fieldEdits["horizon-months"]?.value) || DEFAULT_HORIZON_MONTHS;
+  const key = `${start}|${launch}|${months}`;
+  if (win?.key !== key) win = { ...forecastWindow(start, launch, months), key };
   return win;
 }
 
@@ -56,4 +57,9 @@ export function setFieldEdit(e: FieldEdit) {
 export function useFieldEdits(step: string): FieldEdit[] {
   const snap = useSyncExternalStore((cb) => { listeners.add(cb); return () => { listeners.delete(cb); }; }, () => fieldEdits, () => fieldEdits);
   return useMemo(() => Object.values(snap).filter((e) => e.step === step), [snap, step]);
+}
+
+/** Live value of one setup field (its edit, else `fallback`). */
+export function useFieldValue(id: string, fallback: string): string {
+  return useSyncExternalStore((cb) => { listeners.add(cb); return () => { listeners.delete(cb); }; }, () => fieldEdits[id]?.value ?? fallback, () => fallback);
 }

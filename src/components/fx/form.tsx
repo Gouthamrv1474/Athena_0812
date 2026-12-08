@@ -37,7 +37,6 @@ export function Field({
             </>
           )}
         </label>
-        {source && <span className="text-[11px] leading-[16.5px] whitespace-nowrap text-ink-500">Source: {source}{source === "SANITY" && " (editable)"}</span>}
       </div>
       <div className="relative flex">{children}</div>
     </div>

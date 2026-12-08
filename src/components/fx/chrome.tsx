@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { useFieldValue } from "@/lib/edit-store";
 import { CYCLE, getForecast } from "@/lib/forecast-data";
 import { FORECAST_STEPS, SETUP_STEPS, WORKSPACE_STEPS, nextStep, resultHref, stepHref, type ForecastStep } from "@/lib/steps";
 import { SETUP_ROLES, finalActionLabel, toSetupRole } from "@/lib/forecast-rules";
@@ -61,8 +62,7 @@ export function ActionBar({ children, note }: { children: React.ReactNode; note?
 
 /** Primary button label per setup step. */
 const NEXT_LABEL: Record<string, string> = {
-  scope: "Next Step: Launch Details",
-  "launch-lifecycle": "Next Step: Volume, SKU and Segmentations",
+  scope: "Next Step: Volume, SKU and Segmentations",
 };
 
 function SetupStepper({ id, slug }: { id: string; slug: string }) {
@@ -264,6 +264,8 @@ function ProgressStrip({ steps, slug, href, linkAll }: { steps: readonly Forecas
 export function FlowHeader({ id, steps, slug, href, linkAll, badge }: { id: string; steps?: readonly ForecastStep[]; slug?: string; href?: (slug: string) => string; linkAll?: boolean; badge?: string }) {
   const forecast = getForecast(id);
   const name = forecast ? `${forecast.product} _ ${forecast.molecule} _ ${forecast.indication} Forecast` : "New forecast";
+  const region = useFieldValue("geography", "Canada").split(", ").join(" / ");
+  const scenario = useFieldValue("scenario", "Base");
   return (
     <section aria-label="Forecast progress" className="rounded-fx-xl border border-line-200 bg-white shadow-fx-sm">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line-200 px-5 py-4">
@@ -271,7 +273,10 @@ export function FlowHeader({ id, steps, slug, href, linkAll, badge }: { id: stri
           <span className="flex size-12 flex-none items-center justify-center rounded-fx-lg border border-brand-border bg-brand-25">
             <Icon name="flask" />
           </span>
-          <h1 className="text-base leading-6 font-bold tracking-[-0.025em] text-ink-900">{name}</h1>
+          <div className="min-w-0">
+            <h1 className="text-base leading-6 font-bold tracking-[-0.025em] text-ink-900">{name}</h1>
+            <p className="mt-1 inline-flex rounded-fx-sm bg-brand-100 px-2.5 py-1 text-sm leading-5 font-bold text-brand-700">{region} {scenario} case Scenario Assumptions</p>
+          </div>
           <Tag>{CYCLE.name}</Tag>
         </div>
         <div className="flex items-center gap-3">
@@ -329,38 +334,34 @@ export function WorkspacePage({ id, slug, children }: { id: string; slug: string
   );
 }
 
-/** Results-phase screen: the Input workspace's breadcrumb, project card and 5-step strip, with the read-only step body and Previous / Next. */
-export function ResultsPage({ id, slug, children }: { id: string; slug: string; children: React.ReactNode }) {
-  const i = WORKSPACE_STEPS.findIndex((s) => s.slug === slug);
-  const prev = WORKSPACE_STEPS[i - 1];
-  const next = WORKSPACE_STEPS[i + 1];
+/** Results screen: all five steps stacked on one page. A top-right dropdown (and the strip) jumps to a step. */
+export function ResultsPage({ id, children }: { id: string; children: React.ReactNode }) {
+  const [active, setActive] = React.useState(WORKSPACE_STEPS[0].slug as string);
+  const jump = (slug: string) => {
+    history.replaceState(null, "", `#${slug}`);
+    document.getElementById(slug)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   return (
     <FlowFrame>
-      <Breadcrumb trail={["Forecast Results", WORKSPACE_STEPS[i].label]} />
-      <div className="flex min-w-0 flex-col gap-6">
-        <FlowHeader id={id} steps={WORKSPACE_STEPS} slug={slug} href={(t) => resultHref(id, t)} linkAll />
+      <div className="sticky top-0 z-20 -mx-5 mb-2 flex items-start justify-between gap-4 bg-white/90 px-5 pt-2 backdrop-blur lg:-mx-8 lg:px-8">
+        <Breadcrumb trail={["Forecast Results"]} />
+        <div role="group" aria-label="Jump to step" className="inline-flex rounded-fx-sm bg-surface-hover p-1">
+          {WORKSPACE_STEPS.map((s, i) => (
+            <button key={s.slug} type="button" aria-pressed={active === s.slug} onClick={() => { setActive(s.slug); jump(s.slug); }} className={cn("rounded-fx-sm px-3 py-1 text-xs font-normal whitespace-nowrap text-ink-500", active === s.slug && "bg-white font-semibold text-ink-900 shadow-fx-xs")}>{i + 1}. {s.label}</button>
+          ))}
+        </div>
+      </div>
+      <div className="flex min-w-0 flex-col gap-10">
+        <FlowHeader id={id} steps={WORKSPACE_STEPS} slug="" href={(t) => resultHref(id, t)} linkAll />
         {children}
       </div>
       <ActionBar note="Calculated results, read-only. Change assumptions on the matching Input step.">
-        {prev ? (
-          <Link href={resultHref(id, prev.slug)} className={buttonClass("prev")}>
-            <Icon name="arrow-left" /> Previous: {prev.label}
-          </Link>
-        ) : (
-          <Link href={stepHref(id, "volume-sku-segmentation")} className={buttonClass("prev")}>
-            <Icon name="arrow-left" /> Back to Inputs
-          </Link>
-        )}
-        <Link href={stepHref(id, slug)} className={buttonClass("secondary")}>Edit inputs for this step</Link>
-        {next ? (
-          <Link href={resultHref(id, next.slug)} className={buttonClass("primary")}>
-            Next: {next.label} <Icon name="arrow-right" />
-          </Link>
-        ) : (
-          <Link href={`/forecast/${id}/outputs`} className={buttonClass("primary")}>
-            View Outputs <Icon name="arrow-right" />
-          </Link>
-        )}
+        <Link href={stepHref(id, "volume-sku-segmentation")} className={buttonClass("prev")}>
+          <Icon name="arrow-left" /> Back to Inputs
+        </Link>
+        <Link href={`/forecast/${id}/outputs`} className={buttonClass("primary")}>
+          View Outputs <Icon name="arrow-right" />
+        </Link>
       </ActionBar>
     </FlowFrame>
   );

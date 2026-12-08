@@ -36,7 +36,7 @@ export const SETUP_FIELDS: SetupField[] = [
   { id: "anchor-market", page: "scope", label: "Anchor Market", options: ANCHOR_REGIONS, value: "EU5", multi: true, dependsOn: "bulk-up" },
   { id: "bulkup-parameter", page: "scope", label: "Bulk-up Parameter", options: ["Volume", "Price"], value: "Volume", dependsOn: "bulk-up" },
   { id: "l0-year", page: "scope", label: "L0 Year (Sandoz Launch Year)", value: "2027", dependsOn: "bulk-up", year: true },
-  { id: "granularity", page: "scope", label: "Forecast Granularity", options: ["Monthly", "Quarterly", "Annual"], value: "Monthly" },
+  { id: "granularity", page: "scope", label: "Forecast Granularity", options: ["Monthly", "Yearly"], value: "Monthly" },
   { id: "start-date", page: "scope", label: "Forecast Start Date", value: "2026-01-01" },
   { id: "horizon", page: "scope", label: "Forecast Horizon", options: ["L+3", "L+5", "L+7", "L+10"], value: "L+10" },
   { id: "level", page: "scope", label: "Forecast Level", options: ["Market", "Product", "SKU"], value: "Market" },
@@ -80,8 +80,8 @@ export type SetupChangeLike = { kind: string; page?: string; fieldId?: string; s
 /** Selections made on the Workspace pages that decide which input tables exist (Market Estimation methodology, SKU Split, Revenue methodology). */
 export const CONFIG_OPTIONS: Record<string, { label: string; page: string; options: string[]; value: string }> = {
   methodology: { label: "Market Estimation methodology", page: "market-estimation", options: ["Epidemiology", "Volume"], value: "Epidemiology" },
-  "sku-split": { label: "SKU Split", page: "demand-revenue", options: ["No", "Yes"], value: "No" },
-  "revenue-method": { label: "Revenue methodology", page: "demand-revenue", options: ["Cost Plus Approach", "Originator Benchmark", "Market Price Parity"], value: "Cost Plus Approach" },
+  "sku-split": { label: "SKU Split", page: "demand", options: ["No", "Yes"], value: "No" },
+  "revenue-method": { label: "Revenue methodology", page: "revenue", options: ["Cost Plus Approach", "Originator Benchmark", "Market Price Parity"], value: "Cost Plus Approach" },
 };
 /** Market Events as the page loads them: each event is a column and its properties are the rows. "Add New Event" adds the next column (Event 4, ...). */
 export const EVENT_PROPERTIES = ["Event Name", "Start Date", "TTP (Months to Peak)", "Impact"];

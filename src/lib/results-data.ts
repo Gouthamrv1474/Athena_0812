@@ -52,15 +52,6 @@ export function getResults(scenario: Scenario = "base", factor: (name: string, y
           { label: `Net sales, ${years[years.length - 1]}`, value: `USD ${o[o.length - 1].netSales} m` },
         ] }],
       },
-      "launch-lifecycle": {
-        title: "Launch & Lifecycle Configuration",
-        note: "Where the launch and lifecycle assumptions land.",
-        sections: [{ kind: "facts", title: "Launch outcomes", facts: [
-          { label: "First year of sales", value: years[0] },
-          { label: "Peak Sandoz share", value: `${peak.share} % in ${peak.year}` },
-          { label: "Peak net sales", value: `USD ${Math.max(...o.map((x) => x.netSales))} m` },
-        ] }],
-      },
       "volume-sku-segmentation": {
         title: "Volume, SKU and Segmentations",
         note: "Sandoz volume by pack (same SKU weights as the Input step) and market volume by channel.",
@@ -88,11 +79,6 @@ export function getResults(scenario: Scenario = "base", factor: (name: string, y
           return series(e.name, "k units", (x) => (x.year >= e.year ? (marketVol(x) * pct) / 100 : 0));
         }) }],
       },
-      "market-segmentation": {
-        title: "Market Segmentation",
-        note: "Sandoz volume by segment.",
-        sections: [{ kind: "series", title: "Sandoz volume by segment", perSku: true, rows: DEFAULT_CHANNELS.map((c) => series(c.name, "k units", (x) => (x.volume * c.share) / 100)) }],
-      },
       "launch-details": {
         title: "Launch Details",
         note: "Uptake after the Sandoz launch date.",
@@ -101,11 +87,18 @@ export function getResults(scenario: Scenario = "base", factor: (name: string, y
           series("Share of peak", "%", (x) => (x.share / peak.share) * 100, true),
         ] }],
       },
-      "demand-revenue": {
-        title: "Demand & Revenue Estimation",
-        note: "Demand, then revenue after gross-to-net.",
+      demand: {
+        title: "Demand Estimation",
+        note: "Sandoz share and volume, with volume split by market segment.",
         sections: [
           { kind: "series", title: "Demand Estimation", perSku: true, rows: [series("Sandoz share", "%", (x) => x.share, true), series("Sandoz volume", "k units", (x) => x.volume)] },
+          { kind: "series", title: "Sandoz volume by segment", perSku: true, rows: DEFAULT_CHANNELS.map((c) => series(c.name, "k units", (x) => (x.volume * c.share) / 100)) },
+        ],
+      },
+      revenue: {
+        title: "Revenue Estimation",
+        note: "Revenue after gross-to-net.",
+        sections: [
           { kind: "series", title: "Revenue Estimation", perSku: true, rows: [
             series("Gross sales", "USD m", (x) => x.gross),
             series("Net sales", "USD m", (x) => x.netSales),

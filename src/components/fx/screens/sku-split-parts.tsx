@@ -11,10 +11,10 @@ import { MonthRangeChip, useVisibleMonths } from "./month-range";
    matrix tables, collapsible groups and the three SKU dialogs. */
 
 
-/** SKU Split choice, set on Market Segmentation and followed (read-only) by Launch Details. */
+/** SKU Split choice, set by Add SKUs on Demand / Revenue and followed (read-only) by Launch Details. */
 let splitValue: "yes" | "no" = "no";
 const splitListeners = new Set<() => void>();
-const setSplitValue = (v: "yes" | "no") => { splitValue = v; splitListeners.forEach((l) => l()); };
+export const setSplitValue = (v: "yes" | "no") => { splitValue = v; splitListeners.forEach((l) => l()); };
 export const useSplit = () => React.useSyncExternalStore((cb) => { splitListeners.add(cb); return () => { splitListeners.delete(cb); }; }, () => splitValue, () => "no" as const);
 
 export const SKUS = [
@@ -136,7 +136,7 @@ export function SkuSplitShell({
 }: {
   titleId: string;
   title: string;
-  /** Follow the SKU Split chosen on Market Segmentation: no banner, no configuration. */
+  /** Follow the SKU Split chosen on Demand / Revenue: no banner, no configuration. */
   readOnly?: boolean;
   renderBody: (split: "yes" | "no", openNewSku: () => void) => React.ReactNode;
 }) {

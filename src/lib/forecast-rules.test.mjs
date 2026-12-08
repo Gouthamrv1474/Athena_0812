@@ -38,14 +38,14 @@ const field = (id) => [...SCOPE_FIELDS, ...LIFECYCLE_FIELDS].find((f) => f.id ==
 test("Setup fields follow the review: order, multi-selects, optional ATC, read-only life cycle", () => {
   const ids = SCOPE_FIELDS.map((f) => f.id);
   assert.ok(ids.indexOf("therapy-area") < ids.indexOf("indication") && ids.indexOf("indication") + 1 === ids.indexOf("indication-type"));
-  for (const id of ["geography", "rest-of-region", "market-granularity"]) assert.equal(field(id).kind, "multiselect");
+  for (const id of ["geography", "rest-of-region"]) assert.equal(field(id).kind, "multiselect");
   assert.equal(field("rest-of-region").allowCustom, true);
   assert.equal(field("geography").allowCustom, true);
-  assert.ok(REGION_DEFAULTS.includes("Rest of Europe") && REGION_DEFAULTS.includes("Rest of Globe"));
+  assert.ok(REGION_DEFAULTS.includes("Rest of Europe") && REGION_DEFAULTS.includes("Rest of Global"));
   assert.deepEqual(["atc1", "atc2", "atc3", "atc4"].map((id) => field(id).optional), [true, true, true, true]);
   assert.deepEqual(field("indication-type").options, ["Rare", "Non-rare"]);
   assert.deepEqual(MARKET_GRANULARITY, ["Product type", "Payer", "Procurement", "Molecule"]);
-  assert.equal(field("granularity").label, "Focus time granularity");
+  assert.deepEqual(field("granularity").options, ["Monthly", "Yearly"]);
   assert.equal(field("product-lifecycle").kind, "readonly");
   assert.equal(field("launch-type").kind, "text");
   assert.ok(!ids.includes("bulk-up") && !ids.includes("bulkup-parameter"));

@@ -11,7 +11,7 @@ export function MatrixBar({ title, titleId, lead, children }: { title: string; t
   return (
     <section aria-labelledby={titleId}>
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-col items-start gap-2">
           <h2 id={titleId} className="text-sm leading-5 font-bold text-ink-900">{title}</h2>
           {lead}
         </div>

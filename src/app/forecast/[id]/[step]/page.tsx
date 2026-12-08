@@ -3,23 +3,20 @@ import { notFound } from "next/navigation";
 import { FORECASTS } from "@/lib/forecast-data";
 import { FORECAST_STEPS } from "@/lib/steps";
 import { ScopeScreen } from "@/components/fx/screens/scope";
-import { LaunchLifecycleScreen } from "@/components/fx/screens/launch-lifecycle";
 import { VolumeSkuSegmentationScreen } from "@/components/fx/screens/volume-sku-segmentation";
 import { MarketEstimationScreen } from "@/components/fx/screens/market-estimation";
 import { MarketEventsScreen } from "@/components/fx/screens/market-events";
-import { MarketSegmentationScreen } from "@/components/fx/screens/market-segmentation";
 import { LaunchDetailsScreen } from "@/components/fx/screens/launch-details";
-import { DemandRevenueScreen } from "@/components/fx/screens/demand-revenue";
+import { DemandScreen, RevenueScreen } from "@/components/fx/screens/demand-revenue";
 
 const SCREENS: Record<string, React.ComponentType<{ id: string }>> = {
   scope: ScopeScreen,
-  "launch-lifecycle": LaunchLifecycleScreen,
   "volume-sku-segmentation": VolumeSkuSegmentationScreen,
   "market-estimation": MarketEstimationScreen,
   "market-events": MarketEventsScreen,
-  "market-segmentation": MarketSegmentationScreen,
   "launch-details": LaunchDetailsScreen,
-  "demand-revenue": DemandRevenueScreen,
+  demand: DemandScreen,
+  revenue: RevenueScreen,
 };
 
 export function generateStaticParams() {

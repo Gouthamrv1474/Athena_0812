@@ -343,7 +343,7 @@ export const FORECAST_DRIVERS: ForecastDriver[] = [
     where: "Japan Sandoz TPC, SKU 1 - 10mg Oral, 2037",
     from: "100",
     to: "91",
-    href: "/forecast/sdz-ustekinumab/demand-revenue",
+    href: "/forecast/sdz-ustekinumab/demand",
   },
 ];
 

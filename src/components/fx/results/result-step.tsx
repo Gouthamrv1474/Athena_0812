@@ -6,7 +6,7 @@ import { getResults, monthlyValues, skuRows, SKU_WEIGHTS, type ResultRow, type R
 import { useFieldEdits, useYearFactor } from "@/lib/edit-store";
 import type { StepSlug } from "@/lib/steps";
 import { ResultsPage } from "../chrome";
-import { Callout } from "../ui";
+import { WORKSPACE_STEPS } from "@/lib/steps";
 import { AlgorithmResults } from "../screens/market-estimation";
 import { MatrixGroup, SKUS, SkuSplitShell } from "../screens/sku-split-parts";
 
@@ -25,16 +25,16 @@ function ResultTable({ caption, rows, years, view }: { caption: string; rows: Re
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr>
-            <th scope="col" className={cn(th, "w-56")}>Category</th>
-            <th scope="col" className={th}>Unit</th>
+            <th scope="col" className={cn(th, "sticky left-0 z-10 w-56 min-w-56")}>Category</th>
+            <th scope="col" className={cn(th, "sticky left-56 z-10 w-24 min-w-24 shadow-[1px_0_0_var(--color-line-200)]")}>Unit</th>
             {cols.map((y) => <th key={y} scope="col" className={cn(th, "text-end whitespace-nowrap")}>{y}</th>)}
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r.label} className="border-b border-line-200 last:border-b-0">
-              <th scope="row" className="p-2 ps-4 text-start font-medium">{r.label}</th>
-              <td className="p-2 ps-4 text-ink-500">{r.unit}</td>
+              <th scope="row" className="sticky left-0 z-[1] w-56 min-w-56 bg-white p-2 ps-4 text-start font-medium shadow-[1px_0_0_var(--color-line-200)]">{r.label}</th>
+              <td className="sticky left-56 z-[1] w-24 min-w-24 bg-white p-2 ps-4 text-ink-500 shadow-[1px_0_0_var(--color-line-200)]">{r.unit}</td>
               {(monthly ? monthlyValues(r) : r.values).map((v, i) => <td key={cols[i]} className="p-2 pe-2 text-end tabular-nums">{fmt(v)}</td>)}
             </tr>
           ))}
@@ -86,8 +86,8 @@ function ViewToggle({ view, setView }: { view: View; setView: (v: View) => void 
   );
 }
 
-/** One Results step. The layout comes from the Input workspace; the content from `getResults`. */
-export function ResultStepScreen({ id, slug }: { id: string; slug: StepSlug }) {
+/** One Results step, as a section of the single Results page. The layout comes from the Input workspace; the content from `getResults`. */
+function ResultStep({ id, slug }: { id: string; slug: StepSlug }) {
   const factor = useYearFactor();
   const results = React.useMemo(() => getResults("base", factor), [factor]);
   const edits = useFieldEdits(slug);
@@ -97,7 +97,7 @@ export function ResultStepScreen({ id, slug }: { id: string; slug: StepSlug }) {
     ? { kind: "facts", title: "Edited inputs", facts: edits.map((e) => ({ label: e.label, value: `${e.value || "None"} (loaded: ${e.original || "None"})` })) }
     : null;
   return (
-    <ResultsPage id={id} slug={slug}>
+    <section id={slug} className="flex scroll-mt-20 flex-col gap-6">
       <SkuSplitShell
         readOnly
         titleId={`${slug}-results-title`}
@@ -108,7 +108,15 @@ export function ResultStepScreen({ id, slug }: { id: string; slug: StepSlug }) {
           ...(edited ? [...step.sections, edited] : step.sections).map((s) => <Section key={s.title} s={s} split={split} years={results.years} view={view} />),
         ]}
       />
-      <Callout icon="callout-archive" title={`About ${step.title} results`}>{step.note}</Callout>
+    </section>
+  );
+}
+
+/** All five Results steps on one page; ResultsPage supplies the jump menu. */
+export function ResultsAll({ id }: { id: string }) {
+  return (
+    <ResultsPage id={id}>
+      {WORKSPACE_STEPS.map((s) => <ResultStep key={s.slug} id={id} slug={s.slug} />)}
     </ResultsPage>
   );
 }

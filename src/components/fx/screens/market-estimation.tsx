@@ -9,6 +9,7 @@ import { MethodSourceFields } from "../method-source";
 import { WorkspacePage } from "../chrome";
 import { Dialog } from "../dialog";
 import { Field, SelectInput } from "../form";
+import { setFieldEdit, useFieldValue } from "@/lib/edit-store";
 import { Button, Callout, Icon, buttonClass } from "../ui";
 import { ExportButton, MatrixBar, matrixCard } from "./market-parts";
 import { GranularMatrix, toGranularRows } from "./granular-matrix";
@@ -181,20 +182,29 @@ function Chart({ algo, setAlgo, actuals = DEFAULT_ACTUALS }: { algo: Series; set
 }
 
 const cell = "border border-line-200 px-3 py-2";
-const stickyHead = "sticky z-10 bg-surface-sunken";
-const rowHead = "sticky left-0 z-10 bg-white text-start font-medium";
+const stickyHead = "sticky z-20 bg-surface-sunken shadow-[1px_0_0_var(--color-line-200)]";
+const rowHead = "sticky left-0 z-10 bg-white text-start font-medium shadow-[1px_0_0_var(--color-line-200)]";
 
 /** Every technique's monthly forecast (all run by default). With `setAlgo` a row can be clicked to select it (Results); without, the selected one is only highlighted. */
 function AlgorithmTable({ algo, setAlgo, actuals = DEFAULT_ACTUALS }: { algo: Series; setAlgo?: (a: Series) => void; actuals?: number[] }) {
   const months = useVisibleMonths();
+  const box = React.useRef<HTMLDivElement>(null);
+  const first = months.find((m) => m.idx >= HISTORY);
+  // Scroll the table sideways (not the page) so the first forecast month sits just right of the sticky Technique column.
+  const jump = () => {
+    const el = box.current, th = el?.querySelector<HTMLElement>("[data-first-forecast]");
+    if (el && th) el.scrollTo({ left: th.offsetLeft - 224, behavior: "smooth" });
+  };
   return (
-    <div className="overflow-x-auto">
+    <div>
+      {first && <div className="flex justify-end px-4 pb-2"><Button variant="tonal" sm type="button" onClick={jump}>Jump to forecast</Button></div>}
+    <div ref={box} className="overflow-x-auto">
       <table className="w-max min-w-full border-collapse text-xs leading-4 text-ink-800">
         <caption className="sr-only">Monthly baseline volume by technique</caption>
         <thead>
           <tr>
             <th scope="col" className={cn(cell, stickyHead, "left-0 w-56 text-start font-semibold text-ink-500")}>Technique</th>
-            {months.map(({ label: m }) => <th key={m} scope="col" className={cn(cell, "min-w-24 bg-surface-sunken text-start font-semibold")}>{m}</th>)}
+            {months.map(({ label: m, idx }) => <th key={m} scope="col" data-first-forecast={idx === first?.idx ? "" : undefined} className={cn(cell, "min-w-24 bg-surface-sunken text-start font-semibold")}>{m}</th>)}
           </tr>
         </thead>
         <tbody>
@@ -219,6 +229,7 @@ function AlgorithmTable({ algo, setAlgo, actuals = DEFAULT_ACTUALS }: { algo: Se
           })}
         </tbody>
       </table>
+    </div>
     </div>
   );
 }
@@ -444,8 +455,14 @@ export function MarketEstimationScreen({ id }: { id: string }) {
     </div>
   );
 
+  const scenario = useFieldValue("scenario", "Base");
   return (
     <WorkspacePage id={id} slug="market-estimation">
+      <div className="flex flex-wrap items-center gap-3 rounded-fx-lg border border-brand-border bg-brand-50 px-4 py-3">
+        <label htmlFor="f-scenario" className="text-xs leading-4 font-bold text-brand-800">Scenario <span aria-hidden className="text-req">*</span></label>
+        <SelectInput id="f-scenario" name="scenario" required options={["Base", "Upside", "Downside"]} value={scenario} onChange={(e) => setFieldEdit({ id: "scenario", step: "market-estimation", label: "Scenario", value: e.target.value, original: "Base" })} className="h-8 w-40 text-xs" />
+        <p className="text-xs leading-4 text-ink-600">Pick the scenario first. Every assumption on the input sheets is for this scenario.</p>
+      </div>
       {method === "epi" ? (
         <div className={matrixCard}>
           <MatrixBar title="Market Estimation" titleId="estimation-title" lead={lead}>

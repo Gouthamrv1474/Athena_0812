@@ -662,26 +662,24 @@ test("granularity: spreading a summary keeps the shape of the detail and reconci
 test("granularity: expanding and collapsing time never changes a value", () => {
   const p = buildPeriods(24);
   eq(p.map((y) => y.key), ["2026", "2027"]);
-  eq(p[0].children.map((q) => q.key), ["2026-Q1", "2026-Q2", "2026-Q3", "2026-Q4"]);
+  eq(p[0].children.length, 12);
   eq(visibleColumns(p, new Set()).length, 2);
-  eq(visibleColumns(p, expandedFor(p, "quarter")).length, 2 + 8);
-  eq(visibleColumns(p, expandedFor(p, "month")).length, 2 + 8 + 24);
+  eq(visibleColumns(p, expandedFor(p, "month")).length, 2 + 24);
   const short = buildPeriods(5);
   eq(short[0].months, [0, 1, 2, 3, 4]);
-  eq(short[0].children.map((q) => q.months.length), [3, 2]);
+  eq(short[0].children.length, 5);
   const months = Array(24).fill(10);
   months[14] = 22;
   eq(aggregate(p[1].months.map((m) => months[m]), "avg"), 11);
 });
 
-test("granularity: a window that starts mid-year uses calendar years and quarters", () => {
+test("granularity: a window that starts mid-year uses calendar years", () => {
   // The forecast window opens in June 2021: a part year first, then whole years, and a part year at the end.
   const p = buildPeriods(120, 2021, 5);
   eq(p.map((y) => y.label), ["2021", "2022", "2023", "2024", "2025", "2026", "2027", "2028", "2029", "2030", "2031"]);
   eq(p[0].months.length, 7);
   eq(p[10].months.length, 5);
-  eq(p[0].children.map((q) => q.label), ["Q2 2021", "Q3 2021", "Q4 2021"]);
-  eq(p[0].children[0].months.length, 1);
+  eq(p[0].children.length, 7);
   eq(p.flatMap((y) => y.months).length, 120);
   eq(visibleColumns(p, new Set()).length, 11);
   eq(visibleColumns(p, expandedFor(p, "month")).filter((c) => c.level === "month").length, 120);
@@ -689,11 +687,11 @@ test("granularity: a window that starts mid-year uses calendar years and quarter
   eq(buildPeriods(12, 2021, 5).map((y) => y.months.length), [7, 5]);
 });
 
-test("granularity: the three standard input sheets still render the Annual, Quarterly and Monthly grid (5.11)", () => {
+test("granularity: the three standard input sheets still render the Yearly and Monthly grid (5.11)", () => {
   // A redesign of these screens once dropped the grid without any test failing: the library tests do not render screens.
-  for (const f of ["market-estimation", "demand-revenue", "market-segmentation"]) {
+  for (const f of ["market-estimation", "demand-revenue"]) {
     const text = readFileSync(join(process.cwd(), "src/components/fx/screens", `${f}.tsx`), "utf8");
-    ok(/<GranularMatrix/.test(text), `${f}.tsx must render <GranularMatrix> so the sheet opens at Annual and expands to Quarterly and Monthly`);
+    ok(/<GranularMatrix/.test(text), `${f}.tsx must render <GranularMatrix> so the sheet opens at Yearly and expands to Monthly`);
   }
 });
 

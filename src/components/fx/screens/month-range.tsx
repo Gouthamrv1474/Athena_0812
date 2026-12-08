@@ -42,7 +42,7 @@ export function useVisibleMonths() {
   return React.useMemo(() => forecastMonths().slice(r.start, r.end + 1).map((label, i) => ({ label, idx: r.start + i })), [r]);
 }
 
-/** The chosen window as a start index, a length and the calendar month and year of its first month, for screens that build years and quarters from it. */
+/** The chosen window as a start index, a length and the calendar month and year of its first month, for screens that build years from it. */
 export function useMonthWindow() {
   const r = useRange();
   return React.useMemo(() => {

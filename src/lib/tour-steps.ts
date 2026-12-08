@@ -142,16 +142,7 @@ const FORECAST_TOUR_STEPS: TourStep[] = [
     talkingPoints: [
       "A forecast starts with its scope: product, molecule, therapy area, indication and workstream.",
       "Product category and program stage (Initial, Before L-3, After L-3) decide which flow and rules apply later.",
-      "Setup is four steps on the left; the action bar autosaves and moves to the next step.",
-    ],
-  },
-  {
-    route: `${U}/launch-lifecycle`,
-    persona: "Forecast Owner",
-    title: "Launch & Lifecycle Configuration",
-    talkingPoints: [
-      "Lifecycle stage, launch timelines, competition metrics and probability of success.",
-      "Penetration is measured from the launch date, so this step feeds every later calculation.",
+      "Setup is two steps on the left; the action bar autosaves and moves to the next step.",
     ],
   },
   {
@@ -182,23 +173,26 @@ const FORECAST_TOUR_STEPS: TourStep[] = [
     ],
   },
   {
-    route: `${U}/market-segmentation`,
-    persona: "FC CoE and Country",
-    title: "Market Segmentation",
-    talkingPoints: ["Channel split of the event-adjusted market. Shares total 100%."],
-  },
-  {
     route: `${U}/launch-details`,
     persona: "FC CoE and Country",
     title: "Launch Details",
     talkingPoints: ["Launch date and the penetration curve, measured in years since launch."],
   },
   {
-    route: `${U}/demand-revenue`,
+    route: `${U}/demand`,
     persona: "FC CoE and Country",
-    title: "Demand & Revenue Estimation",
+    title: "Demand Estimation",
     talkingPoints: [
-      "Demand and revenue are built from the earlier steps, with gross-to-net inputs on the revenue side.",
+      "Demand is built from the earlier steps. Add SKUs and Add Market Segmentation open the SKU and channel split.",
+      "Channel split of the event-adjusted market. Shares total 100%.",
+    ],
+  },
+  {
+    route: `${U}/revenue`,
+    persona: "FC CoE and Country",
+    title: "Revenue Estimation",
+    talkingPoints: [
+      "Revenue is built from demand, with gross-to-net inputs. Originator Benchmark is the default methodology.",
       "Save & View Outputs opens the results.",
     ],
   },

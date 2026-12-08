@@ -10,12 +10,14 @@ const SEGMENT_TYPES = [
   "Product Type",
   "Payer",
   "Procurement",
+  "Molecule",
   "Sub-national or Provinces",
 ] as const;
 
 // The design shows "Product Type" as indeterminate even though both children are checked.
 const DEFAULT_INDET = ["Product Type"];
 
+const ADD_CUSTOM = "+ Add custom category";
 const checkbox = "size-4 m-0 accent-brand-600";
 const row = "flex min-h-9 items-center gap-2 text-sm leading-5 text-ink-800";
 
@@ -44,6 +46,7 @@ export function SegmentationSection() {
   const [indet, setIndet] = React.useState(() => new Set(DEFAULT_INDET));
   const [collapsed, setCollapsed] = React.useState<Set<string>>(() => new Set());
   const [query, setQuery] = React.useState("");
+  const [type, setType] = React.useState<string>(SEGMENT_TYPES[0]);
   const [draft, setDraft] = React.useState<Draft | null>(null);
 
   const root = React.useRef<HTMLDivElement>(null);
@@ -121,7 +124,7 @@ export function SegmentationSection() {
             checked={draft.subs.length ? draft.subs.every((s) => s.on) : draft.on}
             onChange={(e) => patchDraft({ on: e.target.checked, subs: draft.subs.map((s) => ({ ...s, on: e.target.checked })) })}
           />
-          <CellInput aria-label="Category name" placeholder="Enter Category Name" value={draft.name} onChange={(e) => patchDraft({ name: e.target.value })} className="w-48" disabled={draft.idx >= 0 && !groups[draft.idx]?.custom} />
+          <CellInput aria-label="Category name" placeholder="Enter Category Name" value={draft.name} onChange={(e) => patchDraft({ name: e.target.value })} className="w-48" />
           {(draft.idx < 0 || groups[draft.idx]?.custom) && <CustomBadge />}
           <span className="ms-auto flex">
             <PlainButton aria-label="Save category" onClick={saveDraft}><Icon name="verified" /></PlainButton>
@@ -199,7 +202,7 @@ export function SegmentationSection() {
         <div className="flex flex-col gap-1.5">
           <h2 className="mb-1.5 text-xs leading-4 font-bold text-navy-600 ">Market Segmentation</h2>
           <Field id="f-segment-type" label="Select Type" className="gap-1.5">
-            <SelectInput id="f-segment-type" name="segment-type" required options={SEGMENT_TYPES} defaultValue={SEGMENT_TYPES[0]} className="text-sm text-ink-900" />
+            <SelectInput id="f-segment-type" name="segment-type" required options={[...SEGMENT_TYPES, ...groups.filter((g) => g.custom).map((g) => g.name), ADD_CUSTOM]} value={type} onChange={(e) => { if (e.target.value === ADD_CUSTOM) setDraft({ idx: -1, name: "", on: false, subs: [] }); else setType(e.target.value); }} className="text-sm text-ink-900" />
           </Field>
           <p className="text-[11px] leading-4 text-ink-500">Choose how the market is segmented for cost benchmarking.</p>
         </div>

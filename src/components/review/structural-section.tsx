@@ -66,9 +66,9 @@ function stepRows(step: string, state: SetupState): SetupRow[] {
     return [...new Set([...BASE_EVENTS, ...state.events])].map((name): SetupRow => ({ key: `event-${name}`, label: name, before: BASE_EVENTS.includes(name) ? "Present" : "Not present", current: state.events.includes(name) ? "Present" : "Removed",
       status: BASE_EVENTS.includes(name) === state.events.includes(name) ? "unchanged" : state.events.includes(name) ? "added" : "removed" }));
   }
-  // SKU Split is chosen on Market Segmentation; Launch Details and Demand & Revenue Estimation only follow it, so it is listed once, there.
-  if (step === "market-segmentation") return [pick("sku-split")];
-  if (step === "demand-revenue") return [pick("revenue-method")];
+  // SKU Split is added on Demand Estimation; Launch Details and Revenue Estimation only follow it, so it is listed once, there.
+  if (step === "demand") return [pick("sku-split")];
+  if (step === "revenue") return [pick("revenue-method")];
   return [];
 }
 

@@ -8,9 +8,11 @@ const parse = (iso: string | undefined, fallback: string) => {
   const m = /^(\d{4})-(\d{2})/.exec(iso ?? "") ?? /^(\d{4})-(\d{2})/.exec(fallback)!;
   return { year: +m[1], month: +m[2] - 1 };
 };
-export function forecastWindow(start?: string, launch?: string): ForecastWindow {
+export const DEFAULT_HORIZON_MONTHS = 240;
+export function forecastWindow(start?: string, launch?: string, months?: number): ForecastWindow {
   const s = parse(start, DEFAULT_START), l = parse(launch, DEFAULT_LAUNCH);
   // ponytail: a launch before the start still gets a 10-year tail from the start year. Confirm the rule with the business owner.
+  if (months) return { startYear: s.year, startMonth: s.month, months, endYear: s.year + Math.floor((s.month + months - 1) / 12) };
   const endYear = Math.max(l.year, s.year) + 10;
   return { startYear: s.year, startMonth: s.month, months: (endYear - s.year) * 12 + 12 - s.month, endYear };
 }

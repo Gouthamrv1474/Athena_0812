@@ -43,13 +43,13 @@ export function sharesAddUp(weights: number[], tolerance = 0.0005) {
 
 // ---------- Time ----------
 
-export type PeriodNode = { key: string; label: string; level: "year" | "quarter" | "month"; months: number[]; children: PeriodNode[] };
+export type PeriodNode = { key: string; label: string; level: "year" | "month"; months: number[]; children: PeriodNode[] };
 
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /**
- * Years, quarters and months for `count` consecutive months from `startMonth` (0 = January) of `startYear`.
- * Years and quarters are calendar ones, so a window that starts in June opens with a part year.
+ * Years and months for `count` consecutive months from `startMonth` (0 = January) of `startYear`.
+ * Years are calendar ones, so a window that starts in June opens with a part year.
  * `months` holds month indexes counted from the first month of the window.
  */
 export function buildPeriods(count: number, startYear = 2026, startMonth = 0): PeriodNode[] {
@@ -58,14 +58,10 @@ export function buildPeriods(count: number, startYear = 2026, startMonth = 0): P
     const cal = startMonth + i;
     const year = startYear + Math.floor(cal / 12);
     const mi = cal % 12;
-    const q = Math.floor(mi / 3) + 1;
     let y = years.find((n) => n.key === String(year));
     if (!y) years.push((y = { key: String(year), label: String(year), level: "year", months: [], children: [] }));
-    let qn = y.children.find((n) => n.key === `${year}-Q${q}`);
-    if (!qn) y.children.push((qn = { key: `${year}-Q${q}`, label: `Q${q} ${year}`, level: "quarter", months: [], children: [] }));
     const m: PeriodNode = { key: `${year}-${mi + 1}`, label: `${MONTH_NAMES[mi]} ${year}`, level: "month", months: [i], children: [] };
-    qn.children.push(m);
-    qn.months.push(i);
+    y.children.push(m);
     y.months.push(i);
   }
   return years;
@@ -77,10 +73,10 @@ export function visibleColumns(nodes: PeriodNode[], expanded: ReadonlySet<string
 }
 
 /** Keys to expand so that every column is at least `level`. */
-export function expandedFor(nodes: PeriodNode[], level: "year" | "quarter" | "month"): Set<string> {
+export function expandedFor(nodes: PeriodNode[], level: "year" | "month"): Set<string> {
   const out = new Set<string>();
   const walk = (list: PeriodNode[]) => list.forEach((n) => {
-    if (n.children.length && (level === "month" || (level === "quarter" && n.level === "year"))) out.add(n.key);
+    if (n.children.length && level === "month") out.add(n.key);
     walk(n.children);
   });
   if (level !== "year") walk(nodes);

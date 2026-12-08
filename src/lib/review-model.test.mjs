@@ -17,7 +17,7 @@ const structural = (page, kind, subject, after, extra = {}) => ({ page, kind, su
 
 test("Review steps are the Forecast Workspace steps, in the Forecast order", () => {
   assert.deepEqual(REVIEW_STEPS.map((step) => step.label), WORKSPACE_STEPS.map((step) => step.label));
-  assert.deepEqual(REVIEW_STEPS.map((step) => step.label), ["Market Estimation", "Market Events", "Market Segmentation", "Launch Details", "Demand & Revenue Estimation"]);
+  assert.deepEqual(REVIEW_STEPS.map((step) => step.label), ["Market Estimation", "Market Events", "Launch Details", "Demand Estimation", "Revenue Estimation"]);
   const steps = buildTables(baseSetup()).map((table) => table.step);
   assert.deepEqual(steps, [...steps].sort((a, b) => REVIEW_STEPS.findIndex((s) => s.slug === a) - REVIEW_STEPS.findIndex((s) => s.slug === b)));
 });
@@ -46,7 +46,7 @@ test("tables show the Forecast pages' rows and the complete period range", () =>
   assert.deepEqual(events.rows.map((row) => row.label), ["Event Name", "Start Date", "TTP (Months to Peak)", "Impact"]);
   assert.deepEqual(events.columns, ["Event 1", "Event 2", "Event 3"]);
   assert.deepEqual(events.rows.find((row) => row.id === "event-name").base, ["Event Name 1", "Event Name 2", "Event Name 3"]);
-  assert.deepEqual(tables.filter((table) => table.step === "market-segmentation").map((table) => table.rows.map((row) => row.label)), [["Retail", "Hospital"], ["Public", "Private", "Medicare", "Medicaid"]]);
+  assert.deepEqual(tables.filter((table) => table.step === "demand" && table.id.startsWith("seg-")).map((table) => table.rows.map((row) => row.label)), [["Retail", "Hospital"], ["Public", "Private", "Medicare", "Medicaid"]]);
   assert.deepEqual(tables.find((table) => table.id === "launch").rows.map((row) => row.label), ["LoE Date", "Sandoz Launch Date", "OoE", "Competition Scenario"]);
   assert.deepEqual(tables.find((table) => table.id === "demand").rows.map((row) => row.label), ["GX/Bio Penetration", "Sandoz Share"]);
   assert.deepEqual(tables.find((table) => table.id.startsWith("revenue")).rows.map((row) => row.label), ["Sandoz TPC", "GM Target (%)"]);
@@ -64,10 +64,10 @@ test("configuration selections decide which tables exist", () => {
   assert.deepEqual(tables.find((table) => table.id === "market-estimation").rows.map((row) => row.label), ["Custom YOY Growth (%)"]);
   assert.equal(tables.find((table) => table.id === "market-estimation").columns.length, 8);
   // SKU Split uses the SKUs configured in Setup.
-  const split = recordStructuralChange(draft, structural("demand-revenue", "config-changed", "SKU Split", "Yes", { fieldId: "sku-split" }), mariana, at);
+  const split = recordStructuralChange(draft, structural("demand", "config-changed", "SKU Split", "Yes", { fieldId: "sku-split" }), mariana, at);
   const launch = versionTables(split).filter((table) => table.step === "launch-details");
   assert.deepEqual(launch.map((table) => table.title), baseSetup().skus.map((sku) => `Launch Details: ${sku.pack}`));
-  assert.throws(() => recordStructuralChange(draft, structural("demand-revenue", "config-changed", "SKU Split", "Maybe", { fieldId: "sku-split" }), mariana, at), /not an option/);
+  assert.throws(() => recordStructuralChange(draft, structural("demand", "config-changed", "SKU Split", "Maybe", { fieldId: "sku-split" }), mariana, at), /not an option/);
 });
 
 test("edits are replayed oldest first: the latest edit is the current value and earlier edits stay", () => {
@@ -176,7 +176,7 @@ test("Project ID, molecule and therapy area cannot change; other fields record b
 
 test("edits to a table that the configuration no longer uses stay in the history", () => {
   const latest = version(U3);
-  const split = recordStructuralChange(latest, structural("demand-revenue", "config-changed", "SKU Split", "Yes", { fieldId: "sku-split" }), mariana, at);
+  const split = recordStructuralChange(latest, structural("demand", "config-changed", "SKU Split", "Yes", { fieldId: "sku-split" }), mariana, at);
   assert.ok(!versionTables(split).some((table) => table.id === "launch"));
   assert.equal(split.edits.length, latest.edits.length);
   const inactive = inactiveEditedTables(split).map((item) => item.tableId);
