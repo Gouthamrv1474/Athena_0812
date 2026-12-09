@@ -12,6 +12,7 @@ import {
   type RoleId,
   type StepAction,
 } from "./flow";
+import { fmtDate } from "../display";
 import type { PlatformId, SourceId } from "./project-profile";
 import { ASSUMPTIONS, ASSUMPTION_MAP, COUNTRIES, COUNTRY_MAP, SCENARIOS, impactOf, round1, type Proposal, type Review } from "./assumptions";
 import { autofill, blockers, composeRejectNote, evaluateChecks, inp } from "./step-rules";
@@ -176,7 +177,7 @@ export function dayToDate(day: number) {
 }
 
 export function formatDay(day: number) {
-  return dayToDate(day).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  return fmtDate(dayToDate(day).toISOString().slice(0, 10));
 }
 
 export const ACTOR_NAMES: Record<ActorId, string> = {

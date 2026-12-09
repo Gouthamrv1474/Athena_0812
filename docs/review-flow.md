@@ -13,7 +13,7 @@ Version 1 is the forecast as loaded. Working iterations by the regional team 1.1
 
 ## Rules
 - Every edit is its own event; the latest edit is the current value (`replayTable`). Earlier edits stay.
-- Configuration decides tables: Epidemiology shows DX Rate, TX Rate, Eligibility %, Dosage (In Mg), DOT, Compliance (%); Volume shows Custom YOY Growth (%) (statistical models and the baseline are calculated, not inputs). Segmentation tables follow the options ticked in Setup. SKU Split = Yes gives one table per Setup SKU. Edits to a table that the configuration no longer uses stay in the history.
+- Configuration decides tables: Epidemiology shows Dx Rate, Tx Rate, Eligibility %, Dosage (units/day), DoT, Compliance (%); Volume shows Custom YOY Growth (%) (statistical models and the baseline are calculated, not inputs). Segmentation tables follow the options ticked in Setup. SKU Split = Yes gives one table per Setup SKU. Edits to a table that the configuration no longer uses stay in the history.
 - Roles, as labelled in the demo selector and the header: **Assumption Reviewer (Region)** and **Forecast Owner**. Any Assumption Reviewer (Region) can submit; submission preserves the version. Only the Forecast Owner approves or rejects (items, then the version); a rejection needs a reason. Elsewhere in the page text the role is called simply the Forecast Owner. Approval does not publish or send to SANITY. No validation warnings.
 - Project ID, molecule and therapy area cannot be changed (`recordStructuralChange` rejects them).
 

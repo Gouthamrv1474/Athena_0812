@@ -4,6 +4,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Icon } from "./ui";
+import { fmtDate } from "@/lib/display";
 
 /** Native-control look matching the app's shadcn Input. */
 export const CONTROL =
@@ -127,16 +128,14 @@ export function MultiSelect({ id, name, options, defaultValue = [], allowCustom,
   );
 }
 
-const MON =["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const fmt = (iso: string) => {
-  const [y, m, d] = iso.split("-");
-  return `${d} - ${MON[+m - 1]} - ${y}`;
-};
-
-/** Shows "DD - Mon - YYYY"; a hidden native date input supplies the picker. */
-export function DateInput({ id, name, defaultValue, required }: { id: string; name: string; defaultValue: string; required?: boolean }) {
-  const [value, setValue] = React.useState(defaultValue);
-  const native = React.useRef<HTMLInputElement>(null);
+/** Shows "DD-MM-YYYY"; a hidden native date input supplies the picker and the ISO value. Controlled if `value` is given. */
+export function DateInput({ id, name, defaultValue = "", value: controlled, onChange, required, label, className, inputRef }: {
+  id?: string; name: string; defaultValue?: string; value?: string; onChange?: (iso: string) => void; required?: boolean; label?: string; className?: string; inputRef?: React.Ref<HTMLInputElement>;
+}) {
+  const [own, setOwn] = React.useState(defaultValue);
+  const value = controlled ?? own;
+  const setValue = (v: string) => { setOwn(v); onChange?.(v); };
+  const native = React.useRef<HTMLInputElement | null>(null);
   const open = () => {
     try {
       native.current?.showPicker();
@@ -144,13 +143,19 @@ export function DateInput({ id, name, defaultValue, required }: { id: string; na
       native.current?.focus();
     }
   };
+  const setRefs = (el: HTMLInputElement | null) => {
+    native.current = el;
+    if (typeof inputRef === "function") inputRef(el);
+    else if (inputRef) (inputRef as React.MutableRefObject<HTMLInputElement | null>).current = el;
+  };
   return (
-    <>
+    <div className="relative">
       <input
         id={id}
         type="text"
         readOnly
-        value={fmt(value)}
+        aria-label={label}
+        value={fmtDate(value)}
         onClick={open}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {
@@ -158,10 +163,10 @@ export function DateInput({ id, name, defaultValue, required }: { id: string; na
             open();
           }
         }}
-        className={cn(CONTROL, "cursor-pointer ps-10")}
+        className={cn(CONTROL, "cursor-pointer ps-10", className)}
       />
       <input
-        ref={native}
+        ref={setRefs}
         type="date"
         name={name}
         value={value}
@@ -172,6 +177,6 @@ export function DateInput({ id, name, defaultValue, required }: { id: string; na
         className="pointer-events-none absolute inset-0 size-full border-0 p-0 opacity-0"
       />
       <Icon name="calendar" className="pointer-events-none absolute inset-y-0 start-3.5 my-auto" />
-    </>
+    </div>
   );
 }

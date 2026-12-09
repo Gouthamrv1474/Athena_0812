@@ -24,7 +24,7 @@ const EPI_ROWS = [
   { label: "Dx Rate", name: "dx-rate", value: "90 %" },
   { label: "Tx Rate", name: "tx-rate", value: "70 %" },
   { label: "Eligibility %", name: "eligibility", value: "90 %" },
-  { label: "Dosage (In Mg)", name: "dosage-in-mg", value: "300 mg" },
+  { label: "Dosage (units/day)", name: "dosage-in-mg", value: "300" },
   { label: "DoT (# of days)", name: "dot-of-days", value: "365 days" },
   { label: "Compliance (%)", name: "compliance", value: "90 %" },
 ];
@@ -41,14 +41,12 @@ const ALGO_VALUES: Record<string, (i: number) => number> = {
   sarima: () => 41583,
   sma: (i) => 48000 + 700 * Math.sin(i / 3),
   holt: (i) => 56343 * 1.012 ** i,
-  // Placeholders for the two techniques suggested by the Canada team (names TBD). Not real model output.
-  canada1: (i) => 52000 + 520 * i,
-  canada2: (i) => 50000 * 1.015 ** i,
+  regression: (i) => 52000 + 520 * i, // mock values; Canada only
 };
 const fmtNum = (n: number) => Math.round(n).toLocaleString("en-US");
 
 // ---- Chart ----
-type Series = "linear" | "exp" | "arima" | "sarima" | "sma" | "holt" | "canada1" | "canada2";
+type Series = "linear" | "exp" | "arima" | "sarima" | "sma" | "holt" | "regression";
 const SERIES: { key: Series; label: string; stroke: string; text: string; bg: string; fill: string }[] = [
   { key: "linear", label: "Linear", stroke: "stroke-chart-linear", text: "fill-chart-linear", bg: "bg-chart-linear", fill: "fill-chart-linear" },
   { key: "exp", label: "Exponential Smoothing", stroke: "stroke-chart-exp", text: "fill-chart-exp", bg: "bg-chart-exp", fill: "fill-chart-exp" },
@@ -56,25 +54,31 @@ const SERIES: { key: Series; label: string; stroke: string; text: string; bg: st
   { key: "sarima", label: "SARIMA", stroke: "stroke-chart-sarima", text: "fill-chart-sarima", bg: "bg-chart-sarima", fill: "fill-chart-sarima" },
   { key: "sma", label: "SMA-Auto", stroke: "stroke-chart-sma", text: "fill-chart-sma", bg: "bg-chart-sma", fill: "fill-chart-sma" },
   { key: "holt", label: "Holt-Winter (Add/Mul)", stroke: "stroke-chart-holt", text: "fill-chart-holt", bg: "bg-chart-holt", fill: "fill-chart-holt" },
-  { key: "canada1", label: "Canada technique 1 (name TBD)", stroke: "stroke-chart-canada1", text: "fill-chart-canada1", bg: "bg-chart-canada1", fill: "fill-chart-canada1" },
-  { key: "canada2", label: "Canada technique 2 (name TBD)", stroke: "stroke-chart-canada2", text: "fill-chart-canada2", bg: "bg-chart-canada2", fill: "fill-chart-canada2" },
+  { key: "regression", label: "Regression model", stroke: "stroke-chart-regression", text: "fill-chart-regression", bg: "bg-chart-regression", fill: "fill-chart-regression" },
 ];
 const DEFAULT_ACTUALS = Array.from({ length: HISTORY }, (_, i) => 40000 + 450 * i);
 const rawActual = (actuals: number[], idx: number) => (idx < HISTORY ? actuals[idx] ?? null : null);
 const valueAt = (key: Series, idx: number) => (idx < HISTORY ? null : ALGO_VALUES[key](idx));
-// Tooltip rows and legend are listed alphabetically, as in the design.
-const TIPS = [...SERIES].sort((a, b) => a.label.localeCompare(b.label));
-const LEGEND = [{ label: "Actual", bg: "bg-chart-actual" }, ...TIPS];
+/** Regression model is shown only when Canada is among the selected countries. Tooltip rows and legend are listed alphabetically, as in the design. */
+function useSeries() {
+  const canada = useFieldValue("geography", "Canada").split(", ").includes("Canada");
+  return React.useMemo(() => {
+    const series = SERIES.filter((s) => s.key !== "regression" || canada);
+    const tips = [...series].sort((a, b) => a.label.localeCompare(b.label));
+    return { series, tips, legend: [{ label: "Actual", bg: "bg-chart-actual" }, ...tips] };
+  }, [canada]);
+}
 const CHART_TYPES = ["Line", "Area", "Bar"] as const;
 const X0 = 70, X1 = 1080, Y0 = 310, YT = 20;
 
 function Chart({ algo, setAlgo, actuals = DEFAULT_ACTUALS }: { algo: Series; setAlgo?: (a: Series) => void; actuals?: number[] }) {
   const months = useVisibleMonths();
+  const { series, tips: TIPS, legend: LEGEND } = useSeries();
   const actualAt = (idx: number) => rawActual(actuals, idx);
   const [type, setType] = React.useState<(typeof CHART_TYPES)[number]>("Line");
   const [hover, setHover] = React.useState<number | null>(null);
   const n = months.length;
-  const all = months.flatMap((m) => [actualAt(m.idx), ...SERIES.map((s) => valueAt(s.key, m.idx))]).filter((v): v is number => v !== null);
+  const all = months.flatMap((m) => [actualAt(m.idx), ...series.map((s) => valueAt(s.key, m.idx))]).filter((v): v is number => v !== null);
   const raw = Math.max(...all, 1) / 4;
   const mag = 10 ** Math.floor(Math.log10(raw));
   const step = Math.ceil(raw / mag) * mag;
@@ -100,7 +104,7 @@ function Chart({ algo, setAlgo, actuals = DEFAULT_ACTUALS }: { algo: Series; set
             <>
               <label htmlFor="f-algo">Select the Algorithm:</label>
               <select id="f-algo" value={algo} onChange={(e) => setAlgo(e.target.value as Series)} className="h-8 rounded-fx-sm border border-line-200 bg-surface-sunken px-2 text-xs font-normal text-ink-500">
-                {SERIES.map((s) => (
+                {series.map((s) => (
                   <option key={s.key} value={s.key}>{s.label}</option>
                 ))}
               </select>
@@ -147,7 +151,7 @@ function Chart({ algo, setAlgo, actuals = DEFAULT_ACTUALS }: { algo: Series; set
           })
         ) : (
           <>
-            {SERIES.map((s) => (
+            {series.map((s) => (
               <polyline key={s.key} points={str(pts((idx) => valueAt(s.key, idx)))} fill="none" strokeWidth="2" className={cn(s.stroke, algo !== s.key && "opacity-20")} />
             ))}
             <polyline points={str(actPts)} fill="none" strokeWidth="2" className="stroke-chart-actual" />
@@ -188,6 +192,7 @@ const rowHead = "sticky left-0 z-10 bg-white text-start font-medium shadow-[1px_
 /** Every technique's monthly forecast (all run by default). With `setAlgo` a row can be clicked to select it (Results); without, the selected one is only highlighted. */
 function AlgorithmTable({ algo, setAlgo, actuals = DEFAULT_ACTUALS }: { algo: Series; setAlgo?: (a: Series) => void; actuals?: number[] }) {
   const months = useVisibleMonths();
+  const { series } = useSeries();
   const box = React.useRef<HTMLDivElement>(null);
   const first = months.find((m) => m.idx >= HISTORY);
   // Scroll the table sideways (not the page) so the first forecast month sits just right of the sticky Technique column.
@@ -212,7 +217,7 @@ function AlgorithmTable({ algo, setAlgo, actuals = DEFAULT_ACTUALS }: { algo: Se
             <th scope="row" className={cn(cell, rowHead)}>Historical Market Volume</th>
             {months.map(({ label: m, idx: i }) => <td key={m} className={cn(cell, "text-center tabular-nums")}>{i < HISTORY ? fmtNum(actuals[i] ?? 0) : "–"}</td>)}
           </tr>
-          {SERIES.map((s) => {
+          {series.map((s) => {
             const label = <><span className={cn("h-0.5 w-3", s.bg)} />{s.label}</>;
             return (
               <tr key={s.key} className={cn(s.key === algo && "bg-brand-25")}>
@@ -336,16 +341,16 @@ function HistoricalInput({ actuals, setActuals }: { actuals: number[]; setActual
   );
 }
 
-/** The technique taken forward goes below the chart and table. The Canada names are placeholders. */
+/** The technique taken forward goes below the chart and table. */
 function TechniqueSelector({ algo, setAlgo }: { algo: Series; setAlgo: (a: Series) => void }) {
+  const { series } = useSeries();
   return (
     <div className="mx-4 flex flex-col gap-1.5 rounded-fx-lg border border-brand-border bg-brand-50 p-4">
       <label htmlFor="f-technique" className="text-xs leading-4 font-bold text-brand-800">Select the technique to take forward <span aria-hidden className="text-req">*</span></label>
       <select id="f-technique" name="technique" required value={algo} onChange={(e) => setAlgo(e.target.value as Series)} className="h-9 max-w-sm rounded-fx-sm border border-line-200 bg-white px-2 text-sm">
-        {SERIES.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+        {series.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
       </select>
-      {/* TODO(Sekhar): replace the two placeholders with the names and logic of the two techniques suggested by the Canada team. */}
-      <p className="text-[11px] leading-4 text-ink-600">The output of this technique is used in the forecast. “Canada technique 1 / 2” are placeholders: the two techniques suggested by the Canada team are still to be named, and their values here are not real.</p>
+      <p className="text-[11px] leading-4 text-ink-600">The output of this technique is used in the forecast.</p>
     </div>
   );
 }

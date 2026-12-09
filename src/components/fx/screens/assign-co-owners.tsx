@@ -3,6 +3,7 @@
 import * as React from "react";
 import { SetupPage } from "../chrome";
 import { getForecast } from "@/lib/forecast-data";
+import { fmtDate } from "@/lib/display";
 
 type CoOwner = {
   id: string;
@@ -32,7 +33,7 @@ export function AssignCoOwnersScreen({ id }: { id: string }) {
   const [addingMarketFor, setAddingMarketFor] = React.useState<string | null>(null);
   const [draftMarket, setDraftMarket] = React.useState("");
   const dateRef = React.useRef<HTMLInputElement>(null);
-  const dueLabel = new Date(`${due}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  const dueLabel = fmtDate(due);
   const namedMarkets = new Set(rows.flatMap((row) => row.markets.filter((market) => market && market !== "All markets")));
   const marketCount = namedMarkets.size || 7;
 

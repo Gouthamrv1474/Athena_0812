@@ -3,7 +3,8 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { getResults, monthlyValues, skuRows, SKU_WEIGHTS, type ResultRow, type ResultSection } from "@/lib/results-data";
-import { useFieldEdits, useYearFactor } from "@/lib/edit-store";
+import { currencyFor } from "@/lib/currency";
+import { useFieldEdits, useFieldValue, useYearFactor } from "@/lib/edit-store";
 import type { StepSlug } from "@/lib/steps";
 import { ResultsPage } from "../chrome";
 import { WORKSPACE_STEPS } from "@/lib/steps";
@@ -89,7 +90,8 @@ function ViewToggle({ view, setView }: { view: View; setView: (v: View) => void 
 /** One Results step, as a section of the single Results page. The layout comes from the Input workspace; the content from `getResults`. */
 function ResultStep({ id, slug }: { id: string; slug: Exclude<StepSlug, "assign-co-owners"> }) {
   const factor = useYearFactor();
-  const results = React.useMemo(() => getResults("base", factor), [factor]);
+  const cur = currencyFor(useFieldValue("geography", "Canada"));
+  const results = React.useMemo(() => getResults("base", factor, cur), [factor, cur]);
   const edits = useFieldEdits(slug);
   const [view, setView] = React.useState<View>("yearly");
   const step = results.steps[slug];

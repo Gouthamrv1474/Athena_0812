@@ -4,7 +4,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 import { Button, CellInput, Icon, PlainButton } from "../ui";
 import { Dialog } from "../dialog";
-import { CONTROL } from "../form";
+import { CONTROL, DateInput } from "../form";
 import { MonthRangeChip, useVisibleMonths } from "./month-range";
 
 /* Shared by Market Segmentation and Launch Details: SKU-split banner, matrix card chrome,
@@ -67,16 +67,7 @@ export function MatrixTable({ caption, first, prefix, rows, total }: { caption: 
             {months.map(({ label: m, idx }) => (
               <td key={m} className={MTH}>
                 {r.kind === "date" ? (
-                  <div className="relative">
-                    <CellInput
-                      type="date"
-                      name={`${prefix}-${slug(r.label)}-${idx + 1}`}
-                      defaultValue={r.value}
-                      aria-label={`${r.label} ${m}`}
-                      className="ps-8 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:m-0 [&::-webkit-calendar-picker-indicator]:size-auto [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0"
-                    />
-                    <Icon name="calendar-blue" className="pointer-events-none absolute inset-y-0 start-3 my-auto" />
-                  </div>
+                  <DateInput name={`${prefix}-${slug(r.label)}-${idx + 1}`} defaultValue={r.value} label={`${r.label} ${m}`} />
                 ) : (
                   total ? (
                     <CellInput type="text" name={`${prefix}-${slug(r.label)}-${idx + 1}`} value={valueOf(r, idx)} onChange={(e) => setEdits((o) => ({ ...o, [cellKey(r.label, idx)]: e.target.value }))} aria-label={`${r.label} ${m}`} />

@@ -1,3 +1,6 @@
+/** The one date format in the app: "YYYY-MM-DD" -> "DD-MM-YYYY". */
+export const fmtDate = (iso: string) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split("-").reverse().join("-") : iso);
+
 export function toIsoTimestamp(value: string): string | null {
   const normalized = value.replace(/BRT$/, "GMT-0300").replace(/CET$/, "GMT+0100");
   const time = Date.parse(normalized);
