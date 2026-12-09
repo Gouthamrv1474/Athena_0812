@@ -41,12 +41,19 @@ const ALGO_VALUES: Record<string, (i: number) => number> = {
   sarima: () => 41583,
   sma: (i) => 48000 + 700 * Math.sin(i / 3),
   holt: (i) => 56343 * 1.012 ** i,
-  regression: (i) => 52000 + 520 * i, // mock values; Canada only
+  // Canada only. Mock values until the real models are wired.
+  regression: (i) => 52000 + 520 * i,
+  cagr: (i) => 56343 * 1.06 ** (i / 12),
+  timeseries: (i) => 54000 + 450 * i + 900 * Math.sin(i / 2),
+  ml: (i) => 53000 + 480 * i + 600 * Math.cos(i / 4),
+  gompertz: (i) => 90000 * Math.exp(-1.2 * Math.exp(-0.05 * (i + 4))), // K * exp(-b * exp(-c * t)); K is re-estimated as data arrives
+  custom: (i) => 50000 + 400 * i,
 };
 const fmtNum = (n: number) => Math.round(n).toLocaleString("en-US");
 
 // ---- Chart ----
-type Series = "linear" | "exp" | "arima" | "sarima" | "sma" | "holt" | "regression";
+type Series = "linear" | "exp" | "arima" | "sarima" | "sma" | "holt" | "regression" | "cagr" | "timeseries" | "ml" | "gompertz" | "custom";
+const CANADA_ONLY: Series[] = ["regression", "cagr", "timeseries", "ml", "gompertz", "custom"];
 const SERIES: { key: Series; label: string; stroke: string; text: string; bg: string; fill: string }[] = [
   { key: "linear", label: "Linear", stroke: "stroke-chart-linear", text: "fill-chart-linear", bg: "bg-chart-linear", fill: "fill-chart-linear" },
   { key: "exp", label: "Exponential Smoothing", stroke: "stroke-chart-exp", text: "fill-chart-exp", bg: "bg-chart-exp", fill: "fill-chart-exp" },
@@ -54,16 +61,21 @@ const SERIES: { key: Series; label: string; stroke: string; text: string; bg: st
   { key: "sarima", label: "SARIMA", stroke: "stroke-chart-sarima", text: "fill-chart-sarima", bg: "bg-chart-sarima", fill: "fill-chart-sarima" },
   { key: "sma", label: "SMA-Auto", stroke: "stroke-chart-sma", text: "fill-chart-sma", bg: "bg-chart-sma", fill: "fill-chart-sma" },
   { key: "holt", label: "Holt-Winter (Add/Mul)", stroke: "stroke-chart-holt", text: "fill-chart-holt", bg: "bg-chart-holt", fill: "fill-chart-holt" },
-  { key: "regression", label: "Regression model", stroke: "stroke-chart-regression", text: "fill-chart-regression", bg: "bg-chart-regression", fill: "fill-chart-regression" },
+  { key: "regression", label: "Regression models", stroke: "stroke-chart-regression", text: "fill-chart-regression", bg: "bg-chart-regression", fill: "fill-chart-regression" },
+  { key: "cagr", label: "CAGR", stroke: "stroke-chart-cagr", text: "fill-chart-cagr", bg: "bg-chart-cagr", fill: "fill-chart-cagr" },
+  { key: "timeseries", label: "Time series", stroke: "stroke-chart-timeseries", text: "fill-chart-timeseries", bg: "bg-chart-timeseries", fill: "fill-chart-timeseries" },
+  { key: "ml", label: "ML", stroke: "stroke-chart-ml", text: "fill-chart-ml", bg: "bg-chart-ml", fill: "fill-chart-ml" },
+  { key: "gompertz", label: "Dynamic-K Gompertz Growth model", stroke: "stroke-chart-gompertz", text: "fill-chart-gompertz", bg: "bg-chart-gompertz", fill: "fill-chart-gompertz" },
+  { key: "custom", label: "Custom", stroke: "stroke-chart-custom", text: "fill-chart-custom", bg: "bg-chart-custom", fill: "fill-chart-custom" },
 ];
 const DEFAULT_ACTUALS = Array.from({ length: HISTORY }, (_, i) => 40000 + 450 * i);
 const rawActual = (actuals: number[], idx: number) => (idx < HISTORY ? actuals[idx] ?? null : null);
 const valueAt = (key: Series, idx: number) => (idx < HISTORY ? null : ALGO_VALUES[key](idx));
-/** Regression model is shown only when Canada is among the selected countries. Tooltip rows and legend are listed alphabetically, as in the design. */
+/** The Canada-only techniques are shown only when Canada is among the selected countries. Tooltip rows and legend are listed alphabetically, as in the design. */
 function useSeries() {
   const canada = useFieldValue("geography", "Canada").split(", ").includes("Canada");
   return React.useMemo(() => {
-    const series = SERIES.filter((s) => s.key !== "regression" || canada);
+    const series = SERIES.filter((s) => !CANADA_ONLY.includes(s.key) || canada);
     const tips = [...series].sort((a, b) => a.label.localeCompare(b.label));
     return { series, tips, legend: [{ label: "Actual", bg: "bg-chart-actual" }, ...tips] };
   }, [canada]);

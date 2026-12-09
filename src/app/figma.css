@@ -76,6 +76,10 @@
   --color-chart-sarima: #98d2fe;
   --color-chart-sma: #b42318;
   --color-chart-regression: #4f7a3a;
+  --color-chart-cagr: #7a4f9e;
+  --color-chart-timeseries: #c2548a;
+  --color-chart-ml: #2f8f6b;
+  --color-chart-gompertz: #5b6dd6;
   --color-chart-grid: #d6d9e0;
   --color-chart-axis: #5f6169;
 
