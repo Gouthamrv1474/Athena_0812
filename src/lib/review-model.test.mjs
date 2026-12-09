@@ -26,7 +26,7 @@ test("the Setup comparison covers every field of the four Setup pages", () => {
   assert.deepEqual(SETUP_PAGES.map((page) => page.label), ["Scope Configuration", "Launch & Lifecycle Configuration", "Volume and SKU Details", "Market & Channel Segmentation"]);
   // Scope Configuration leaves out the identity fields (Project ID, Molecule, Therapy Area), which are shown in Scope and cannot change.
   const scope = setupRows("scope", baseSetup());
-  assert.deepEqual(scope.map((row) => row.label), ["CCO Platform", "Product Source", "Dosage Form", "Strength", "Geography", "Bulk-up", "Forecast Granularity", "Forecast Start Date", "Forecast Horizon", "Forecast Level", "Scenario", "Indication", "ATC Code", "NFC Code", "Volume Definition"]);
+  assert.deepEqual(scope.map((row) => row.label), ["CCO Platform", "Product Source", "Dosage Form", "Strength", "Geography", "Bulk-up", "Forecast Time Granularity", "Model Start Date", "Forecast Horizon", "Forecast Level", "Scenario", "Indication", "ATC Code", "NFC Code", "Volume Definition"]);
   assert.deepEqual(scope.find((row) => row.key === "geography"), { key: "geography", label: "Geography", before: "Canada", current: "Canada", status: "unchanged" });
   assert.ok(!scope.some((row) => ["project-id", "molecule", "therapy-area", "anchor-market", "bulkup-parameter", "l0-year"].includes(row.key)));
   assert.equal(setupRows("launch-lifecycle", baseSetup()).length, 8);
@@ -37,7 +37,7 @@ test("the Setup comparison covers every field of the four Setup pages", () => {
 test("tables show the Forecast pages' rows and the complete period range", () => {
   const tables = buildTables(baseSetup());
   const estimation = tables.find((table) => table.id === "market-estimation");
-  assert.deepEqual(estimation.rows.map((row) => row.label), ["Dx Rate", "Tx Rate", "Eligibility %", "Dosage (In Mg)", "DoT (# of days)", "Compliance (%)"]);
+  assert.deepEqual(estimation.rows.map((row) => row.label), ["Dx Rate", "Tx Rate", "Eligibility %", "Dosage (units/day)", "DoT (# of days)", "Compliance (%)"]);
   assert.equal(estimation.columns.length, 24);
   assert.deepEqual([estimation.columns[0], estimation.columns.at(-1)], ["Jan 2026", "Dec 2027"]);
   assert.ok(tables.every((table) => table.rows.every((row) => row.base.length === table.columns.length)));

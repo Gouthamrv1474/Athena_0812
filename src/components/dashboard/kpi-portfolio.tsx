@@ -143,7 +143,7 @@ export function KpiPortfolio({
       <Card>
         <CardHeader className="flex-row items-start justify-between gap-4">
           <div>
-            <CardTitle>Portfolio by {noun}</CardTitle>
+            <CardTitle>Portfolio by {scope === "portfolio" ? "CCO Platform" : noun}</CardTitle>
             <CardDescription>Illustrative values. Select a row to highlight it.</CardDescription>
           </div>
           <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">

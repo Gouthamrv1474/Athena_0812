@@ -3,6 +3,8 @@
 import * as React from "react";
 import { WorkspacePage } from "../chrome";
 import { MethodSourceFields } from "../method-source";
+import { DateInput } from "../form";
+import { fmtDate } from "@/lib/display";
 import { Badge, Button, Callout, CellInput, DataCard, Icon, PlainButton, td, th } from "../ui";
 import { validateEvent, type MarketEvent } from "@/lib/forecast-rules";
 import { DEFAULT_LAUNCH } from "@/lib/forecast-rules";
@@ -19,7 +21,7 @@ function EditRow({ value, onChange, action, onSubmit, onCancel, errors }: { valu
     <>
       <tr>
         <td className="p-3 align-top"><CellInput aria-label="Event name" placeholder="Event name" value={value.name} onChange={set("name")} /></td>
-        <td className="p-3 align-top"><CellInput aria-label="Start date" type="date" value={value.start} onChange={set("start")} /></td>
+        <td className="p-3 align-top"><DateInput name="start" label="Start date" value={value.start} onChange={(v) => onChange({ ...value, start: v })} /></td>
         <td className="p-3 align-top"><CellInput aria-label="Months to peak" type="number" min={0} value={value.ttp} onChange={set("ttp")} /></td>
         <td className="p-3 align-top"><CellInput aria-label="Impact (%)" type="number" step="any" value={value.impact} onChange={set("impact")} /></td>
         <td className="p-3 align-top"><CellInput aria-label="Probability (%)" type="number" min={0} max={100} step="any" value={value.probability} onChange={set("probability")} /></td>
@@ -74,7 +76,7 @@ export function MarketEventsScreen({ id }: { id: string }) {
               editing === i ? <React.Fragment key={i}>{editRow}</React.Fragment> : (
                 <tr key={i}>
                   <td className={td}>{e.name}</td>
-                  <td className={td}>{e.start}</td>
+                  <td className={td}>{fmtDate(e.start)}</td>
                   <td className={td}>{e.ttp} months</td>
                   <td className={td}>{e.impact} %</td>
                   <td className={td}>{e.probability} %</td>

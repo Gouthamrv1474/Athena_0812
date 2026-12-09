@@ -54,9 +54,9 @@ export const SCOPE_FIELDS: FieldDef[] = [
   { id: "rest-of-region", label: "Bulk up", source: "User Input", kind: "multiselect", options: REGION_DEFAULTS, selected: [], allowCustom: true, optional: true, hint: "A region or a single country (e.g. Switzerland, extrapolated from other European markets)." },
   { id: "anchor-market", label: "Anchor / reference market", source: "User Input", kind: "multiselect", options: ["EU5", "US", "Canada", "Japan"], selected: ["EU5"], showWhen: "rest-of-region" },
   { id: "l0-year", label: "L0 Year (Sandoz Launch Year)", source: "User Input", kind: "year", value: "2027", showWhen: "rest-of-region" },
-  { id: "granularity", label: "Forecast granularity", source: "User Input", kind: "select", options: ["Monthly", "Yearly"] },
-  { id: "start-date", label: "Model Start Month", source: "User Input", kind: "date", value: "2026-01-01" },
-  { id: "horizon-months", label: "Forecast Horizon (months)", source: "User Input", kind: "year", value: "240", hint: "Default 240 months (20 years) from the start month. The input sheet can change it." },
+  { id: "granularity", label: "Forecast time granularity", source: "User Input", kind: "select", options: ["Monthly", "Yearly"] },
+  { id: "start-date", label: "Model Start Date", source: "User Input", kind: "date", value: "2026-01-01" },
+  { id: "horizon-months", label: "Forecast Horizon (months)", source: "User Input", kind: "year", value: "240", hint: "Default 240 months (20 years) from the start date. The input sheet can change it." },
   { id: "volume-definition", label: "Volume Definition", source: "SANITY", kind: "select", options: ["SU", "Units", "kg"] },
 ];
 

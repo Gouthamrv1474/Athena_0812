@@ -20,7 +20,7 @@ const WAYS: { dimension: string; levels: string; what: string; links: { label: s
   {
     dimension: "Product",
     levels: "Market, then Product, then SKU",
-    what: "Forecast Level and Forecast Granularity are chosen once in Forecast Setup. On Demand and Revenue the sheets start at market level, and Add SKUs opens a sheet for each SKU.",
+    what: "Forecast Level and Forecast Time Granularity are chosen once in Forecast Setup. On Demand and Revenue the sheets start at market level, and Add SKUs opens a sheet for each SKU.",
     links: [
       { label: "Forecast Setup", href: `${FORECAST}/scope` },
       { label: "Demand", href: `${FORECAST}/demand` },

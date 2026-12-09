@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Bell, CalendarClock, Search } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { SandozLockup, SandozLogo } from "./brand-mark";
+import { SandozLockup, SandozLogo, AthenaLogo } from "./brand-mark";
 import { PersonaSwitcher } from "./persona-switcher";
 import { SidebarNav } from "./sidebar-nav";
 import { DemoControls } from "./demo-controls";
@@ -28,7 +28,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <header className="sticky top-0 z-20 flex h-16 items-center gap-4 border-b bg-background/85 px-5 backdrop-blur lg:px-8">
           <Link href="/" className="flex items-center gap-2 lg:hidden">
             <SandozLogo tone="dark" className="text-sm" />
-            <span className="text-sm font-semibold text-navy-900">Athena</span>
+            <span className="h-6 w-px bg-navy-900/25" />
+            <AthenaLogo tone="dark" className="h-7" />
           </Link>
           <div className="relative hidden max-w-sm flex-1 md:block">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />

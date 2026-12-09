@@ -6,6 +6,8 @@ import { Badge, Button, Icon, PlainButton } from "@/components/fx/ui";
 import { CONTROL } from "@/components/fx/form";
 import { Dialog } from "@/components/fx/dialog";
 import { WorkspacePage } from "@/components/fx/chrome";
+import { currencyFor } from "@/lib/currency";
+import { useFieldValue } from "@/lib/edit-store";
 import { MonthRangeChip } from "./month-range";
 import { GranularMatrix, toGranularRows } from "./granular-matrix";
 import { setSplitValue } from "./sku-split-parts";
@@ -25,8 +27,8 @@ const DEMAND: Row[] = [
   { label: "GX/Bio Penetration", value: "35 %" },
   { label: "Sandoz Share", value: "35 %" },
 ];
-const REVENUE: Row[] = [
-  { label: "Sandoz TPC", value: "$ 1000" },
+const revenueRows = (cur: string): Row[] => [
+  { label: "Sandoz TPC", value: `${cur} / unit 1000` },
   { label: "GM Target (%)", value: "35 %" },
 ];
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -143,7 +145,8 @@ function EstimationScreen({ id, kind }: { id: string; kind: "demand" | "revenue"
   const isRev = kind === "revenue";
   const title = isRev ? "Price Inputs" : "Demand Estimation";
   const prefix = isRev ? "rev" : "dem";
-  const rows = bySegment(isRev ? REVENUE : DEMAND, added.segs);
+  const cur = currencyFor(useFieldValue("geography", "Canada"));
+  const rows = bySegment(isRev ? revenueRows(cur) : DEMAND, added.segs);
   const [open, setOpen] = React.useState(true);
   const [dialog, setDialog] = React.useState<null | "sku" | "segment">(null);
   const [method, setMethod] = React.useState(METHODS[1]); // Originator Benchmark is the default

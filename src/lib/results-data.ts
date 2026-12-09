@@ -22,7 +22,7 @@ export const SKU_WEIGHTS = [0.4, 0.3, 0.2, 0.1];
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
 /** `factor(rowName, year)` is how far the user's Input edits moved a row from its loaded value (1 = untouched). */
-export function getResults(scenario: Scenario = "base", factor: (name: string, year: string) => number = () => 1): Results {
+export function getResults(scenario: Scenario = "base", factor: (name: string, year: string) => number = () => 1, cur = "USD"): Results {
   // Edited inputs flow through: epidemiology rates scale patients and market volume, Sandoz Share scales share, volume and sales.
   const epi = (y: string) => ["epi-dx-rate", "epi-tx-rate", "epi-eligibility", "epi-compliance"].reduce((t, n) => t * factor(n, y), 1);
   const o = OUTPUTS[scenario].map((x) => {
@@ -49,7 +49,7 @@ export function getResults(scenario: Scenario = "base", factor: (name: string, y
           { label: "Scenario", value: scenarioName },
           { label: "Forecast horizon", value: `${years[0]} to ${years[years.length - 1]}` },
           { label: "Sandoz volume, total", value: `${o.reduce((t, x) => t + x.volume, 0).toLocaleString("en-US")} k units` },
-          { label: `Net sales, ${years[years.length - 1]}`, value: `USD ${o[o.length - 1].netSales} m` },
+          { label: `Net sales, ${years[years.length - 1]}`, value: `${cur} ${o[o.length - 1].netSales} m` },
         ] }],
       },
       "volume-sku-segmentation": {
@@ -100,10 +100,10 @@ export function getResults(scenario: Scenario = "base", factor: (name: string, y
         note: "Revenue after gross-to-net.",
         sections: [
           { kind: "series", title: "Revenue Estimation", perSku: true, rows: [
-            series("Gross sales", "USD m", (x) => x.gross),
-            series("Net sales", "USD m", (x) => x.netSales),
+            series("Gross sales", `${cur} m`, (x) => x.gross),
+            series("Net sales", `${cur} m`, (x) => x.netSales),
             series("Gross-to-net", "%", (x) => (1 - x.netSales / x.gross) * 100, true),
-            series("Gross margin", "USD m", (x) => x.netSales - (cogs * x.volume) / 1000),
+            series("Gross margin", `${cur} m`, (x) => x.netSales - (cogs * x.volume) / 1000),
           ] },
         ],
       },

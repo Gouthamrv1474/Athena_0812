@@ -5,6 +5,7 @@ import { Callout } from "../ui";
 import { DateInput, Field, MultiSelect, SelectInput, TextInput, VerifiedInput, CONTROL } from "../form";
 import { SetupPage } from "../chrome";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 import { getFieldEdit, setFieldEdit } from "@/lib/edit-store";
 import { DEFAULT_LAUNCH, IP_SCENARIOS, lifecycleStage, validateIpDates, type IpDate } from "@/lib/forecast-rules";
 import { INDICATIONS_BY_TA, SCOPE_FIELDS, type FieldDef } from "@/lib/setup-fields";
@@ -75,7 +76,7 @@ function IpDates({ field, onCell }: { field: FieldDef; onCell: (id: string, labe
                   {STAGES.map((o) => <option key={o}>{o}</option>)}
                 </select>
               </td>
-              <td className="p-1.5"><Input ref={i === 0 ? first : undefined} type="date" required name={`ip-${s.id}-date`} aria-label={`${s.label} date`} value={rows[i].date} onChange={(e) => set(i, "date", e.target.value)} className={cell} /></td>
+              <td className="p-1.5"><DateInput inputRef={i === 0 ? first : undefined} required name={`ip-${s.id}-date`} label={`${s.label} date`} value={rows[i].date} onChange={(v) => set(i, "date", v)} className={cn(cell, "ps-8")} /></td>
               <td className="p-1.5"><Input type="number" required min={0} max={100} step="any" name={`ip-${s.id}-dev-pos`} aria-label={`${s.label} Development POS`} value={rows[i].devPos} onChange={(e) => set(i, "devPos", e.target.value)} className={cell} /></td>
               <td className="p-1.5"><Input type="number" required min={0} max={100} step="any" name={`ip-${s.id}-ip-pos`} aria-label={`${s.label} IP POS`} value={rows[i].ipPos} onChange={(e) => set(i, "ipPos", e.target.value)} className={cell} /></td>
               <td className="p-1.5"><Input type="text" name={`ip-${s.id}-source`} aria-label={`${s.label} source`} placeholder="Source" value={txt[i].source} onChange={(e) => setText(i, "source", e.target.value)} className={cell} /></td>

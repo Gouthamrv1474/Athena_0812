@@ -36,7 +36,7 @@ export function Dialog({
       ref={ref}
       onClose={onClose}
       className={cn(
-        "fx-dialog w-[min(32rem,calc(100%-2rem))] rounded-fx-xl bg-white text-ink-800 shadow-fx-card",
+        "fx-dialog max-h-[calc(100dvh-2rem)] open:flex open:flex-col w-[min(32rem,calc(100%-2rem))] rounded-fx-xl bg-white text-ink-800 shadow-fx-card",
         danger && "w-[min(30.625rem,calc(100%-2rem))] rounded-fx-lg border-2 border-danger-border bg-danger-bg",
         className,
       )}
@@ -63,7 +63,7 @@ export function Dialog({
               <Icon name="close-grey" />
             </PlainButton>
           </div>
-          <div className="flex flex-col gap-4 p-6">{children}</div>
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6">{children}</div>
           <div className="flex justify-end gap-3 border-t border-line-200 bg-surface-sunken px-6 py-4">{footer}</div>
         </>
       )}
