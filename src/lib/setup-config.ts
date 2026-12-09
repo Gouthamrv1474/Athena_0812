@@ -1,13 +1,15 @@
-import { SETUP_STEPS } from "./steps.ts";
 
 // The four Forecast Setup pages as Review compares them. Field names, options and Version 1 values are copied from
 // src/components/fx/screens/{scope,launch-lifecycle,sku-pack,market-channel}.tsx (the Forecasts tab is the source of truth).
 // The screens are static and not connected to saved data, so Version 1 here is the screens' default state.
 
 export type SetupPageSlug = "scope" | "launch-lifecycle" | "sku-pack" | "market-channel";
-export const SETUP_PAGES: { slug: SetupPageSlug; label: string }[] = SETUP_STEPS
-  .filter((step) => step.slug !== "assign-co-owners")
-  .map((step) => ({ slug: step.slug as SetupPageSlug, label: step.label }));
+// TODO: Review still compares the Setup pages as they were before the 7 Dec UI review (Bulk-up, separate SKU and segmentation pages).
+// The live Setup is now 3 steps (Volume, SKU and Segmentations is one, then Assign Co-owners); bring this mirror and its seed data in line in the Review session.
+export const SETUP_PAGES: { slug: SetupPageSlug; label: string }[] = [
+  { slug: "scope", label: "Scope Configuration" }, { slug: "launch-lifecycle", label: "Launch & Lifecycle Configuration" },
+  { slug: "sku-pack", label: "Volume and SKU Details" }, { slug: "market-channel", label: "Market & Channel Segmentation" },
+];
 export const setupPageLabel = (slug: string) => SETUP_PAGES.find((page) => page.slug === slug)?.label ?? slug;
 
 export const THERAPY_AREAS = [
@@ -34,14 +36,14 @@ export const SETUP_FIELDS: SetupField[] = [
   { id: "anchor-market", page: "scope", label: "Anchor Market", options: ANCHOR_REGIONS, value: "EU5", multi: true, dependsOn: "bulk-up" },
   { id: "bulkup-parameter", page: "scope", label: "Bulk-up Parameter", options: ["Volume", "Price"], value: "Volume", dependsOn: "bulk-up" },
   { id: "l0-year", page: "scope", label: "L0 Year (Sandoz Launch Year)", value: "2027", dependsOn: "bulk-up", year: true },
-  { id: "granularity", page: "scope", label: "Forecast Granularity", options: ["Monthly", "Quarterly", "Annual"], value: "Monthly" },
+  { id: "granularity", page: "scope", label: "Forecast Granularity", options: ["Monthly", "Yearly"], value: "Monthly" },
   { id: "start-date", page: "scope", label: "Forecast Start Date", value: "2026-01-01" },
   { id: "horizon", page: "scope", label: "Forecast Horizon", options: ["L+3", "L+5", "L+7", "L+10"], value: "L+10" },
   { id: "level", page: "scope", label: "Forecast Level", options: ["Market", "Product", "SKU"], value: "Market" },
   { id: "scenario", page: "scope", label: "Scenario", options: ["Base", "Upside", "Downside"], value: "Base" },
   { id: "indication", page: "scope", label: "Indication", value: "Type 2 Diabetes" },
   { id: "therapy-area", page: "scope", label: "Therapy Area", options: THERAPY_AREAS, value: "Oncology" },
-  { id: "atc-code", page: "scope", label: "ATC Code", options: ["ATC1", "ATC2", "ATC3", "NA"], value: "ATC1" },
+  { id: "atc-code", page: "scope", label: "ATC Code", options: ["ATC1", "ATC2", "ATC3", "ATC4", "NA"], value: "ATC1" },
   { id: "nfc-code", page: "scope", label: "NFC Code", options: ["NFC1", "NFC2", "NFC3", "NA"], value: "NFC1" },
   { id: "volume-definition", page: "scope", label: "Volume Definition", options: ["SU", "Units"], value: "SU" },
   { id: "product-lifecycle", page: "launch-lifecycle", label: "Product Life cycle", options: ["Initial", "Before L-3", "After L-3"], value: "Initial" },
@@ -64,9 +66,9 @@ export const BASE_SKUS: SetupSku[] = [
 ];
 
 /** Market & Channel Segmentation: segmentation type and the checked options, as "Group - Option". */
-export const SEGMENT_TYPES = ["Product Type", "Payer", "Procurement", "Sub-national or Provinces"];
+export const SEGMENT_TYPES = ["Product Type", "Payer", "Procurement", "Molecule", "Sub-national or Provinces"];
 export const SEGMENT_GROUPS: { name: string; leaves: string[] }[] = [
-  { name: "Product Type", leaves: ["Retail", "Hospital"] }, { name: "Payer", leaves: ["Public", "Private", "Medicare", "Medicaid"] }, { name: "Procurement", leaves: ["Tender", "Non - Tender"] },
+  { name: "Product Type", leaves: ["Retail", "Hospital"] }, { name: "Payer", leaves: ["Public", "Private", "Medicare", "Medicaid"] }, { name: "Procurement", leaves: ["Tender", "Non - Tender"] }, { name: "Molecule", leaves: ["Semaglutide"] },
 ];
 /** A segmentation field with no options of its own: ticked as a whole. */
 export const SUBNATIONAL = "Sub-national or Provinces";
@@ -78,8 +80,8 @@ export type SetupChangeLike = { kind: string; page?: string; fieldId?: string; s
 /** Selections made on the Workspace pages that decide which input tables exist (Market Estimation methodology, SKU Split, Revenue methodology). */
 export const CONFIG_OPTIONS: Record<string, { label: string; page: string; options: string[]; value: string }> = {
   methodology: { label: "Market Estimation methodology", page: "market-estimation", options: ["Epidemiology", "Volume"], value: "Epidemiology" },
-  "sku-split": { label: "SKU Split", page: "demand-revenue", options: ["No", "Yes"], value: "No" },
-  "revenue-method": { label: "Revenue methodology", page: "demand-revenue", options: ["Cost Plus Approach", "Originator Benchmark", "Market Price Parity"], value: "Cost Plus Approach" },
+  "sku-split": { label: "SKU Split", page: "demand", options: ["No", "Yes"], value: "No" },
+  "revenue-method": { label: "Revenue methodology", page: "revenue", options: ["Cost Plus Approach", "Originator Benchmark", "Market Price Parity"], value: "Cost Plus Approach" },
 };
 /** Market Events as the page loads them: each event is a column and its properties are the rows. "Add New Event" adds the next column (Event 4, ...). */
 export const EVENT_PROPERTIES = ["Event Name", "Start Date", "TTP (Months to Peak)", "Impact"];

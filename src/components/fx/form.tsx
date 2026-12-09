@@ -25,7 +25,6 @@ export function Field({
   className?: string;
   children: React.ReactNode;
 }) {
-  const locked = source === "SANITY";
   return (
     <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
       <div className="flex items-center justify-between gap-2">
@@ -38,18 +37,8 @@ export function Field({
             </>
           )}
         </label>
-        {source && <span className="text-[11px] leading-[16.5px] whitespace-nowrap text-ink-500">Source: {source}{locked && " (read-only)"}</span>}
       </div>
-      {/* A SANITY value is kept in sync with SANITY, so it cannot be changed here. A disabled fieldset locks every control inside it. */}
-      <div className="relative flex">
-        {locked ? (
-          <fieldset disabled title="Set in SANITY. It cannot be changed in Athena." className="m-0 flex w-full min-w-0 border-0 p-0 [&_input]:cursor-not-allowed [&_input]:bg-surface-sunken [&_select]:cursor-not-allowed [&_select]:bg-surface-sunken [&_summary]:cursor-not-allowed [&_summary]:bg-surface-sunken">
-            {children}
-          </fieldset>
-        ) : (
-          children
-        )}
-      </div>
+      <div className="relative flex">{children}</div>
     </div>
   );
 }
@@ -58,11 +47,11 @@ export function TextInput({ className, ...props }: React.InputHTMLAttributes<HTM
   return <Input type="text" className={cn("h-9 bg-card text-sm", className)} {...props} />;
 }
 
-/** Read-only, verified field (sunken background + check icon). */
+/** Verified field (check icon); editable. */
 export function VerifiedInput({ className, ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <>
-      <Input type="text" readOnly className={cn("h-9 cursor-default bg-surface-sunken pe-9", className)} {...props} />
+      <Input type="text" className={cn("h-9 bg-card pe-9", className)} {...props} />
       <Icon name="verified" alt="Verified" className="pointer-events-none absolute inset-y-0 end-3 my-auto" />
     </>
   );
@@ -85,23 +74,54 @@ export function SelectInput({
   );
 }
 
-/** Dropdown of checkboxes (native <details>); submits one value per checked option under `name`. */
-export function MultiSelect({ id, name, options, defaultValue = [] }: { id: string; name: string; options: readonly string[]; defaultValue?: string[] }) {
+/**
+ * Dropdown of checkboxes (native <details>); submits one value per checked option under `name`.
+ * With `allowCustom` the user can type a new option and add it (it is selected straight away).
+ * `onChange` gets the selection after every change, including a typed addition.
+ */
+export function MultiSelect({ id, name, options, defaultValue = [], allowCustom, onChange }: { id: string; name: string; options: readonly string[]; defaultValue?: string[]; allowCustom?: boolean; onChange?: (selected: string[]) => void }) {
   const [sel, setSel] = React.useState<string[]>(defaultValue);
-  const toggle = (o: string) => setSel((s) => (s.includes(o) ? s.filter((x) => x !== o) : [...s, o]));
+  // Selected values that are not in the list (typed earlier, or restored) stay available.
+  const [extra, setExtra] = React.useState<string[]>(() => defaultValue.filter((v) => !options.includes(v)));
+  const [draft, setDraft] = React.useState("");
+  const all = [...options, ...extra];
+  const commit = (next: string[]) => { setSel(next); onChange?.(next); };
+  const toggle = (o: string) => commit(sel.includes(o) ? sel.filter((x) => x !== o) : [...sel, o]);
+  const add = () => {
+    const v = draft.trim().replace(/,/g, " ");
+    if (!v) return;
+    const known = all.find((o) => o.toLowerCase() === v.toLowerCase());
+    if (!known) setExtra((e) => [...e, v]);
+    if (!sel.includes(known ?? v)) commit([...sel, known ?? v]);
+    setDraft("");
+  };
   return (
     <details className="group relative w-full">
       <summary id={id} className={cn(CONTROL, "flex cursor-pointer list-none items-center truncate pe-8")}>
         {sel.length ? sel.join(", ") : <span className="text-muted-foreground">Select</span>}
       </summary>
       <Icon name="chevron-down" className="pointer-events-none absolute end-2 top-0 h-9 my-auto" />
-      <div className="absolute z-10 mt-1 max-h-56 w-full overflow-auto rounded-lg border border-input bg-card p-1 shadow-md">
-        {options.map((o) => (
+      <div className="absolute z-10 mt-1 max-h-64 w-full overflow-auto rounded-lg border border-input bg-card p-1 shadow-md">
+        {all.map((o) => (
           <label key={o} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-surface-sunken">
             <input type="checkbox" name={name} value={o} checked={sel.includes(o)} onChange={() => toggle(o)} />
             {o}
           </label>
         ))}
+        {allowCustom && (
+          <div className="sticky bottom-0 flex gap-1 border-t border-line-200 bg-card p-1.5">
+            <input
+              type="text"
+              value={draft}
+              aria-label={`Add a new option to ${name}`}
+              placeholder="Type to add new"
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }}
+              className="h-8 min-w-0 flex-1 rounded-md border border-input bg-card px-2 text-sm"
+            />
+            <button type="button" onClick={add} className="rounded-md bg-brand-600 px-3 text-xs font-semibold text-white">Add</button>
+          </div>
+        )}
       </div>
     </details>
   );

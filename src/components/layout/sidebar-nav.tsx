@@ -18,17 +18,19 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-type Item = { label: string; href?: string; icon: LucideIcon; match?: string };
+/** `match`: the path contains it. `not`: and does not contain this (so Forecasts is not lit on Results). */
+type Item = { label: string; href?: string; icon: LucideIcon; match?: string; not?: string };
 
 const WORKSPACE: Item[] = [
   { label: "Dashboard", href: "/", icon: LayoutDashboard },
   { label: "Demos", href: "/demos", icon: Presentation, match: "/demos" },
-  { label: "Forecasts", href: "/forecast/sdz-ustekinumab/scope", icon: FileStack, match: "/forecast" },
+  { label: "Forecasts", href: "/forecast/sdz-ustekinumab/scope", icon: FileStack, match: "/forecast", not: "/results" },
   { label: "Assign Co-owners", href: "/forecast/new/assign-co-owners", icon: UserPlus, match: "/assign-co-owners" },
   { label: "Review", href: "/review", icon: ClipboardCheck, match: "/review" },
   { label: "Personas", href: "/persona", icon: Users, match: "/persona" },
 ];
 const ANALYSE: Item[] = [
+  { label: "Results", href: "/forecast/sdz-ustekinumab/results", icon: BarChart3, match: "/results" },
   { label: "Scenario comparison", href: "/scenario-comparison", icon: BarChart3 },
   { label: "Sensitivity analysis", href: "/sensitivity-analysis", icon: Activity },
   { label: "Simulator", href: "/forecast/sdz-ustekinumab/outputs?tab=simulator", icon: SlidersHorizontal },
@@ -44,7 +46,7 @@ function NavGroup({ title, items, pathname }: { title: string; items: Item[]; pa
         {items.map((item) => {
           const matches = item.href
             ? item.match
-              ? pathname.includes(item.match)
+              ? pathname.includes(item.match) && !(item.not && pathname.includes(item.not))
               : pathname === item.href
             : false;
           const closer = items.some((other) => {

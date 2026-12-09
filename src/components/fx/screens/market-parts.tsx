@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Button, Icon } from "../ui";
-import { FORECAST_MONTHS, useVisibleMonths } from "./month-range";
+import { useVisibleMonths } from "./month-range";
 
 /** Outer card of the workspace matrix screens. */
 export const matrixCard = "flex flex-1 flex-col gap-6 rounded-fx-xl border border-line-200 bg-white pb-6 shadow-fx-sm";
@@ -11,7 +11,7 @@ export function MatrixBar({ title, titleId, lead, children }: { title: string; t
   return (
     <section aria-labelledby={titleId}>
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-col items-start gap-2">
           <h2 id={titleId} className="text-sm leading-5 font-bold text-ink-900">{title}</h2>
           {lead}
         </div>
@@ -29,8 +29,6 @@ export const ExportButton = () => (
 );
 
 export const MONTHS = ["Jan 2021", "Feb 2021", "Mar 2021", "Apr 2021", "May 2021", "Jun 2021", "Jul 2021"] as const;
-
-export { FORECAST_MONTHS };
 
 const mth = "border-y border-line-200 bg-surface-sunken py-4 ps-4 pe-2 text-start font-semibold text-ink-800";
 

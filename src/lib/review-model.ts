@@ -5,7 +5,7 @@ import {
 } from "./setup-config.ts";
 
 // Review model. Everything here comes from the Forecast tab: the four Setup pages (setup-config.ts) and the five Workspace pages
-// (Market Estimation, Market Events, Market Segmentation, Launch Details, Demand & Revenue Estimation).
+// (Market Estimation, Market Events, Launch Details, Demand Estimation, Revenue Estimation).
 // Illustrative example data. Nothing is connected to the Forecast screens, a server or the production calculation engine.
 
 export const REVIEW_STORAGE_KEY = "athena-review-forecast-tab-v4";
@@ -13,7 +13,7 @@ export const REVIEW_STORAGE_KEY = "athena-review-forecast-tab-v4";
 // ---------- Tables: what each Workspace page holds ----------
 export const MONTHS_2026_2027 = Array.from({ length: 24 }, (_, i) => `${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][i % 12]} ${2026 + Math.floor(i / 12)}`);
 export const VOLUME_YEARS = ["2026", "2027", "2028", "2029", "2030", "2031", "2032", "2033"];
-export type StepSlug = "market-estimation" | "market-events" | "market-segmentation" | "launch-details" | "demand-revenue";
+export type StepSlug = "market-estimation" | "market-events" | "launch-details" | "demand" | "revenue";
 export const REVIEW_STEPS: { slug: StepSlug; label: string }[] = WORKSPACE_STEPS.map((step) => ({ slug: step.slug as StepSlug, label: step.label }));
 export const stepLabel = (slug: string) => REVIEW_STEPS.find((step) => step.slug === slug)?.label ?? slug;
 
@@ -52,14 +52,6 @@ export function buildTables(state: SetupState): TableDef[] {
   const eventRows: [string, string][] = [["event-name", "Event Name"], ["start-date", "Start Date"], ["ttp", "TTP (Months to Peak)"], ["impact", "Impact"]];
   tables.push({ id: "market-events", step: "market-events", title: "Market Events", columns: state.events, columnNoun: "events", rowHeader: "Event properties", newColumns: state.events.filter((event) => !BASE_EVENTS.includes(event)),
     rows: eventRows.map(([id, label]) => ({ id, label, base: state.events.map((_, i) => eventValue[id](i)) })) });
-  if (!split) {
-    for (const group of SEGMENT_GROUPS) {
-      const picked = group.leaves.filter((item) => state.segments.includes(`${group.name} - ${item}`));
-      if (picked.length) tables.push({ id: `seg-${slug(group.name)}`, step: "market-segmentation", title: `Market Segmentation: ${group.name} (${picked.length})`, columns: MONTHS_2026_2027, rows: picked.map((item) => ({ id: slug(item), label: item, base: fill("35 %") })) });
-    }
-  } else {
-    for (const option of state.segments) tables.push({ id: `seg-${slug(option)}`, step: "market-segmentation", title: `Market Segmentation: ${option}`, columns: MONTHS_2026_2027, rows: skus.map((pack) => ({ id: slug(pack), label: pack, base: fill("35 %") })) });
-  }
   const launchRows = (): TableRow[] => [
     { id: "loe-date", label: "LoE Date", base: fill(state.values["loe-date"]) }, { id: "sandoz-launch-date", label: "Sandoz Launch Date", base: fill(state.values["sandoz-launch-date"]) },
     { id: "ooe", label: "OoE", base: fill(state.values["ooe"]) }, { id: "competition", label: "Competition Scenario", base: fill(state.values["competition"]) },
@@ -71,8 +63,16 @@ export function buildTables(state: SetupState): TableDef[] {
     else for (const pack of skus) tables.push({ id: `${id}-${slug(pack)}`, step, title: `${title}: ${pack}`, note, columns: MONTHS_2026_2027, rows: rows() });
   };
   per("launch-details", "launch", "Launch Details", launchRows);
-  per("demand-revenue", "demand", "Demand Estimation", demandRows);
-  per("demand-revenue", "revenue", `Revenue Estimation (${state.config["revenue-method"]})`, revenueRows);
+  per("demand", "demand", "Demand Estimation", demandRows);
+  if (!split) {
+    for (const group of SEGMENT_GROUPS) {
+      const picked = group.leaves.filter((item) => state.segments.includes(`${group.name} - ${item}`));
+      if (picked.length) tables.push({ id: `seg-${slug(group.name)}`, step: "demand", title: `Market Segmentation: ${group.name} (${picked.length})`, columns: MONTHS_2026_2027, rows: picked.map((item) => ({ id: slug(item), label: item, base: fill("35 %") })) });
+    }
+  } else {
+    for (const option of state.segments) tables.push({ id: `seg-${slug(option)}`, step: "demand", title: `Market Segmentation: ${option}`, columns: MONTHS_2026_2027, rows: skus.map((pack) => ({ id: slug(pack), label: pack, base: fill("35 %") })) });
+  }
+  per("revenue", "revenue", `Revenue Estimation (${state.config["revenue-method"]})`, revenueRows);
   return tables;
 }
 
@@ -197,7 +197,7 @@ const SEED_STRUCTURAL: Omit<StructuralChange, "id">[] = [
   { kind: "sku-removed", page: "sku-pack", subject: "1 VIAL", before: "300 mg", after: "Removed", by: "Mariana Costa", at: T(2, "13:56"), reason: "The vial is not part of the launch pack range." },
   { kind: "setup-option-removed", page: "market-channel", subject: "Payer - Medicaid", before: "Selected", after: "Not selected", by: "Pedro Alves", at: T(2, "14:20"), reason: "Medicaid is out of scope for this update." },
   { kind: "setup-option-added", page: "market-channel", subject: "Procurement - Tender", before: "Not selected", after: "Selected", by: "Pedro Alves", at: T(2, "14:21"), reason: "Tender volume is forecast separately." },
-  { kind: "config-changed", page: "demand-revenue", fieldId: "revenue-method", subject: "Revenue methodology", before: "Cost Plus Approach", after: "Originator Benchmark", by: "Mariana Costa", at: T(2, "15:00"), reason: "Pricing is benchmarked to the originator." },
+  { kind: "config-changed", page: "revenue", fieldId: "revenue-method", subject: "Revenue methodology", before: "Cost Plus Approach", after: "Originator Benchmark", by: "Mariana Costa", at: T(2, "15:00"), reason: "Pricing is benchmarked to the originator." },
   { kind: "event-added", page: "market-events", subject: "Event 4", before: "Not in Market Events", after: "Event added", by: "Pedro Alves", at: T(2, "15:10"), reason: "The regulatory decision must be tracked as its own market event." },
 ];
 const SEED_EDITS: Record<string, SeedEdit[]> = {
@@ -365,7 +365,7 @@ export function recordStructuralChange(version: ReviewVersion, input: Structural
     if (input.kind === "sku-added" ? !!sku : !sku) throw new Error(input.kind === "sku-added" ? "That SKU already exists." : "That SKU does not exist.");
     before = sku?.volume ?? "Not configured"; if (input.kind === "sku-removed") after = "Removed";
   }
-  const change: StructuralChange = { id: `${version.id}:s${version.structural.length}`, kind: input.kind, page: input.fieldId === "sku-split" ? "market-segmentation" : input.page, fieldId: input.fieldId, subject: input.subject, before, after, by: user.name, at, reason: input.reason.trim() };
+  const change: StructuralChange = { id: `${version.id}:s${version.structural.length}`, kind: input.kind, page: input.fieldId === "sku-split" ? "demand" : input.page, fieldId: input.fieldId, subject: input.subject, before, after, by: user.name, at, reason: input.reason.trim() };
   return { ...version, savedBy: user.name, savedAt: at, structural: [...version.structural, change] };
 }
 

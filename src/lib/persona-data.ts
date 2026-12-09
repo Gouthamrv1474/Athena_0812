@@ -156,7 +156,7 @@ export const PERSONAS: Persona[] = [
     slug: "region",
     name: "Assumption Reviewer (Region)",
     roleTitle: "Regional Commercial Director & Country Coordinator",
-    shortLabel: "Region",
+    shortLabel: "Assumption Reviewer",
     representativeUser: {
       name: "Marcus Lindner",
       initials: "ML",

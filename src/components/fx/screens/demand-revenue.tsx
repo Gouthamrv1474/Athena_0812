@@ -8,7 +8,9 @@ import { Dialog } from "@/components/fx/dialog";
 import { WorkspacePage } from "@/components/fx/chrome";
 import { MonthRangeChip } from "./month-range";
 import { GranularMatrix, toGranularRows } from "./granular-matrix";
-import { useSplit } from "./sku-split-parts";
+import { setSplitValue } from "./sku-split-parts";
+import { segKey, useSegments } from "../segment-store";
+import { SegmentationSection } from "./market-channel";
 
 const METHODS = ["Cost Plus Approach", "Originator Benchmark", "Market Price Parity"];
 const SKUS = [
@@ -29,10 +31,10 @@ const REVENUE: Row[] = [
 ];
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-/** Standard input sheet for Demand & Revenue: opens at Annual and opens up to Quarterly and Monthly on demand, over the chosen month range. */
+/** Standard input sheet for Demand & Revenue: opens at Yearly and opens up to Monthly on demand, over the chosen month range. */
 function Matrix({ prefix, rows }: { prefix: string; rows: Row[] }) {
   const granular = React.useMemo(() => toGranularRows(prefix, rows), [prefix, rows]);
-  return <GranularMatrix caption={prefix} rows={granular} monthCount={120} calendar />;
+  return <GranularMatrix key={rows.map((r) => r.label).join("|")} caption={prefix} rows={granular} monthCount={120} calendar />;
 }
 
 function SelectChip({ children, label, className }: { children: React.ReactNode; label?: string; className?: string }) {
@@ -126,114 +128,76 @@ function SearchField({ id, label, lg, children, ...props }: React.InputHTMLAttri
   );
 }
 
-export function DemandRevenueScreen({ id }: { id: string }) {
-  const split = useSplit(); // chosen on Market Segmentation
-  const [tab, setTab] = React.useState(0);
-  const [open, setOpen] = React.useState<Record<string, boolean>>({ d1: true, r1: true, d2: true, r2: true });
-  const [dialog, setDialog] = React.useState<null | "new-sku">(null);
-  const [method, setMethod] = React.useState(METHODS[0]);
-  const [pending, setPending] = React.useState<string | null>(null);
+/** Each page keeps its own SKUs and segments (Demand and Revenue are separate); nothing shows until it is added. */
+const ADDED: Record<"demand" | "revenue", { skus: boolean; segs: string[] }> = { demand: { skus: false, segs: [] }, revenue: { skus: false, segs: [] } };
+/** One row per metric and segment: "GX/Bio Penetration Retail", "GX/Bio Penetration Hospital", ... */
+const bySegment = (rows: Row[], segs: string[]) => (segs.length ? rows.flatMap((r) => segs.map((s) => ({ ...r, label: `${r.label} ${s}` }))) : rows);
 
-  const toggle = (k: string) => setOpen((o) => ({ ...o, [k]: !o[k] }));
+function EstimationScreen({ id, kind }: { id: string; kind: "demand" | "revenue" }) {
+  const seg = useSegments();
+  const [added, setAdded] = React.useState(ADDED[kind]);
+  const update = (p: Partial<typeof added>) => setAdded((a) => (ADDED[kind] = { ...a, ...p }));
+  const withSkus = added.skus;
+  // Ticked segments from the picker: the sub-category name, or the category itself when it has none.
+  const ticked = () => seg.groups.flatMap((g) => (g.leaves.length ? g.leaves.filter((l) => seg.checked.includes(segKey(g.name, l))) : seg.checked.includes(g.name) ? [g.name] : []));
+  const isRev = kind === "revenue";
+  const title = isRev ? "Price Inputs" : "Demand Estimation";
+  const prefix = isRev ? "rev" : "dem";
+  const rows = bySegment(isRev ? REVENUE : DEMAND, added.segs);
+  const [open, setOpen] = React.useState(true);
+  const [dialog, setDialog] = React.useState<null | "sku" | "segment">(null);
+  const [method, setMethod] = React.useState(METHODS[1]); // Originator Benchmark is the default
+  const [pending, setPending] = React.useState<string | null>(null);
   const close = () => setDialog(null);
-  const card = "min-w-0 overflow-hidden rounded-fx-xl border border-line-200 bg-white shadow-fx-sm flex flex-col gap-6";
 
   return (
-    <WorkspacePage id={id} slug="demand-revenue">
-      {split === "no" && (
-        <>
-          <section aria-label="Demand Estimation" className={card}>
-            <div className={BAR}>
-              <div className="flex items-center gap-3">
-                <h2 className={TITLE}>Demand Estimation</h2>
-              </div>
-              <div className={ACTIONS}>
-                <MonthRangeChip />
-                <ExportBtn />
-                <CollapseBtn title="Demand Estimation" open={open.d1} onToggle={() => toggle("d1")} />
-              </div>
+    <WorkspacePage id={id} slug={kind}>
+      <aside aria-label="Add SKUs and market segmentation" className="flex flex-col gap-4 rounded-fx-lg border border-brand-border bg-brand-50 px-[17px] py-[17px]">
+        {[
+          { h: "Do you want to split by market segment?", p: added.segs.length ? `Added: ${added.segs.join(", ")}. Each metric is split by these segments.` : "Add, edit and select the market segments (Product Type, Payer, Procurement and more). Each metric is then split by segment.", b: added.segs.length ? "Edit Market Segmentation" : "Add Market Segmentation", d: "segment" as const },
+          { h: "Do you want SKU Split?", p: "SKU Split allows aggregated demand volume to be calculated based on individual SKU product pack sizes. Add SKUs to proceed with SKU-level estimation.", b: withSkus ? "Edit SKUs" : "Add SKUs", d: "sku" as const },
+        ].map((x) => (
+          <div key={x.d} className="flex flex-wrap items-center gap-3.5">
+            <span className="flex size-9 flex-none items-center justify-center"><Icon name="callout-archive" /></span>
+            <div className="flex min-w-48 flex-1 flex-col gap-1">
+              <h2 className="text-xs leading-4 font-bold text-brand-800">{x.h}</h2>
+              <p className="text-xs leading-[19.5px] text-ink-600">{x.p}</p>
             </div>
-            {open.d1 && (
-              <div className="overflow-x-auto">
-                <Matrix prefix="dem-all" rows={DEMAND} />
-              </div>
-            )}
-          </section>
-
-          <section aria-label="Revenue Estimation" className={card}>
-            <div className={BAR}>
-              <div className="flex items-center gap-3">
-                <h2 className={TITLE}>Revenue Estimation</h2>
-                <MethodChip value={method} onChange={setPending} />
-              </div>
-              <div className={ACTIONS}>
-                <MonthRangeChip />
-                <ExportBtn />
-                <CollapseBtn title="Revenue Estimation" open={open.r1} onToggle={() => toggle("r1")} />
-              </div>
-            </div>
-            {open.r1 && (
-              <div className="overflow-x-auto">
-                <Matrix prefix="rev-all" rows={REVENUE} />
-              </div>
-            )}
-          </section>
-        </>
-      )}
-
-      {split === "yes" && (
-        <div className="flex min-w-0 flex-col gap-4">
-          <div role="tablist" aria-label="Estimation modules" className="flex flex-wrap items-center gap-2 px-4">
-            <span className="me-2 text-xs text-ink-800">Categories</span>
-            {["Demand Estimation", "Revenue Estimation"].map((t, i) => (
-              <button
-                key={t}
-                type="button"
-                role="tab"
-                id={`dr-tab-${i}`}
-                aria-controls={`dr-panel-${i}`}
-                aria-selected={tab === i}
-                onClick={() => setTab(i)}
-                className={cn("rounded-fx-sm bg-line-200 px-3 py-1 text-xs leading-5 font-medium text-ink-400 hover:text-ink-600", tab === i && "bg-violet-100 text-violet-700 hover:text-violet-700")}
-              >
-                {t}
-              </button>
-            ))}
+            <Button sm className="ms-auto" onClick={() => setDialog(x.d)}>{x.b}</Button>
           </div>
-          {[
-            { t: "Demand Estimation", key: "d2", prefix: "dem", rows: DEMAND },
-            { t: "Revenue Estimation", key: "r2", prefix: "rev", rows: REVENUE },
-          ].map((p, i) => (
-            <section key={p.key} role="tabpanel" id={`dr-panel-${i}`} aria-labelledby={`dr-tab-${i}`} hidden={tab !== i} className="mx-4 min-w-0 overflow-hidden rounded-fx-lg border border-line-200 bg-white">
-              <div className={cn(BAR, "pb-4")}>
-                <div className="flex items-center gap-3">
-                  <h3 className={TITLE}>{p.t}</h3>
-                  <Badge tone="count">4 SKUs Configured</Badge>
-                  {i === 1 && <MethodChip value={method} onChange={setPending} />}
-                </div>
-                <div className={ACTIONS}>
-                  <MonthRangeChip />
-                  <ExportBtn />
-                  <Button sm onClick={() => setDialog("new-sku")}>
-                    <Icon name="plus" />Add New SKU
-                  </Button>
-                  <CollapseBtn title={p.t} open={open[p.key]} onToggle={() => toggle(p.key)} />
-                </div>
-              </div>
-              {open[p.key] && <Groups prefix={p.prefix} rows={p.rows} />}
-            </section>
-          ))}
+        ))}
+      </aside>
+
+      <section aria-label={title} className="flex min-w-0 flex-col gap-6 overflow-hidden rounded-fx-xl border border-line-200 bg-white shadow-fx-sm">
+        <div className={BAR}>
+          <div className="flex items-center gap-3">
+            <h2 className={TITLE}>{title}</h2>
+            {withSkus && <Badge tone="count">{SKUS.length} SKUs Configured</Badge>}
+            {isRev && <MethodChip value={method} onChange={setPending} />}
+          </div>
+          <div className={ACTIONS}>
+            <MonthRangeChip />
+            <ExportBtn />
+            <CollapseBtn title={title} open={open} onToggle={() => setOpen((o) => !o)} />
+          </div>
         </div>
-      )}
+        {open && (!withSkus ? (
+          <div className="overflow-x-auto">
+            <Matrix prefix={`${prefix}-all`} rows={rows} />
+          </div>
+        ) : (
+          <Groups prefix={prefix} rows={rows} />
+        ))}
+      </section>
 
       <Dialog
-        open={dialog === "new-sku"}
+        open={dialog === "sku"}
         onClose={close}
-        title="Add New SKU"
+        title="Add SKUs"
         footer={
           <>
             <Button variant="secondary" onClick={close}>Cancel</Button>
-            <Button variant="dark" onClick={close}>Update Calculation <Icon name="check" /></Button>
+            <Button variant="dark" onClick={() => { setSplitValue("yes"); update({ skus: true }); close(); }}>Update Calculation <Icon name="check" /></Button>
           </>
         }
       >
@@ -244,6 +208,16 @@ export function DemandRevenueScreen({ id }: { id: string }) {
         <SearchField id="f-add-sku" lg placeholder="Search" label={<label htmlFor="f-add-sku" className="sr-only">Search SKUs</label>} />
         <p className={HINT}>Selected SKU Portfolio (4):</p>
         <SkuChips />
+      </Dialog>
+
+      <Dialog
+        open={dialog === "segment"}
+        onClose={close}
+        title="Add Market Segmentation"
+        className="w-[min(40rem,calc(100%-2rem))]"
+        footer={<Button variant="dark" onClick={() => { update({ segs: ticked() }); close(); }}>Add to {title} <Icon name="check" /></Button>}
+      >
+        <SegmentationSection />
       </Dialog>
 
       <Dialog
@@ -271,3 +245,6 @@ export function DemandRevenueScreen({ id }: { id: string }) {
     </WorkspacePage>
   );
 }
+
+export const DemandScreen = ({ id }: { id: string }) => <EstimationScreen id={id} kind="demand" />;
+export const RevenueScreen = ({ id }: { id: string }) => <EstimationScreen id={id} kind="revenue" />;
