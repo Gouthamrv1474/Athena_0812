@@ -62,7 +62,7 @@ export function readFlowMarks(): Record<string, FlowMark> {
   }
 }
 
-export function recordFlowMark(mark: FlowMark, item: InboxItem) {
+export function recordFlowMark(mark: FlowMark, item: { id: string; product: string }) {
   const marks = readFlowMarks();
   marks[item.id] = mark;
   marks[item.product] = mark;
