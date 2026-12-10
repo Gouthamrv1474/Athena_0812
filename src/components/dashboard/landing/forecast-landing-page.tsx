@@ -18,7 +18,81 @@ import { ForecastKpiCards } from "./forecast-kpi-cards";
 import { PersonaNavigation } from "./persona-navigation";
 import { PersonaPageHeader } from "./persona-page-header";
 import { WaitingOnMeInbox } from "./waiting-on-me-inbox";
-import { coOwnerInboxItem, consumeCoOwnerDecision, consumeFreshOwnerSubmission, ownerInboxItem, readDecisions, readOwnerSubmission, recordOwnerDecision, type TrackedSubmission } from "@/lib/owner-submission";
+import { coOwnerInboxItem, consumeCoOwnerDecision, consumeFreshOwnerSubmission, ownerInboxItem, readDecisions, readFlowMarks, readOwnerSubmission, recordFlowMark, recordOwnerDecision, type FlowMark, type TrackedSubmission } from "@/lib/owner-submission";
+
+function actionNotice(action: LandingActionId, name?: string) {
+  const forecast = name ?? "This forecast";
+  const messages: Partial<Record<LandingActionId, { title: string; body: string }>> = {
+    export: {
+      title: "Forecast list ready",
+      body: "The list for this cycle includes every forecast currently on this page.",
+    },
+    "accept-assign": {
+      title: "Request assigned",
+      body: `${forecast} is assigned to the Forecast Co-owner. The status is now Assigned.`,
+    },
+    "generate-forecast": {
+      title: "Forecast generation started",
+      body: `${forecast} is now generating. The result will show in Waiting on me when the run finishes.`,
+    },
+    "submit-for-approval": {
+      title: "Submitted for approval",
+      body: `${forecast} is in review with the Forecast Owner. You can open the forecast while they decide.`,
+    },
+    "review-submission": {
+      title: "Submission ready for review",
+      body: `${forecast} is waiting on the Forecast Owner. Open the decision to approve it or send it back.`,
+    },
+    "review-assumptions": {
+      title: "Assumptions in review",
+      body: `${forecast} is with the country reviewer. Their comments come back before the Forecast Owner decides.`,
+    },
+    "validate-assumptions": {
+      title: "Assumptions validated",
+      body: `${forecast} passed country validation. It can now go to the Forecast Owner for approval.`,
+    },
+    "challenge-assumptions": {
+      title: "Assumptions challenged",
+      body: `${forecast} has a challenge from the country reviewer. The forecaster needs to respond before it moves on.`,
+    },
+    "provide-feedback": {
+      title: "Feedback sent",
+      body: `Your comments on ${forecast} are with the forecaster.`,
+    },
+    "submit-validation": {
+      title: "Validation submitted",
+      body: `${forecast} is validated and sent to the Forecast Owner.`,
+    },
+    "request-changes": {
+      title: "Changes requested",
+      body: `${forecast} is back with the forecasting team. They can revise it and submit again.`,
+    },
+    approve: {
+      title: "Forecast approved",
+      body: `${forecast} is approved. The co-owner will see it as Approved in Waiting on me.`,
+    },
+    reject: {
+      title: "Forecast rejected",
+      body: `${forecast} is rejected. The co-owner will see it as Rejected and can revise the submission.`,
+    },
+    "edit-forecast": {
+      title: "Forecast ready to edit",
+      body: `${forecast} is open for edits. Save it and submit again when the changes are done.`,
+    },
+    "continue-forecast": {
+      title: "Forecast resumed",
+      body: `${forecast} is back in progress. Continue from the last saved step.`,
+    },
+    "open-forecast": {
+      title: "Forecast opened",
+      body: `${forecast} is open. Review the latest inputs and outputs there.`,
+    },
+  };
+  return messages[action] ?? {
+    title: landingAction(action).label,
+    body: `${forecast} is updated. You can follow it from Waiting on me.`,
+  };
+}
 
 const ASSUMPTION_ACTIONS = new Set<LandingActionId>([
   "review-assumptions",
@@ -43,6 +117,7 @@ export function ForecastLandingPage() {
   const [panel, setPanel] = React.useState<Panel>(null);
   const [drafts, setDrafts] = React.useState<AssumptionDraft[]>([]);
   const [notice, setNotice] = React.useState<{ tone: "info" | "success" | "error"; title: string; body: string } | null>(null);
+  const [marks, setMarks] = React.useState<Record<string, FlowMark>>({});
   const [submitted, setSubmitted] = React.useState<TrackedSubmission | null>(null);
   const [decisions, setDecisions] = React.useState<TrackedSubmission[]>([]);
 
@@ -55,11 +130,12 @@ export function ForecastLandingPage() {
     const saved = readDecisions();
     setSubmitted(pending);
     setDecisions(saved);
+    setMarks(readFlowMarks());
     if (personaId === "owner" && fresh) {
       setNotice({
         tone: "success",
         title: "Forecast submitted",
-        body: `${fresh.name} is in Waiting on me. Review Submission lets the Forecast Owner accept it.`,
+        body: `${fresh.name} is in Waiting on me. Open Review Submission to accept it or send it back.`,
       });
       return;
     }
@@ -68,7 +144,9 @@ export function ForecastLandingPage() {
       setNotice({
         tone: decided.decision === "approved" ? "success" : "info",
         title: decided.decision === "approved" ? "Forecast approved" : "Forecast rejected",
-        body: `${decided.name} is at the top of Waiting on me with status ${decided.decision === "approved" ? "Approved" : "Rejected"}.`,
+        body: decided.decision === "approved"
+          ? `${decided.name} is approved and sits at the top of Waiting on me.`
+          : `${decided.name} is rejected and sits at the top of Waiting on me. Revise it and submit again.`,
       });
       return;
     }
@@ -76,11 +154,35 @@ export function ForecastLandingPage() {
   }, [config, personaId]);
 
   const activeTab = config.tabs.find((item) => item.id === tab) ?? config.tabs[0];
+  const markFor = (item: InboxItem) => marks[item.id] ?? marks[item.product];
+  const withMark = (item: InboxItem): InboxItem => {
+    const mark = markFor(item);
+    if (mark === "assigned" && item.action === "accept-assign") {
+      return { ...item, status: "assigned", type: "Assigned", detail: "Assigned to the Forecast Co-owner" };
+    }
+    if (mark === "submitted" && item.action === "submit-for-approval") {
+      return { ...item, status: "in-review", type: "Submission", detail: "Submitted for Forecast Owner approval", action: "open-forecast" };
+    }
+    return item;
+  };
   const decidedProducts = new Set(decisions.map((item) => item.product));
   const pendingRow = submitted && !submitted.decision && !decidedProducts.has(submitted.product) ? ownerInboxItem(submitted) : null;
+  const submittedToOwner = LANDING_INBOX["co-owner"]
+    .filter((item) => markFor(item) === "submitted" && !decidedProducts.has(item.product))
+    .map((item) => ({
+      ...item,
+      id: `owner-review-${item.id}`,
+      from: "Dr. Gaurav Verma",
+      type: "Submission",
+      detail: "Submitted for approval",
+      status: "in-review" as const,
+      action: "review-submission" as const,
+      views: ["portfolio"],
+    }));
   const source = personaId === "owner"
     ? [
         ...(pendingRow ? [pendingRow] : []),
+        ...submittedToOwner,
         ...decisions.map(ownerInboxItem),
         ...LANDING_INBOX.owner.filter((item) => item.id !== pendingRow?.id && !decidedProducts.has(item.product) && !decisions.some((decision) => decision.id === item.id)),
       ]
@@ -93,13 +195,13 @@ export function ForecastLandingPage() {
           ...LANDING_INBOX["co-owner"].filter((item) => !decidedProducts.has(item.product)),
         ]
       : LANDING_INBOX[personaId];
-  const visible = source.filter((item) => personaId === "owner" || item.views.includes(activeTab.id));
+  const visible = source.map(withMark).filter((item) => personaId === "owner" || item.views.includes(activeTab.id));
 
   const deny = (action: LandingActionId) => {
     setNotice({
       tone: "error",
-      title: "You cannot do that",
-      body: `${config.roleLabel} does not have permission to ${landingAction(action).label.toLowerCase()}.`,
+      title: "This action is not available to you",
+      body: `A ${config.roleLabel} cannot ${landingAction(action).label.toLowerCase()}. Someone in the role that owns this step needs to do it.`,
     });
   };
 
@@ -113,7 +215,8 @@ export function ForecastLandingPage() {
       return;
     }
     if (action === "export") {
-      setNotice({ tone: "info", title: "Export stays on this page", body: "A file download is not part of this landing-page phase." });
+      const note = actionNotice(action);
+      setNotice({ tone: "info", title: note.title, body: note.body });
       return;
     }
     if (action === "open-forecast" && item?.href) {
@@ -124,13 +227,11 @@ export function ForecastLandingPage() {
       router.push(item.href);
       return;
     }
-    setNotice({
-      tone: "success",
-      title: landingAction(action).label,
-      body: item
-        ? `${item.name} is marked for “${landingAction(action).label}”. This phase does not write the forecast.`
-        : "This phase does not run the forecast workflow.",
-    });
+    if (item && action === "accept-assign") recordFlowMark("assigned", item);
+    if (item && action === "submit-for-approval") recordFlowMark("submitted", item);
+    if (item && (action === "accept-assign" || action === "submit-for-approval")) setMarks(readFlowMarks());
+    const note = actionNotice(action, item?.name);
+    setNotice({ tone: "success", title: note.title, body: note.body });
   };
 
   const run = (action: LandingActionId, item?: InboxItem) => {
@@ -171,9 +272,11 @@ export function ForecastLandingPage() {
     <div className="space-y-8">
       <PersonaPageHeader config={config} onAction={(action) => run(action)} />
       {notice ? (
-        <Notice tone={notice.tone} title={notice.title} onDismiss={() => setNotice(null)}>
-          {notice.body}
-        </Notice>
+        <div className="fixed top-20 right-4 z-40 w-[min(28rem,calc(100%-2rem))] sm:right-8">
+          <Notice tone={notice.tone} title={notice.title} onDismiss={() => setNotice(null)}>
+            {notice.body}
+          </Notice>
+        </div>
       ) : null}
       {personaId === "owner" ? null : (
         <PersonaNavigation tabs={config.tabs} value={activeTab.id} onChange={setTab} />
@@ -193,11 +296,8 @@ export function ForecastLandingPage() {
               deny(action);
               return;
             }
-            setNotice({
-              tone: "success",
-              title: landingAction(action).label,
-              body: `${panel.item.name} keeps country validation separate from Forecast Owner approval. Nothing is published from this screen.`,
-            });
+            const note = actionNotice(action, panel.item.name);
+            setNotice({ tone: "success", title: note.title, body: note.body });
             closePanel();
           }}
         />
@@ -220,8 +320,8 @@ export function ForecastLandingPage() {
               setSubmitted(readOwnerSubmission());
               setDecisions(readDecisions());
             }
-            const outcome = action === "approve" ? "Approved by the Forecast Owner. The Co-owner list now shows Approved." : action === "reject" ? "Rejected by the Forecast Owner. The Co-owner list now shows Rejected." : "Sent back for changes. Country validation is unchanged.";
-            setNotice({ tone: "success", title: landingAction(action).label, body: `${panel.item.name}: ${outcome}` });
+            const note = actionNotice(action, panel.item.name);
+            setNotice({ tone: "success", title: note.title, body: note.body });
             closePanel();
           }}
         />
@@ -312,7 +412,7 @@ function DecisionPanel({
           <div>
             <p className="text-xs font-semibold text-gold-700">Forecast Owner decision</p>
             <h2 id="decision-title" className="mt-1 text-lg font-semibold text-navy-800">{item.name}</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Country validation does not approve this forecast. Final approval, rejection, or a change request stays with the Forecast Owner.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Approve this submission, reject it, or send it back for changes.</p>
           </div>
           <button type="button" aria-label="Close" onClick={onClose} className="rounded-lg p-2 text-muted-foreground hover:bg-muted"><X className="size-4" /></button>
         </div>

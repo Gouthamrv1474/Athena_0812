@@ -4,6 +4,9 @@ const ITEM_KEY = "athena-owner-submission";
 const FRESH_KEY = "athena-owner-submission-fresh";
 const DECISIONS_KEY = "athena-owner-decisions";
 const DECISION_KEY = "athena-co-owner-decision-fresh";
+const MARKS_KEY = "athena-flow-marks";
+
+export type FlowMark = "assigned" | "submitted";
 
 export type TrackedSubmission = InboxItem & { decision?: "approved" | "rejected" };
 
@@ -37,6 +40,33 @@ export function readOwnerSubmission(): TrackedSubmission | null {
   } catch {
     return null;
   }
+}
+
+/** Clears owner decisions and the latest submission so the inbox returns to Review Submission. */
+export function clearOwnerFlow() {
+  sessionStorage.removeItem(ITEM_KEY);
+  sessionStorage.removeItem(FRESH_KEY);
+  sessionStorage.removeItem(DECISIONS_KEY);
+  sessionStorage.removeItem(DECISION_KEY);
+  sessionStorage.removeItem(MARKS_KEY);
+}
+
+export function readFlowMarks(): Record<string, FlowMark> {
+  if (typeof sessionStorage === "undefined") return {};
+  try {
+    const raw = sessionStorage.getItem(MARKS_KEY);
+    const parsed = raw ? (JSON.parse(raw) as Record<string, FlowMark>) : {};
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function recordFlowMark(mark: FlowMark, item: InboxItem) {
+  const marks = readFlowMarks();
+  marks[item.id] = mark;
+  marks[item.product] = mark;
+  sessionStorage.setItem(MARKS_KEY, JSON.stringify(marks));
 }
 
 export function readDecisions(): TrackedSubmission[] {
