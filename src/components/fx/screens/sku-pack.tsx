@@ -16,7 +16,12 @@ const INITIAL: Sku[] = [
 ];
 const EMPTY: Sku = { form: "", strength: "", size: "", description: "" };
 
-const COLS = ["w-[36%]", "w-[36%]", "w-[14%]", "w-[14%]"];
+const COLS = [
+  { id: "pack", className: "w-[36%]" },
+  { id: "description", className: "w-[36%]" },
+  { id: "status", className: "w-[14%]" },
+  { id: "actions", className: "w-[14%]" },
+];
 
 /** "Vial (0.25 mg) 1": the strength is shown bold. */
 function PackLabel({ sku }: { sku: Sku }) {
@@ -70,7 +75,7 @@ export function SkuSection() {
       >
         <table className="w-full min-w-160 border-collapse text-xs leading-4 text-ink-800">
           <caption className="sr-only">Configured SKUs</caption>
-          <colgroup>{COLS.map((c) => <col key={c} className={c} />)}</colgroup>
+          <colgroup>{COLS.map((c) => <col key={c.id} className={c.className} />)}</colgroup>
           <thead>
             <tr>
               <th scope="col" className={th}>Pack Details <small className="block font-normal tracking-normal normal-case">(Dosage form, strength, pack size)</small></th>

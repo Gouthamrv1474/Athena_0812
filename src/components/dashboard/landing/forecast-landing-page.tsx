@@ -160,8 +160,8 @@ export function ForecastLandingPage() {
     if (mark === "assigned" && item.action === "accept-assign") {
       return { ...item, status: "assigned", type: "Assigned", detail: "Assigned to the Forecast Co-owner" };
     }
-    if (mark === "submitted" && item.action === "submit-for-approval") {
-      return { ...item, status: "in-review", type: "Submission", detail: "Submitted for Forecast Owner approval", action: "open-forecast" };
+    if (mark === "submitted" && (item.action === "submit-for-approval" || item.action === "edit-forecast")) {
+      return { ...item, status: "in-review", type: "Submission", detail: item.action === "edit-forecast" ? "Resubmitted for Forecast Owner approval" : "Submitted for Forecast Owner approval", action: "open-forecast" };
     }
     return item;
   };
@@ -219,12 +219,13 @@ export function ForecastLandingPage() {
       setNotice({ tone: "info", title: note.title, body: note.body });
       return;
     }
-    if (action === "open-forecast" && item?.href) {
-      router.push(item.href);
-      return;
-    }
-    if ((action === "continue-forecast" || action === "edit-forecast") && item?.href) {
-      router.push(item.href);
+    if (action === "generate-forecast" || action === "continue-forecast" || action === "edit-forecast" || action === "open-forecast") {
+      const match = item?.href?.match(/^\/forecast\/([^/?]+)/);
+      const forecastId = match?.[1] ?? item?.product?.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") ?? "new";
+      const from = action === "edit-forecast" ? "edit" : action === "continue-forecast" ? "continue" : action === "open-forecast" ? "open" : "generate";
+      const product = encodeURIComponent(item?.product ?? "New forecast");
+      const role = personaId === "owner" ? "owner" : "co-owner";
+      router.push(`/forecast/${forecastId}/scope?role=${role}&from=${from}&product=${product}`);
       return;
     }
     if (item && action === "accept-assign") recordFlowMark("assigned", item);
@@ -311,8 +312,8 @@ export function ForecastLandingPage() {
               deny(action);
               return;
             }
-            if (action === "open-forecast" && panel.item.href) {
-              router.push(panel.item.href);
+            if (action === "open-forecast") {
+              placeholder(action, panel.item);
               return;
             }
             if (action === "approve" || action === "reject") {

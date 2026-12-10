@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { useFieldValue } from "@/lib/edit-store";
 import { CYCLE, getForecast } from "@/lib/forecast-data";
 import { FORECAST_STEPS, SETUP_STEPS, WORKSPACE_STEPS, nextStep, resultHref, stepHref, type ForecastStep } from "@/lib/steps";
+import { recordFlowMark } from "@/lib/owner-submission";
 import { SETUP_ROLES, toSetupRole } from "@/lib/forecast-rules";
 import { Badge, Button, Card, Icon, RequiredPill, Tag, buttonClass } from "./ui";
 
@@ -67,11 +68,11 @@ const NEXT_LABEL: Record<string, string> = {
   "assign-co-owners": "Notify Co-owners & Create Forecast",
 };
 
-function SetupStepItems({ id, slug, layout }: { id: string; slug: string; layout: "side" | "top" }) {
-  const current = SETUP_STEPS.findIndex((s) => s.slug === slug);
+function SetupStepItems({ id, slug, layout, steps = SETUP_STEPS, hrefFor }: { id: string; slug: string; layout: "side" | "top"; steps?: readonly ForecastStep[]; hrefFor?: (slug: string) => string }) {
+  const current = steps.findIndex((s) => s.slug === slug);
   return (
     <>
-      {SETUP_STEPS.map((s, i) => {
+      {steps.map((s, i) => {
         const done = i < current;
         const active = i === current;
         const marker = (
@@ -100,7 +101,7 @@ function SetupStepItems({ id, slug, layout }: { id: string; slug: string; layout
           </span>
         );
         const body = !active ? (
-          <Link href={stepHref(id, s.slug)} className="group flex items-center gap-2.5">
+          <Link href={hrefFor ? hrefFor(s.slug) : stepHref(id, s.slug)} className="group flex items-center gap-2.5">
             {marker}
             <span className="group-hover:underline">{title}</span>
           </Link>
@@ -116,7 +117,7 @@ function SetupStepItems({ id, slug, layout }: { id: string; slug: string; layout
             aria-current={active ? "step" : undefined}
             className={cn(
               layout === "side" && "relative flex flex-none items-center gap-3.5 lg:pb-7 lg:last:pb-0",
-              layout === "side" && i < SETUP_STEPS.length - 1 && "lg:before:absolute lg:before:inset-y-7 lg:before:start-[13px] lg:before:w-0.5 lg:before:rounded-full lg:before:bg-line-200 lg:before:content-['']",
+              layout === "side" && i < steps.length - 1 && "lg:before:absolute lg:before:inset-y-7 lg:before:start-[13px] lg:before:w-0.5 lg:before:rounded-full lg:before:bg-line-200 lg:before:content-['']",
               layout === "top" && "flex flex-none items-center",
             )}
           >
@@ -135,27 +136,27 @@ function SetupStepItems({ id, slug, layout }: { id: string; slug: string; layout
   );
 }
 
-function SetupStepper({ id, slug }: { id: string; slug: string }) {
+function SetupStepper({ id, slug, steps, hrefFor }: { id: string; slug: string; steps?: readonly ForecastStep[]; hrefFor?: (slug: string) => string }) {
   return (
     <aside aria-labelledby="steps-title" className="flex min-w-0 flex-col gap-5">
       <h2 id="steps-title" className="text-sm leading-5 font-bold tracking-[-0.025em] text-ink-900">
         Forecast Setup Steps
       </h2>
       <ol className="flex gap-6 overflow-x-auto px-1 py-2 lg:flex-col lg:gap-0 lg:overflow-visible lg:py-0 lg:ps-1">
-        <SetupStepItems id={id} slug={slug} layout="side" />
+        <SetupStepItems id={id} slug={slug} layout="side" steps={steps} hrefFor={hrefFor} />
       </ol>
     </aside>
   );
 }
 
-function SetupStepperTop({ id, slug }: { id: string; slug: string }) {
+function SetupStepperTop({ id, slug, steps, hrefFor }: { id: string; slug: string; steps?: readonly ForecastStep[]; hrefFor?: (slug: string) => string }) {
   return (
     <nav aria-labelledby="steps-title" className="mb-6">
       <h2 id="steps-title" className="text-sm leading-5 font-bold tracking-[-0.025em] text-ink-900">
         Forecast Setup Steps
       </h2>
       <ol className="mt-4 flex items-center gap-x-7 gap-y-4 overflow-x-auto pt-3 pb-1">
-        <SetupStepItems id={id} slug={slug} layout="top" />
+        <SetupStepItems id={id} slug={slug} layout="top" steps={steps} hrefFor={hrefFor} />
       </ol>
     </nav>
   );
@@ -185,9 +186,19 @@ export function SetupPage({
   const search = useSearchParams();
   // TODO: the role comes from the signed-in user. Until then it is a ?role= query parameter (owner | co-owner | super-admin), picked below.
   const role = toSetupRole(search.get("role"));
+  const from = search.get("from");
+  const coOwnerJourney = from === "generate" || from === "continue" || from === "edit" || from === "open";
+  const setupSteps = coOwnerJourney ? SETUP_STEPS.filter((step) => step.slug !== "assign-co-owners") : SETUP_STEPS;
+  const query = new URLSearchParams();
+  query.set("role", role);
+  if (from) query.set("from", from);
+  const productQuery = search.get("product");
+  if (productQuery) query.set("product", productQuery);
+  const hrefFor = (nextSlug: string) => `${stepHref(id, nextSlug)}?${query.toString()}`;
   const next = nextStep(slug);
-  const last = next?.phase !== "setup";
   const formId = `${slug}-form`;
+  const finishLabel = from === "edit" ? "Resubmit" : from === "open" ? "Back to inbox" : "Submit for approval";
+  const actionLabel = coOwnerJourney && slug === "volume-sku-segmentation" ? finishLabel : NEXT_LABEL[slug];
   const card = (
     <Card role="group" aria-labelledby="scope-title" className="flex flex-col gap-7">
       <div className="flex flex-col items-start gap-4 md:flex-row md:flex-wrap md:justify-between">
@@ -202,7 +213,15 @@ export function SetupPage({
         className="flex flex-col gap-6"
         onSubmit={(e) => {
           e.preventDefault();
-          router.push(stepHref(id, next.slug));
+          if (coOwnerJourney && slug === "volume-sku-segmentation") {
+            if (from !== "open") {
+              const product = search.get("product") ?? getForecast(id)?.product ?? id;
+              recordFlowMark("submitted", { id: product, product });
+            }
+            router.push("/");
+            return;
+          }
+          if (next) router.push(hrefFor(next.slug));
         }}
       >
         {children}
@@ -213,7 +232,7 @@ export function SetupPage({
     <ActionBar>
       <Button variant="secondary" type="reset" form={formId}>Clear</Button>
       <Button type="submit" form={formId}>
-        {NEXT_LABEL[slug]} <Icon name="arrow-right" />
+        {actionLabel} <Icon name="arrow-right" />
       </Button>
     </ActionBar>
   );
@@ -221,7 +240,7 @@ export function SetupPage({
     return (
       <FlowFrame>
         <Breadcrumb trail={["Forecast Setup"]} />
-        <SetupStepperTop id={id} slug={slug} />
+        <SetupStepperTop id={id} slug={slug} steps={setupSteps} hrefFor={hrefFor} />
         {card}
         {actions}
       </FlowFrame>
@@ -233,14 +252,14 @@ export function SetupPage({
         <Breadcrumb trail={["Forecast Setup"]} />
         <label className="flex items-center gap-2 text-xs text-ink-500">
           Viewing as
-          <select aria-label="Viewing as" value={role} onChange={(e) => router.replace(`${pathname}?role=${e.target.value}`)} className="h-8 rounded-fx-sm border border-line-200 bg-white px-2 text-xs text-ink-800">
+          <select aria-label="Viewing as" value={role} onChange={(e) => { const nextQuery = new URLSearchParams(search.toString()); nextQuery.set("role", e.target.value); router.replace(`${pathname}?${nextQuery.toString()}`); }} className="h-8 rounded-fx-sm border border-line-200 bg-white px-2 text-xs text-ink-800">
             {SETUP_ROLES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
           </select>
         </label>
       </div>
       <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
         <div className="min-w-0 lg:col-span-3">
-          <SetupStepper id={id} slug={slug} />
+          <SetupStepper id={id} slug={slug} steps={setupSteps} hrefFor={hrefFor} />
         </div>
         <div className="min-w-0 lg:col-span-9">{card}</div>
       </div>
