@@ -13,7 +13,6 @@ import type { PersonaSlug } from "@/lib/persona-data";
 /** Governance-flow task queue for a persona, derived live from the governance engine. */
 export function GovernanceTasks({ slug }: { slug: PersonaSlug }) {
   const { state, actor } = useGovernance();
-  if (slug === "governance") return null;
   const tasks = tasksFor(state, actor as ActorId);
   const roles = rolesFor(actor, "afterL3").concat(rolesFor(actor, "beforeL3"));
   const uniqueRoles = [...new Set(roles)];

@@ -42,10 +42,9 @@ test("Setup fields follow the review: order, multi-selects, optional ATC, read-o
   assert.equal(field("rest-of-region").allowCustom, true);
   assert.equal(field("geography").allowCustom, true);
   assert.ok(REGION_DEFAULTS.includes("Rest of Europe") && REGION_DEFAULTS.includes("Rest of Global"));
-  assert.deepEqual(["atc1", "atc2", "atc3", "atc4"].map((id) => field(id).optional), [true, true, true, true]);
+  assert.deepEqual(field("codes").groups.map((g) => g.max), [8, 6]);
   assert.deepEqual(field("indication-type").options, ["Rare", "Non-rare"]);
   assert.deepEqual(MARKET_GRANULARITY, ["Product type", "Payer", "Procurement", "Molecule"]);
-  assert.deepEqual(field("granularity").options, ["Monthly", "Yearly"]);
   assert.equal(field("product-lifecycle").kind, "readonly");
   assert.equal(field("launch-type").kind, "text");
   assert.ok(!ids.includes("bulk-up") && !ids.includes("bulkup-parameter"));

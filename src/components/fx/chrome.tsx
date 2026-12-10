@@ -4,10 +4,11 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { useFieldValue } from "@/lib/edit-store";
-import { CYCLE, getForecast } from "@/lib/forecast-data";
+
+import { getForecast } from "@/lib/forecast-data";
 import { FORECAST_STEPS, SETUP_STEPS, WORKSPACE_STEPS, nextStep, resultHref, stepHref, type ForecastStep } from "@/lib/steps";
 import { SETUP_ROLES, toSetupRole } from "@/lib/forecast-rules";
+import { CountryTabs, useActiveCountry, useScenario } from "./country-tabs";
 import { Badge, Button, Card, Icon, RequiredPill, Tag, buttonClass } from "./ui";
 
 /** Wraps every Figma-flow screen: Inter font and the design's page background. */
@@ -62,7 +63,7 @@ export function ActionBar({ children, note }: { children: React.ReactNode; note?
 
 /** Primary button label per setup step. */
 const NEXT_LABEL: Record<string, string> = {
-  scope: "Next Step: Volume, SKU and Segmentations",
+  scope: "Next Step: Market Segmentation and SKU details",
   "volume-sku-segmentation": "Next Step: Assign Co-owners",
   "assign-co-owners": "Notify Co-owners & Create Forecast",
 };
@@ -120,14 +121,7 @@ function SetupStepItems({ id, slug, layout }: { id: string; slug: string; layout
               layout === "top" && "flex flex-none items-center",
             )}
           >
-            {layout === "top" && active ? (
-              <span className="relative inline-flex rounded-xl border border-dashed border-gold-400 bg-white px-3 py-2">
-                <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-gold-100 px-2 py-0.5 text-[9px] font-bold tracking-[0.08em] text-gold-800 uppercase">New step</span>
-                {body}
-              </span>
-            ) : (
-              body
-            )}
+            {body}
           </li>
         );
       })}
@@ -311,8 +305,8 @@ function ProgressStrip({ steps, slug, href, linkAll }: { steps: readonly Forecas
 export function FlowHeader({ id, steps, slug, href, linkAll, badge }: { id: string; steps?: readonly ForecastStep[]; slug?: string; href?: (slug: string) => string; linkAll?: boolean; badge?: string }) {
   const forecast = getForecast(id);
   const name = forecast ? `${forecast.product} _ ${forecast.molecule} _ ${forecast.indication} Forecast` : "New forecast";
-  const region = useFieldValue("geography", "Canada").split(", ").join(" / ");
-  const scenario = useFieldValue("scenario", "Base");
+  const region = useActiveCountry();
+  const [scenario] = useScenario();
   return (
     <section aria-label="Forecast progress" className="rounded-fx-xl border border-line-200 bg-white shadow-fx-sm">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line-200 px-5 py-4">
@@ -324,7 +318,6 @@ export function FlowHeader({ id, steps, slug, href, linkAll, badge }: { id: stri
             <h1 className="text-base leading-6 font-bold tracking-[-0.025em] text-ink-900">{name}</h1>
             <p className="mt-1 inline-flex rounded-fx-sm bg-brand-100 px-2.5 py-1 text-sm leading-5 font-bold text-brand-700">{region} {scenario} case Scenario Assumptions</p>
           </div>
-          <Tag>{CYCLE.name}</Tag>
         </div>
         <div className="flex items-center gap-3">
           <Badge tone="success" dot lg>{badge ?? "In Progress"}</Badge>
@@ -346,12 +339,17 @@ export function WorkspacePage({ id, slug, children }: { id: string; slug: string
   const prev = FORECAST_STEPS[i - 1];
   const next = FORECAST_STEPS[i + 1];
   const formId = `${slug}-form`;
+  const country = useActiveCountry();
   return (
     <FlowFrame>
-      <Breadcrumb trail={["Forecast Setup", FORECAST_STEPS[i].label]} />
+      <div className="flex flex-wrap items-start justify-between gap-x-6">
+        <Breadcrumb trail={["Forecast Setup", FORECAST_STEPS[i].label]} />
+        <CountryTabs />
+      </div>
       <div className="flex min-w-0 flex-col gap-6">
         <FlowHeader id={id} steps={WORKSPACE_STEPS} slug={slug} href={(t) => stepHref(id, t)} />
         <form
+          key={country}
           id={formId}
           className="flex min-w-0 flex-1 flex-col gap-6"
           onSubmit={(e) => {

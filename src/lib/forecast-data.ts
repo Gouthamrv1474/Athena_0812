@@ -52,7 +52,7 @@ export const FORECASTS: ForecastSummary[] = [
     currentStep: "demand",
     netSales2031: 538,
     peakShare: 41,
-    owner: "Shekhar R.",
+    owner: "Sekhar R.",
     updated: "Yesterday",
   },
   {
@@ -163,7 +163,7 @@ export const CYCLE = {
 
 export const ACTIVITY = [
   { who: "Nalina S.", what: "approved geography mapping for", target: "SDZ-Denosumab", when: "2h ago" },
-  { who: "Shekhar R.", what: "submitted for review", target: "SDZ-Ustekinumab", when: "5h ago" },
+  { who: "Sekhar R.", what: "submitted for review", target: "SDZ-Ustekinumab", when: "5h ago" },
   { who: "Rishabh K.", what: "updated GTN rebates on", target: "SDZ-Edaravone", when: "Yesterday" },
   { who: "Anjali M.", what: "switched curve to analogue on", target: "SDZ-Liraglutide", when: "2d ago" },
   { who: "Jaskeerat S.", what: "locked cycle inputs for", target: "SDZ-Aflibercept", when: "5d ago" },

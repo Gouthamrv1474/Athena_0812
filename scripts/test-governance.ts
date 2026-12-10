@@ -486,10 +486,10 @@ test("I1 sets the project profile and I2 names the role holders", () => {
   s = setInput(s, WT, { actor: "accountable", step: "I1", key: "source", value: "in-house" });
   s = go(s, WT, "accountable", "next");
   eq([s.cases[WT].platform, s.cases[WT].source], ["generics-ai", "in-house"]);
-  s = setInput(s, WT, { actor: "accountable", step: "I2", key: "owner", value: "Shekhar Raghupati" });
+  s = setInput(s, WT, { actor: "accountable", step: "I2", key: "owner", value: "Sekhar Raghupati" });
   s = setInput(s, WT, { actor: "accountable", step: "I2", key: "coowner", value: "Anjali M." });
   s = act(s, WT, { actor: "accountable", actionId: "next", note: "assigned" });
-  eq(s.cases[WT].holders["forecast-owner"], ["Shekhar Raghupati"]);
+  eq(s.cases[WT].holders["forecast-owner"], ["Sekhar Raghupati"]);
   eq(s.cases[WT].holders.coe[0], "Anjali M.");
   ok(setInput(s, WT, { actor: "country", step: "I3", key: "method", value: "x" }) === s, "wrong role cannot write inputs");
 });

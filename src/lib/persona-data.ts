@@ -2,11 +2,10 @@
 // Figures and action items are illustrative only.
 
 import {
-  Eye,
   FlaskConical,
-  Gavel,
   Globe2,
   MapPin,
+  Pencil,
   UserCheck,
   Users,
   type LucideIcon,
@@ -16,10 +15,9 @@ export type PersonaSlug =
   | "accountable"
   | "fc-coe"
   | "region"
+  | "region-input"
   | "country"
-  | "stakeholders"
-  | "governance"
-  | "audience";
+  | "stakeholders";
 
 export type Persona = {
   slug: PersonaSlug;
@@ -64,9 +62,9 @@ export const PERSONAS: Persona[] = [
     },
     icon: UserCheck,
     purpose:
-      "Acts as the single forecast owner, driving strategic alignment, review, governance and final scenario sign-off. Owning the forecast does not mean performing every forecasting activity.",
+      "Acts as the single forecast owner (CCO Platform; Region for regional Gx and AI BD projects), driving strategic alignment, review, governance and final scenario sign-off. Owning the forecast does not mean performing every forecasting activity.",
     whoAreThey:
-      "CCO Platform is accountable for all Bio, GLP-1, Gx-In-house and Gx Cross regional BD projects. Regions are accountable for single-region Gx BD projects.",
+      "CCO Platform is the Forecast Owner, except where Region is accountable for regional Gx and AI BD projects.",
     accountabilities: [
       "Own overall business accountability for the forecast",
       "Define project scope and strategic/commercial direction",
@@ -89,7 +87,7 @@ export const PERSONAS: Persona[] = [
     ],
     mainInteractions: ["FC CoE", "Regions and Countries", "BD, PM, LM and other functions", "Applicable governance bodies"],
     lifecycleEmphasis:
-      "Initial and before L-3: central ownership and strategic review. From L-3: consolidated project outlook, significant forecast changes, key markets, portfolio impact, supply implications and major value drivers.",
+      "Initial and before L-3: central ownership and strategic review. After L-3: consolidated project outlook, significant forecast changes, key markets, portfolio impact, supply implications and major value drivers.",
     colorScheme: {
       badgeBg: "bg-navy-50 text-navy-700 border-navy-200",
       badgeText: "text-navy-700",
@@ -165,11 +163,10 @@ export const PERSONAS: Persona[] = [
     },
     icon: Globe2,
     purpose:
-      "Provides a regional market lens, coordinates country input and becomes the primary review and approval layer for local changes from L-3.",
+      "Provides a regional market lens, coordinates country input and becomes the primary review and approval layer for local changes after L-3.",
     accountabilities: [
-      "Provide targeted expertise before L-3 when specifically required",
       "Define country scope in their respective region",
-      "Assess market relevance of assumptions and outputs from L-3",
+      "Assess market relevance of assumptions and outputs after L-3",
       "Coordinate and challenge country inputs",
       "Approve, reject or modify country-level assumptions and proposed forecast changes",
       "Confirm pack configurations with country input before regulatory submission",
@@ -185,13 +182,42 @@ export const PERSONAS: Persona[] = [
       "Regional approval / rejection decision",
       "Confirmed pack configuration and launch commitment",
     ],
-    decisionRights: ["Regional approval of forecasts from L-3", "Modification or rejection of country-proposed assumptions"],
+    decisionRights: ["Regional approval of forecasts after L-3", "Modification or rejection of country-proposed assumptions"],
     mainInteractions: ["Countries", "FC CoE", "Forecast Owner", "Launch and other relevant functions"],
-    lifecycleEmphasis: "Before L-3: consulted selectively. From L-3: systematic review and primary approval layer before global consolidation.",
+    lifecycleEmphasis: "Before L-3 the Assumption Reviewer role is held by Global. After L-3 it passes to Region: systematic review and primary approval layer before global consolidation.",
     colorScheme: {
       badgeBg: "bg-teal-50 text-teal-800 border-teal-200",
       badgeText: "text-teal-800",
       borderAccent: "border-l-teal-700",
+    },
+  },
+  {
+    slug: "region-input",
+    name: "Region Input / Editor",
+    roleTitle: "Regional Commercial Lead (input when Global asks)",
+    shortLabel: "Region Input",
+    representativeUser: {
+      name: "Marcus Lindner",
+      initials: "ML",
+      title: "Commercial Director, Western & Central Europe",
+      department: "Regional Commercial Operations - Europe",
+    },
+    icon: Pencil,
+    purpose:
+      "Gives targeted regional input and edits assumptions before L-3, only when Global asks, based on criteria still being defined. Has no approval rights.",
+    accountabilities: [
+      "Provide targeted regional input and edits when Global asks (criteria based)",
+      "Be consulted on the Forecast Owner's review and scenario selection if needed",
+    ],
+    keyInputs: ["Request from Global, with the assumptions needed", "Regional market context"],
+    keyOutputs: ["Regional input and edits on the requested assumptions"],
+    decisionRights: ["None: input only, no approval rights"],
+    mainInteractions: ["FC CoE", "Forecast Owner", "Assumption Reviewer (Global)"],
+    lifecycleEmphasis: "Initial forecast and before L-3 only, and only when Global asks. After L-3 Region acts as Assumption Reviewer instead.",
+    colorScheme: {
+      badgeBg: "bg-cyan-50 text-cyan-800 border-cyan-200",
+      badgeText: "text-cyan-800",
+      borderAccent: "border-l-cyan-600",
     },
   },
   {
@@ -207,7 +233,7 @@ export const PERSONAS: Persona[] = [
     },
     icon: MapPin,
     purpose:
-      "Contributes local market intelligence and proposes justified market-specific adjustments to the centrally generated forecast from L-3. The central forecast remains the starting point; country changes should be based on specific market insight.",
+      "Contributes local market intelligence and proposes justified market-specific adjustments to the centrally generated forecast after L-3. The central forecast remains the starting point; country changes should be based on specific market insight.",
     accountabilities: [
       "Review centrally generated forecast outputs and underlying assumptions",
       "Provide market inputs, pricing assumptions, competitive intelligence and launch readiness information",
@@ -237,7 +263,7 @@ export const PERSONAS: Persona[] = [
   {
     slug: "stakeholders",
     name: "Requestors",
-    roleTitle: "Business Development, Project & Launch Management Specialist",
+    roleTitle: "CCO Platform, Region, BD&L and Launch / Project Management",
     shortLabel: "Requestor",
     representativeUser: {
       name: "Thomas Richter",
@@ -246,8 +272,8 @@ export const PERSONAS: Persona[] = [
       department: "Global Launch & Program Management",
     },
     icon: Users,
-    purpose: "Provide specialist information or initiate a forecast review when a valid business event, decision or information change occurs.",
-    whoAreThey: "Business Development, Project Management and Launch Management.",
+    purpose: "Raise the initial FC request and the yearly update request, and provide specialist information or trigger a forecast review when a valid business event, decision or information change occurs.",
+    whoAreThey: "CCO Platform, Region, Business Development & Licensing, and Launch / Project Management.",
     accountabilities: [
       "Initiate authorized forecast update requests",
       "Define affected product, market and assumptions",
@@ -271,194 +297,74 @@ export const PERSONAS: Persona[] = [
       borderAccent: "border-l-orange-600",
     },
   },
-  {
-    slug: "governance",
-    name: "Governance Board",
-    roleTitle: "Portfolio Review Board & Escalation Committee",
-    shortLabel: "Governance Board",
-    representativeUser: {
-      name: "Dr. Elena Rostova",
-      initials: "ER",
-      title: "Chair, Executive Portfolio Governance & Risk Committee",
-      department: "Executive Leadership Team & Sandoz Portfolio Board",
-    },
-    icon: Gavel,
-    disabledReason: "Not in the SME governance flow (escalation is not defined yet; alignment between Global and Region is required). Kept for the demo, disabled until the flow defines a board step.",
-    purpose: "Reviews and decides escalated material matters under the approved governance framework.",
-    accountabilities: [
-      "Review escalated forecast changes against the approved governance framework",
-      "Make or confirm decisions that exceed approval thresholds",
-    ],
-    keyInputs: ["Change rationale, impact and supporting evidence", "Prior review and approval history"],
-    keyOutputs: ["Governance decision and conditions", "Documented approval, rejection or direction"],
-    decisionRights: ["Final authority for matters within its governance mandate"],
-    mainInteractions: ["Forecast Owner", "Relevant Regions, Countries and functions"],
-    lifecycleEmphasis: "Engaged only when predefined (escalation) criteria, thresholds or trigger conditions are met.",
-    colorScheme: {
-      badgeBg: "bg-stone-100 text-stone-800 border-stone-300",
-      badgeText: "text-stone-800",
-      borderAccent: "border-l-stone-600",
-    },
-  },
-  {
-    slug: "audience",
-    name: "Audience (Read-Only)",
-    roleTitle: "Finance & Portfolio Reporting Viewer",
-    shortLabel: "Audience",
-    representativeUser: {
-      name: "Priya Nair",
-      initials: "PN",
-      title: "Finance Lead, Portfolio Reporting",
-      department: "Global Finance & Business Planning",
-    },
-    icon: Eye,
-    purpose:
-      "Views published forecast outputs for reporting and planning. Not part of the live workflow — always sees the current source-of-truth version, with no edit, comment, or approval rights.",
-    whoAreThey:
-      "Finance leaders, portfolio reporting teams, and other non-forecasting stakeholders who need visibility without workflow access. Access is provisioned top-down by the Forecast Owner; audience roles cannot self-request access to a forecast they aren't aware of.",
-    accountabilities: [
-      "View the latest published (source-of-truth) forecast outputs only — never an in-progress draft",
-      "Consume consolidated output views rolled up by Country, Region, Cluster, or Global",
-      "Hold no edit, comment, suggestion, or approval rights on live forecast versions",
-      "Receive access only when the Forecast Owner grants it — cannot self-request",
-    ],
-    keyInputs: ["Published major forecast version", "Country-to-region-to-cluster mapping/consolidation rules"],
-    keyOutputs: ["Read-only reporting views", "Exported snapshots for business reviews"],
-    decisionRights: ["None — view only"],
-    mainInteractions: ["Forecast Owner (grants access)", "CoE / Co-owners (source of published outputs)"],
-    lifecycleEmphasis:
-      "Present throughout the lifecycle wherever a published version exists; always reflects the current source of truth, never a pending draft under review.",
-    colorScheme: {
-      badgeBg: "bg-slate-50 text-slate-700 border-slate-200",
-      badgeText: "text-slate-700",
-      borderAccent: "border-l-slate-500",
-    },
-  },
 ];
 
 export function getPersona(slug: string) {
   return PERSONAS.find((p) => p.slug === slug);
 }
 
-// ---------- Section 4: Responsibilities by lifecycle stage ----------
+// ---------- Responsibilities by lifecycle stage: the Forecast R&R RACI slides ----------
 
-export type Stage = "initial" | "beforeL3" | "fromL3";
+export type Stage = "initial" | "beforeL3" | "afterL3";
 
 export const STAGE_LABELS: Record<Stage, string> = {
   initial: "Initial forecast",
   beforeL3: "Before L-3",
-  fromL3: "From L-3",
+  afterL3: "After L-3",
 };
 
-export type LifecycleEntry = { slug: PersonaSlug | "system"; verb: string };
+/** One pill: who, and their RACI letter with the slide's qualifier, e.g. "A/R (if asked)". */
+export type LifecycleEntry = { slug: PersonaSlug; raci: string };
+export type LifecycleRow = { activity: string; initial?: LifecycleEntry[]; beforeL3?: LifecycleEntry[]; afterL3?: LifecycleEntry[] };
 
-export type LifecycleRow = {
-  activity: string;
-  initial: LifecycleEntry[];
-  beforeL3: LifecycleEntry[];
-  fromL3: LifecycleEntry[];
-};
+const e = (slug: PersonaSlug, raci: string): LifecycleEntry => ({ slug, raci });
+const REGION_INPUT = [e("accountable", "I"), e("fc-coe", "C"), e("region", "R (review)"), e("region-input", "A/R (if asked)")];
+const REQUEST = [e("stakeholders", "A/R"), e("accountable", "I"), e("fc-coe", "I")];
+const PUSH_V1 = [e("stakeholders", "I"), e("accountable", "I"), e("fc-coe", "A/R")];
 
+// Source: Forecast R&R RACI slides (Initial forecast, Before L-3, After L-3). A blank stage means the activity does not occur then.
 export const LIFECYCLE_ROWS: LifecycleRow[] = [
+  { activity: "Raise FC / update request", initial: REQUEST, beforeL3: REQUEST, afterL3: REQUEST },
+  { activity: "Assign roles", initial: [e("accountable", "A/R"), e("fc-coe", "I")] },
+  { activity: "Assess gaps and generate forecast", initial: [e("accountable", "C"), e("fc-coe", "A/R")] },
   {
-    activity: "Develop and challenge assumptions",
-    initial: [{ slug: "fc-coe", verb: "Develop" }],
-    beforeL3: [
-      { slug: "fc-coe", verb: "Develop" },
-      { slug: "accountable", verb: "Challenge (on need basis)" },
-      { slug: "region", verb: "Challenge (on need basis)" },
-    ],
-    fromL3: [
-      { slug: "fc-coe", verb: "Develop" },
-      { slug: "region", verb: "Challenge" },
-      { slug: "country", verb: "Challenge" },
-    ],
+    activity: "Decide if update is needed",
+    beforeL3: [e("accountable", "A/R"), e("fc-coe", "C")],
+    afterL3: [e("accountable", "A/R"), e("fc-coe", "C"), e("region", "C")],
+  },
+  { activity: "Update forecast and technical QA", beforeL3: [e("accountable", "I"), e("fc-coe", "A/R")] },
+  { activity: "Central baseline and notify Regions", afterL3: [e("accountable", "I"), e("fc-coe", "A/R"), e("region", "I"), e("country", "I")] },
+  { activity: "Region assumption input (criteria based)", initial: REGION_INPUT, beforeL3: REGION_INPUT },
+  { activity: "Share forecast and request input from Countries", afterL3: [e("accountable", "I"), e("region", "A/R")] },
+  {
+    activity: "Update and push Country assumptions",
+    afterL3: [e("accountable", "I"), e("fc-coe", "I"), e("region", "C (challenge)"), e("country", "A/R (push)")],
   },
   {
-    activity: "Initiate forecast",
-    initial: [{ slug: "accountable", verb: "Initiate" }],
-    beforeL3: [
-      { slug: "accountable", verb: "Initiate" },
-      { slug: "region", verb: "Initiate (authorized)" },
-      { slug: "stakeholders", verb: "Initiate (authorized)" },
-    ],
-    fromL3: [
-      { slug: "accountable", verb: "Initiate" },
-      { slug: "region", verb: "Initiate (authorized)" },
-      { slug: "stakeholders", verb: "Initiate (authorized)" },
-    ],
+    activity: "Assumption review / Approval",
+    afterL3: [e("accountable", "C (challenge)"), e("fc-coe", "I"), e("region", "A/R"), e("country", "I")],
   },
   {
-    activity: "Provide business inputs",
-    initial: [{ slug: "accountable", verb: "Provide inputs" }],
-    beforeL3: [
-      { slug: "accountable", verb: "Provide inputs" },
-      { slug: "region", verb: "Targeted input (on need basis)" },
-    ],
-    fromL3: [
-      { slug: "country", verb: "Provide inputs" },
-      { slug: "region", verb: "Provide inputs" },
-      { slug: "accountable", verb: "Provide inputs" },
-    ],
+    activity: "Technical QA and Global–Region handshake",
+    afterL3: [e("accountable", "C (challenge)"), e("fc-coe", "A/R (QA)"), e("region", "R (handshake)")],
   },
   {
-    activity: "Generate forecast",
-    initial: [{ slug: "fc-coe", verb: "Generate" }],
-    beforeL3: [{ slug: "fc-coe", verb: "Generate" }],
-    fromL3: [{ slug: "fc-coe", verb: "Generate" }],
+    activity: "Owner review and scenario selection",
+    initial: [e("accountable", "A/R"), e("fc-coe", "C")],
+    beforeL3: [e("accountable", "A/R"), e("fc-coe", "C"), e("region-input", "C (if needed)")],
   },
+  { activity: "Approve / Mark Final", initial: [e("accountable", "A/R"), e("fc-coe", "I")], beforeL3: [e("accountable", "A/R"), e("fc-coe", "I")] },
+  { activity: "Consolidation / Mark Final", afterL3: [e("accountable", "A/R"), e("fc-coe", "I"), e("region", "I"), e("country", "I")] },
   {
-    activity: "Review assumptions",
-    initial: [{ slug: "accountable", verb: "Review" }],
-    beforeL3: [
-      { slug: "accountable", verb: "Review (on need basis)" },
-      { slug: "region", verb: "Review (on need basis)" },
-    ],
-    fromL3: [
-      { slug: "country", verb: "Review" },
-      { slug: "region", verb: "Review" },
-    ],
-  },
-  {
-    activity: "Perform technical quality assurance",
-    initial: [{ slug: "fc-coe", verb: "QA" }],
-    beforeL3: [{ slug: "fc-coe", verb: "QA" }],
-    fromL3: [{ slug: "fc-coe", verb: "QA" }],
-  },
-  {
-    activity: "Approve local forecast",
-    initial: [],
-    beforeL3: [],
-    fromL3: [
-      { slug: "country", verb: "Submit" },
-      { slug: "region", verb: "Approve" },
-    ],
-  },
-  {
-    activity: "Review consolidated outlook",
-    initial: [{ slug: "accountable", verb: "Review" }],
-    beforeL3: [
-      { slug: "accountable", verb: "Review (global)" },
-      { slug: "region", verb: "Review (regional, on need basis)" },
-    ],
-    fromL3: [
-      { slug: "accountable", verb: "Review (global)" },
-      { slug: "region", verb: "Review (regional, where applicable)" },
-    ],
-  },
-  {
-    activity: "Escalate material matters",
-    initial: [{ slug: "governance", verb: "Escalate & decide" }],
-    beforeL3: [{ slug: "governance", verb: "Escalate & decide" }],
-    fromL3: [{ slug: "governance", verb: "Escalate & decide" }],
-  },
-  {
-    activity: "Record workflow and rationale",
-    initial: [{ slug: "system", verb: "Record (ATHENA)" }],
-    beforeL3: [{ slug: "system", verb: "Record (ATHENA)" }],
-    fromL3: [{ slug: "system", verb: "Record (ATHENA)" }],
+    activity: "Push V1 to SANITY (automatic)",
+    initial: PUSH_V1,
+    beforeL3: PUSH_V1,
+    afterL3: [...PUSH_V1, e("region", "I"), e("country", "I")],
   },
 ];
+
+export const LIFECYCLE_NOTES =
+  "Assumption Reviewer role is held by Global before L-3 and passes to Region at L-3 (Global can still challenge) · Region input only when Global asks, based on criteria being defined (no approval rights) · Countries are not involved before L-3 · Every forecast is updated or confirmed at least once a year";
 
 // ---------- Dummy per-persona dashboard content ----------
 
@@ -483,6 +389,12 @@ export const PERSONA_KPIS: Record<PersonaSlug, PersonaKpi[]> = {
     { label: "Affiliates coordinated", value: "9", note: "Across 3 European cluster teams" },
     { label: "Regional variance to plan", value: "+3.4%", note: "Consolidated vs target budget" },
   ],
+  "region-input": [
+    { label: "Input requests from Global", value: "1", note: "Criteria based; none open without a Global ask" },
+    { label: "Assumptions edited this cycle", value: "3", note: "Market share and uptake, before L-3" },
+    { label: "Awaiting Owner review", value: "1", note: "Consulted if the Owner needs regional input" },
+    { label: "Approval rights", value: "0", note: "Input only; approval sits with the Assumption Reviewer" },
+  ],
   country: [
     { label: "Proposed adjustments", value: "6", note: "Documented with local market evidence" },
     { label: "Awaiting regional sign-off", value: "3", note: "Pricing and tender adjustments" },
@@ -494,18 +406,6 @@ export const PERSONA_KPIS: Record<PersonaSlug, PersonaKpi[]> = {
     { label: "Awaiting CoE technical intake", value: "2", note: "Clarifications requested on launch delay" },
     { label: "Outcome notifications", value: "8", note: "Approved milestone adjustments" },
     { label: "Avg. trigger turnaround", value: "4.1 days", note: "Submission to model execution" },
-  ],
-  governance: [
-    { label: "Escalated matters open", value: "1", note: "Material forecast variance >$50M threshold" },
-    { label: "Decisions pending board", value: "1", note: "SDZ-Aflibercept competitive response" },
-    { label: "Avg. ruling cycle", value: "5.0 days", note: "From formal escalation to binding sign-off" },
-    { label: "Risk thresholds tracked", value: "4", note: "Gross margin, launch slip, supply bottleneck" },
-  ],
-  audience: [
-    { label: "Published forecasts visible", value: "6", note: "Current source-of-truth versions only" },
-    { label: "Last sync from SANITY", value: "2 hrs ago", note: "Auto-refreshed on every major publish" },
-    { label: "Default rollup level", value: "Region", note: "Switchable to Country, Cluster or Global" },
-    { label: "Edit / approval rights", value: "0", note: "Read-only access, provisioned by Forecast Owner" },
   ],
 };
 
@@ -520,34 +420,30 @@ export type PersonaAction = {
 
 export const PERSONA_ACTIONS: Record<PersonaSlug, PersonaAction[]> = {
   accountable: [
-    { forecastId: "sdz-ustekinumab", stage: "fromL3", task: "Select 3 scenarios and provide final commercial sign-off", due: "14 November 2026", priority: "Urgent", actionType: "Sign-off" },
+    { forecastId: "sdz-ustekinumab", stage: "afterL3", task: "Select 3 scenarios and provide final commercial sign-off", due: "14 November 2026", priority: "Urgent", actionType: "Sign-off" },
     { forecastId: "sdz-edaravone", stage: "beforeL3", task: "Assess strategic fit & commercial scope for before-L-3 update", due: "18 November 2026", priority: "High", actionType: "Sign-off" },
-    { forecastId: "sdz-aflibercept", stage: "fromL3", task: "Confirm portfolio revenue impact ahead of executive governance review", due: "21 November 2026", priority: "Medium", actionType: "Sign-off" },
+    { forecastId: "sdz-aflibercept", stage: "afterL3", task: "Confirm portfolio revenue impact ahead of executive governance review", due: "21 November 2026", priority: "Medium", actionType: "Sign-off" },
   ],
   "fc-coe": [
     { forecastId: "sdz-daptomycin", stage: "initial", task: "Calibrate analogue curve, address epidemiology gaps & select methodology", due: "12 November 2026", priority: "High", actionType: "QA Review" },
-    { forecastId: "sdz-liraglutide", stage: "fromL3", task: "Regenerate forecast with updated country pricing & regional uptake inputs", due: "15 November 2026", priority: "Urgent", actionType: "QA Review" },
-    { forecastId: "sdz-ustekinumab", stage: "fromL3", task: "Execute technical QA audit on penetration elasticity before global consolidation", due: "16 November 2026", priority: "High", actionType: "QA Review" },
+    { forecastId: "sdz-liraglutide", stage: "afterL3", task: "Regenerate forecast with updated country pricing & regional uptake inputs", due: "15 November 2026", priority: "Urgent", actionType: "QA Review" },
+    { forecastId: "sdz-ustekinumab", stage: "afterL3", task: "Execute technical QA audit on penetration elasticity before global consolidation", due: "16 November 2026", priority: "High", actionType: "QA Review" },
   ],
   region: [
-    { forecastId: "sdz-ustekinumab", stage: "fromL3", task: "Review and approve country-proposed price discounts (Germany, France)", due: "13 November 2026", priority: "Urgent", actionType: "Regional Approval" },
-    { forecastId: "sdz-denosumab", stage: "fromL3", task: "Coordinate cluster country scope and confirm pack configuration submission", due: "17 November 2026", priority: "High", actionType: "Regional Approval" },
-    { forecastId: "sdz-edaravone", stage: "beforeL3", task: "Challenge regional market share assumptions on need basis", due: "22 November 2026", priority: "Medium", actionType: "Regional Approval" },
+    { forecastId: "sdz-ustekinumab", stage: "afterL3", task: "Review and approve country-proposed price discounts (Germany, France)", due: "13 November 2026", priority: "Urgent", actionType: "Regional Approval" },
+    { forecastId: "sdz-denosumab", stage: "afterL3", task: "Coordinate cluster country scope and confirm pack configuration submission", due: "17 November 2026", priority: "High", actionType: "Regional Approval" },
+  ],
+  "region-input": [
+    { forecastId: "sdz-edaravone", stage: "beforeL3", task: "Edit regional market share assumptions when Global asks", due: "22 November 2026", priority: "Medium", actionType: "Market Input" },
   ],
   country: [
-    { forecastId: "sdz-ustekinumab", stage: "fromL3", task: "Submit local hospital tender discount adjustment with hospital data dossier", due: "11 November 2026", priority: "Urgent", actionType: "Market Input" },
-    { forecastId: "sdz-aflibercept", stage: "fromL3", task: "Provide channel-specific tender inputs & retail margin shift for Germany", due: "15 November 2026", priority: "High", actionType: "Market Input" },
-    { forecastId: "sdz-daptomycin", stage: "fromL3", task: "Validate pack SKU configuration and hospital channel launch timeline", due: "19 November 2026", priority: "Medium", actionType: "Market Input" },
+    { forecastId: "sdz-ustekinumab", stage: "afterL3", task: "Submit local hospital tender discount adjustment with hospital data dossier", due: "11 November 2026", priority: "Urgent", actionType: "Market Input" },
+    { forecastId: "sdz-aflibercept", stage: "afterL3", task: "Provide channel-specific tender inputs & retail margin shift for Germany", due: "15 November 2026", priority: "High", actionType: "Market Input" },
+    { forecastId: "sdz-daptomycin", stage: "afterL3", task: "Validate pack SKU configuration and hospital channel launch timeline", due: "19 November 2026", priority: "Medium", actionType: "Market Input" },
   ],
   stakeholders: [
-    { forecastId: "sdz-liraglutide", stage: "fromL3", task: "Initiate formal update request: regulatory launch milestone delayed by 2 months (LM)", due: "12 November 2026", priority: "Urgent", actionType: "Trigger Intake" },
+    { forecastId: "sdz-liraglutide", stage: "afterL3", task: "Initiate formal update request: regulatory launch milestone delayed by 2 months (LM)", due: "12 November 2026", priority: "Urgent", actionType: "Trigger Intake" },
     { forecastId: "sdz-edaravone", stage: "beforeL3", task: "Upload amended in-licensing royalty and co-promotion terms (BD)", due: "16 November 2026", priority: "High", actionType: "Trigger Intake" },
-    { forecastId: "sdz-ustekinumab", stage: "fromL3", task: "Submit clinical trial milestone update response to FC CoE clarification query (PM)", due: "20 November 2026", priority: "Medium", actionType: "Trigger Intake" },
+    { forecastId: "sdz-ustekinumab", stage: "afterL3", task: "Submit clinical trial milestone update response to FC CoE clarification query (PM)", due: "20 November 2026", priority: "Medium", actionType: "Trigger Intake" },
   ],
-  governance: [
-    { forecastId: "sdz-aflibercept", stage: "fromL3", task: "Review escalated portfolio-impact change exceeding $50M net variance threshold", due: "10 November 2026", priority: "Urgent", actionType: "Governance Ruling" },
-    { forecastId: "sdz-ustekinumab", stage: "fromL3", task: "Deliberate on contested scenario-selection between Commercial and Supply Chain", due: "17 November 2026", priority: "High", actionType: "Governance Ruling" },
-  ],
-  // Read-only role: no write queue by design.
-  audience: [],
 };

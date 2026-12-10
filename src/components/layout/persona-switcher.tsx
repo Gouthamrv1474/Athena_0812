@@ -58,7 +58,7 @@ export function PersonaSwitcher() {
       return;
     }
     // On the governance pages the switcher changes who you are acting as, without leaving the page.
-    if (onGovernance) setActor(slug as ActorId);
+    if (onGovernance) setActor((slug === "region-input" ? "region" : slug) as ActorId);
     else router.push(`/persona/${slug}`);
   };
 
@@ -107,7 +107,7 @@ export function PersonaSwitcher() {
                 Demo Persona Switcher
               </span>
               <span className="rounded-full bg-gold-100 px-2 py-0.5 text-[10px] font-semibold text-gold-800">
-                6 active · 1 disabled · {REVIEWER_ROLE}
+                6 roles · {REVIEWER_ROLE}
               </span>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">

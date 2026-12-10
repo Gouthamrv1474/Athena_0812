@@ -53,7 +53,7 @@ export function getResults(scenario: Scenario = "base", factor: (name: string, y
         ] }],
       },
       "volume-sku-segmentation": {
-        title: "Volume, SKU and Segmentations",
+        title: "Market Segmentation and SKU details",
         note: "Sandoz volume by pack (same SKU weights as the Input step) and market volume by channel.",
         sections: [
           { kind: "series", title: "Sandoz volume", perSku: true, rows: [series("Volume", "k units", (x) => x.volume)] },

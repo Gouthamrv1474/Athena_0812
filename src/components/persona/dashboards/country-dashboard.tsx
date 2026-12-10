@@ -18,11 +18,11 @@ import { Badge } from "@/components/ui/badge";
 import { StatTile } from "@/components/persona/stat-tile";
 import { cn } from "@/lib/utils";
 
-// Source: 21 October 2026 progress review — access flows top-down. The Forecast Owner
-// assigns one Country Accountable per market; that person manages their own team's
+// Source: 21 October 2026 progress review — access flows top-down. The Assumption Reviewer
+// (Region) sends the info pack to countries; the Country Team lead manages their own team's
 // access rather than the Owner inviting every stakeholder individually.
 const COUNTRY_ACCESS_TEAM = {
-  countryAccountable: { name: "Claire Dupont", role: "Country Accountable (DE)" },
+  countryAccountable: { name: "Claire Dupont", role: "Country Team lead (DE)" },
   members: [
     { name: "Lukas Meyer", role: "Market Access Inputter" },
     { name: "Sofia Keller", role: "Pricing & Tender SME" },
@@ -124,7 +124,7 @@ export function CountryDashboard() {
                   <MapPin className="size-4" />
                 </span>
                 <CardTitle className="text-lg text-navy-900">
-                  Propose Local Market &amp; Channel Adjustment (From L-3)
+                  Propose Local Market &amp; Channel Adjustment (After L-3)
                 </CardTitle>
               </div>
               <Badge variant="outline" className="border-amber-300 text-amber-900">
@@ -297,9 +297,9 @@ export function CountryDashboard() {
               <Key className="size-4" />
             </span>
             <div>
-              <CardTitle className="text-base text-navy-900">Country Accountable &amp; Team Access</CardTitle>
+              <CardTitle className="text-base text-navy-900">Country Team Access</CardTitle>
               <CardDescription>
-                Access flows top-down only: the Forecast Owner assigns one Country Accountable per market, who then
+                Access flows top-down only: Region (Assumption Reviewer) sends the info pack to each country, and the Country Team lead then
                 manages their own team&apos;s access — country teams cannot self-request access to a forecast they
                 don&apos;t know exists.
               </CardDescription>
