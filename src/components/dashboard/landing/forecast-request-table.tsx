@@ -54,7 +54,11 @@ export function ForecastRequestTable({
                 <td key={column.id} className="px-3 py-4 align-middle">{cell(item, column.id)}</td>
               ))}
               <td className="px-3 py-4 text-right align-middle">
-                <PersonaActionButton persona={persona} action={item.action} onAction={(action) => onAction(item, action)} />
+                {item.status === "assigned" && item.action === "accept-assign" ? (
+                  <span className="text-xs font-semibold text-navy-700">Assigned</span>
+                ) : (
+                  <PersonaActionButton persona={persona} action={item.action} onAction={(action) => onAction(item, action)} />
+                )}
               </td>
             </tr>
           ))}

@@ -3,6 +3,7 @@
 import { LogOut, RotateCcw } from "lucide-react";
 import { useGovernance } from "@/components/governance/governance-store";
 import { REVIEW_STORAGE_KEY } from "@/lib/review-identity";
+import { clearOwnerFlow } from "@/lib/owner-submission";
 import { TOUR_STORAGE_KEY } from "@/components/tour/tour-context";
 
 /** Header controls for the shared demo: put every forecast back to its starting point, or sign out. */
@@ -16,6 +17,7 @@ export function DemoControls() {
     try {
       sessionStorage.removeItem(TOUR_STORAGE_KEY);
       localStorage.removeItem(REVIEW_STORAGE_KEY);
+      clearOwnerFlow();
       window.dispatchEvent(new Event("athena-review"));
     } catch {
       // ignore
@@ -23,6 +25,11 @@ export function DemoControls() {
   };
 
   const signOut = async () => {
+    try {
+      clearOwnerFlow();
+    } catch {
+      // ignore: still leave the session
+    }
     try {
       await fetch("/api/logout", { method: "POST" });
     } catch {
