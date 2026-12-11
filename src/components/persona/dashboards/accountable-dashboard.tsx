@@ -52,7 +52,7 @@ const PORTFOLIO_PROJECTS = [
     id: "sdz-ustekinumab",
     product: "SDZ-Ustekinumab",
     platform: "Bio Platform (CCO)",
-    stage: "From L-3",
+    stage: "After L-3",
     launchTarget: "Mar 2027",
     status: "In review",
     selectedScenario: "Base Case",
@@ -68,7 +68,7 @@ const PORTFOLIO_PROJECTS = [
     id: "sdz-denosumab",
     product: "SDZ-Denosumab",
     platform: "Bio Platform (CCO)",
-    stage: "From L-3",
+    stage: "After L-3",
     launchTarget: "Jan 2026",
     status: "Approved",
     selectedScenario: "Base Case",
@@ -100,7 +100,7 @@ const PORTFOLIO_PROJECTS = [
     id: "sdz-liraglutide",
     product: "SDZ-Liraglutide",
     platform: "GLP-1 Commercialization",
-    stage: "From L-3",
+    stage: "After L-3",
     launchTarget: "Jun 2027",
     status: "Draft",
     selectedScenario: "In Calibration",
@@ -333,9 +333,6 @@ export function AccountableDashboard() {
               </div>
               <div className="mt-3 flex items-center justify-between border-t border-red-200/60 pt-2 text-xs">
                 <span className="text-red-700">Escalated to: <strong>Executive Portfolio Board (ER)</strong></span>
-                <Link href="/persona/governance" className="font-semibold text-red-800 hover:underline">
-                  View Board Ruling →
-                </Link>
               </div>
             </div>
 

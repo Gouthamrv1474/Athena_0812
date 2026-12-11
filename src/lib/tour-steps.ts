@@ -14,10 +14,10 @@ const PERSONA_STEPS: TourStep[] = [
     route: "/persona",
     persona: "Overview",
     title: "Welcome to ATHENA Personas",
-    kicker: "Step 1 of 9",
+    kicker: "Step 1 of 8",
     talkingPoints: [
-      "Seven roles, all viewing the same forecast from a different angle.",
-      "Underneath them, access really only has 3 tiers: Forecast Owner, Country Accountable + SMEs, and read-only Audience.",
+      "Six roles, all viewing the same forecast from a different angle.",
+      "Below the cards, three role holders change by stage: Forecast Owner, the Assumption Reviewer (Global before L-3, Region after L-3), and Country Team.",
       "Click Next to walk through each role in story order.",
     ],
     highlightId: "operating-model",
@@ -26,7 +26,7 @@ const PERSONA_STEPS: TourStep[] = [
     route: "/governance",
     persona: "Governance flow",
     title: "Governance flow (SME skeleton)",
-    kicker: "Step 2 of 9",
+    kicker: "Step 2 of 8",
     talkingPoints: [
       "The SME swimlane chart, live: Initial, Before L-3 and After L-3. Lanes are platform roles, not org levels.",
       "Start with the Guided walkthrough tab: one update played across Owner, CoE, Country and Region, switching persona at each step.",
@@ -37,7 +37,7 @@ const PERSONA_STEPS: TourStep[] = [
     route: "/persona/accountable",
     persona: "Forecast Owner",
     title: "Forecast Owner",
-    kicker: "Step 3 of 9",
+    kicker: "Step 3 of 8",
     talkingPoints: [
       "Nalina owns the forecast end to end — try a scenario toggle (Downside / Base / Upside) on one project.",
       "Hit Sign-off to see the binding commercial decision lock in.",
@@ -49,7 +49,7 @@ const PERSONA_STEPS: TourStep[] = [
     route: "/persona/fc-coe",
     persona: "CoE / Co-owners",
     title: "CoE / Co-owners",
-    kicker: "Step 4 of 9",
+    kicker: "Step 4 of 8",
     talkingPoints: [
       "Before Nalina ever sees numbers, Gaurav's team builds them.",
       "Flip between QA & Gaps, the Assumptions Catalogue, and the Input Ownership Map tabs.",
@@ -61,7 +61,7 @@ const PERSONA_STEPS: TourStep[] = [
     route: "/persona/region",
     persona: "Assumption Reviewer (Region)",
     title: "Assumption Reviewer (Region)",
-    kicker: "Step 5 of 9",
+    kicker: "Step 5 of 8",
     talkingPoints: [
       "Once a forecast reaches a market, Region is the approval gate — walk the country submissions table.",
       "Best moment in the demo: Version History & Partial Acceptance. Accept a few assumptions, reject a couple, then Finalize v3.0 live.",
@@ -70,14 +70,24 @@ const PERSONA_STEPS: TourStep[] = [
     highlightId: "version-history",
   },
   {
+    route: "/persona/region-input",
+    persona: "Region Input / Editor",
+    title: "Region Input / Editor",
+    kicker: "Step 6 of 8",
+    talkingPoints: [
+      "Before L-3 Region isn't a reviewer: it gives input only when Global asks, based on criteria still being defined.",
+      "It has no approval rights. The Assumption Reviewer role is held by Global until L-3, then passes to Region.",
+    ],
+  },
+  {
     route: "/persona/country",
     persona: "Country Team",
     title: "Country Team",
-    kicker: "Step 6 of 9",
+    kicker: "Step 7 of 8",
     talkingPoints: [
       "Claire is where local evidence enters the system — fill in a channel split or discount and Submit.",
       "It lands directly in Region's approval queue.",
-      "Note the Country Accountable & Team Access card below — access is top-down, one accountable person per market.",
+      "Note the Country Team Access card below — Region sends the info pack to countries; the Country Team lead manages their own team's access.",
     ],
     highlightId: "submission-form",
   },
@@ -85,37 +95,13 @@ const PERSONA_STEPS: TourStep[] = [
     route: "/persona/stakeholders",
     persona: "Requestors",
     title: "Requestors",
-    kicker: "Step 7 of 9",
+    kicker: "Step 8 of 8",
     talkingPoints: [
       "Not everyone touches the forecast for pricing reasons — sometimes it's a BD deal or a launch delay.",
       "Submit a trigger and watch it land in the audit log on the right.",
       "These are the predefined automated trigger types below the form.",
     ],
     highlightId: "trigger-form",
-  },
-  {
-    route: "/persona/governance",
-    persona: "Governance Board",
-    title: "Governance Board",
-    kicker: "Step 8 of 9",
-    talkingPoints: [
-      "When something breaches a threshold, it escalates here — outside the normal workflow.",
-      "Try Confirm Decision & Ratify or Remand for Re-work on the Aflibercept case.",
-      "Escalation is independent of process approvals — governance isn't optional even if everyone upstream already signed off.",
-    ],
-    highlightId: "ruling-console",
-  },
-  {
-    route: "/persona/audience",
-    persona: "Audience (Read-Only)",
-    title: "Audience (Read-Only)",
-    kicker: "Step 9 of 9",
-    talkingPoints: [
-      "Finance never sees any of that back-and-forth — just the published number.",
-      "Toggle the Country / Region / Cluster / Global rollup selector to show the same v3.0 number at different altitudes.",
-      "One forecast, one version history, seven different views — and only two roles can ever change a number.",
-    ],
-    highlightId: "rollup-viewer",
   },
 ];
 
@@ -148,7 +134,7 @@ const FORECAST_TOUR_STEPS: TourStep[] = [
   {
     route: `${U}/volume-sku-segmentation`,
     persona: "Forecast Owner",
-    title: "Volume, SKU and Segmentations",
+    title: "Market Segmentation and SKU details",
     talkingPoints: [
       "Pack specifications (auto-mapped from SANITY when available) and the five segmentation categories, whose sub-categories can be renamed or added to.",
       "Create Forecast ends setup and opens the five-step workspace.",
@@ -307,7 +293,7 @@ const END_TO_END_STEPS: TourStep[] = [
     persona: "Overview",
     title: "6. Who sees what",
     talkingPoints: [
-      "Seven roles view the same forecast from different angles; only a few can change a number.",
+      "Six roles view the same forecast from different angles; only a few can change a number.",
       "Start the Personas tour from here for a role-by-role view.",
     ],
   },
@@ -317,7 +303,7 @@ export const TOURS: Record<TourId, Tour> = {
   personas: {
     id: "personas",
     title: "Personas",
-    summary: "Seven roles viewing the same forecast from different angles, and who can change what.",
+    summary: "Six roles viewing the same forecast from different angles, and who can change what.",
     audience: "Anyone new to the operating model",
     href: "/persona",
     steps: PERSONA_STEPS,

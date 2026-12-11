@@ -24,7 +24,7 @@ Start at **Demos** (`/demos`): each card has a guided walkthrough and an "Open f
 | Forecast creation | `/forecast/[id]/[step]` (9 steps), `/forecast/[id]/outputs` | `id` is a forecast id or `new`. Old step URLs redirect |
 | Review | `/review`, `/review?forecast=<id>&version=<n>` | Audit trail, structural changes, owner approval |
 | Scenario comparison | `/scenario-comparison`, `/forecast/[id]/outputs?tab=scenarios` | Also `?tab=simulator`, `?tab=insights` |
-| Personas | `/persona`, `/persona/[slug]` | Seven roles on one forecast |
+| Personas | `/persona`, `/persona/[slug]` | Six roles on one forecast |
 
 Tours are data in `src/lib/tour-steps.ts` (`TOURS`); the provider and panel are in the root layout.
 

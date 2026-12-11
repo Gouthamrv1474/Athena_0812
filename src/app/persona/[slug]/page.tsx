@@ -8,8 +8,7 @@ import { FcCoeDashboard } from "@/components/persona/dashboards/fc-coe-dashboard
 import { RegionDashboard } from "@/components/persona/dashboards/region-dashboard";
 import { CountryDashboard } from "@/components/persona/dashboards/country-dashboard";
 import { StakeholdersDashboard } from "@/components/persona/dashboards/stakeholders-dashboard";
-import { GovernanceDashboard } from "@/components/persona/dashboards/governance-dashboard";
-import { AudienceDashboard } from "@/components/persona/dashboards/audience-dashboard";
+import { RegionInputDashboard } from "@/components/persona/dashboards/region-input-dashboard";
 import { cn } from "@/lib/utils";
 import { GovernanceTasks } from "@/components/governance/governance-tasks";
 
@@ -43,10 +42,8 @@ export default async function PersonaDashboard({
         return <CountryDashboard />;
       case "stakeholders":
         return <StakeholdersDashboard />;
-      case "governance":
-        return <GovernanceDashboard />;
-      case "audience":
-        return <AudienceDashboard />;
+      case "region-input":
+        return <RegionInputDashboard />;
       default:
         return null;
     }

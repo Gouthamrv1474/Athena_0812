@@ -203,7 +203,7 @@ export function FcCoeDashboard() {
                     <TableHead className="pl-6">Forecast Input</TableHead>
                     <TableHead>Early Evaluation</TableHead>
                     <TableHead>Before L-3</TableHead>
-                    <TableHead className="pr-6">From L-3</TableHead>
+                    <TableHead className="pr-6">After L-3</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>

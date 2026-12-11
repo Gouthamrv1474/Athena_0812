@@ -39,10 +39,16 @@ function TreeCheck({ label, checked, indeterminate, onChange }: { label: string;
 
 const CustomBadge = () => <span className="rounded-fx-sm bg-violet-100 px-2 py-0.5 text-[11px] leading-4 font-bold text-violet-700">Custom</span>;
 
-export function SegmentationSection() {
-  const seg = useSegments();
+/** With `selection` + `onSelection` the ticks belong to the caller (one page's own choice); categories stay shared. */
+export function SegmentationSection({ selection, onSelection }: { selection?: string[]; onSelection?: (c: string[]) => void } = {}) {
+  const global = useSegments();
+  const checkedList = selection ?? global.checked;
+  const seg = { ...global, checked: checkedList };
   const { groups } = seg;
-  const checked = React.useMemo(() => new Set(seg.checked), [seg.checked]);
+  const commit = (next: { groups: SegmentGroup[]; checked: string[] }) => {
+    if (onSelection) { setSegments({ groups: next.groups, checked: global.checked }); onSelection(next.checked); } else setSegments(next);
+  };
+  const checked = React.useMemo(() => new Set(checkedList), [checkedList]);
   const [indet, setIndet] = React.useState(() => new Set(DEFAULT_INDET));
   const [collapsed, setCollapsed] = React.useState<Set<string>>(() => new Set());
   const [query, setQuery] = React.useState("");
@@ -67,7 +73,7 @@ export function SegmentationSection() {
   const setKeys = (group: string, keys: string[], on: boolean) => {
     const next = new Set(seg.checked);
     keys.forEach((k) => (on ? next.add(k) : next.delete(k)));
-    setSegments({ ...seg, checked: [...next] });
+    commit({ groups, checked: [...next] });
     setIndet((prev) => {
       const n = new Set(prev);
       n.delete(group);
@@ -89,7 +95,7 @@ export function SegmentationSection() {
   const removeGroup = (idx: number) => {
     const g = groups[idx];
     const gone = new Set([g.name, ...g.leaves.map((l) => segKey(g.name, l))]);
-    setSegments({ groups: groups.filter((_, i) => i !== idx), checked: seg.checked.filter((k) => !gone.has(k)) });
+    commit({ groups: groups.filter((_, i) => i !== idx), checked: seg.checked.filter((k) => !gone.has(k)) });
   };
   const saveDraft = () => {
     if (!draft) return;
@@ -100,7 +106,7 @@ export function SegmentationSection() {
     const oldKeys = new Set(old ? [old.name, ...old.leaves.map((l) => segKey(old.name, l))] : []);
     const added = subs.length ? subs.filter((s) => s.on).map((s) => segKey(name, s.name)) : draft.on ? [name] : [];
     const g: SegmentGroup = { name, leaves: subs.map((s) => s.name), custom: old ? old.custom : true };
-    setSegments({
+    commit({
       groups: draft.idx >= 0 ? groups.map((x, i) => (i === draft.idx ? g : x)) : [...groups, g],
       checked: [...seg.checked.filter((k) => !oldKeys.has(k)), ...added],
     });

@@ -81,7 +81,7 @@ export type SetupChangeLike = { kind: string; page?: string; fieldId?: string; s
 export const CONFIG_OPTIONS: Record<string, { label: string; page: string; options: string[]; value: string }> = {
   methodology: { label: "Market Estimation methodology", page: "market-estimation", options: ["Epidemiology", "Volume"], value: "Epidemiology" },
   "sku-split": { label: "SKU Split", page: "demand", options: ["No", "Yes"], value: "No" },
-  "revenue-method": { label: "Revenue methodology", page: "revenue", options: ["Cost Plus Approach", "Originator Benchmark", "Market Price Parity"], value: "Cost Plus Approach" },
+  "revenue-method": { label: "Revenue methodology", page: "revenue", options: ["Cost Plus Approach", "Originator Benchmark"], value: "Originator Benchmark" },
 };
 /** Market Events as the page loads them: each event is a column and its properties are the rows. "Add New Event" adds the next column (Event 4, ...). */
 export const EVENT_PROPERTIES = ["Event Name", "Start Date", "TTP (Months to Peak)", "Impact"];

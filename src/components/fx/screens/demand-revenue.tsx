@@ -2,19 +2,19 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import { Badge, Button, Icon, PlainButton } from "@/components/fx/ui";
+import { Badge, Button, Icon, PlainButton, buttonClass } from "@/components/fx/ui";
 import { CONTROL } from "@/components/fx/form";
 import { Dialog } from "@/components/fx/dialog";
 import { WorkspacePage } from "@/components/fx/chrome";
 import { currencyFor } from "@/lib/currency";
-import { useFieldValue } from "@/lib/edit-store";
-import { MonthRangeChip } from "./month-range";
-import { GranularMatrix, toGranularRows } from "./granular-matrix";
+import { getEdit, publishEdits, useFieldValue } from "@/lib/edit-store";
+import { forecastMonths, MonthRangeChip } from "./month-range";
+import { GranularMatrix, toGranularRows, type GranularRow } from "./granular-matrix";
 import { setSplitValue } from "./sku-split-parts";
 import { segKey, useSegments } from "../segment-store";
 import { SegmentationSection } from "./market-channel";
 
-const METHODS = ["Cost Plus Approach", "Originator Benchmark", "Market Price Parity"];
+const METHODS = ["Cost Plus Approach", "Originator Benchmark"];
 const SKUS = [
   { n: "SKU 1", d: "10mg Oral" },
   { n: "SKU 2", d: "25mg Vial" },
@@ -27,17 +27,35 @@ const DEMAND: Row[] = [
   { label: "GX/Bio Penetration", value: "35 %" },
   { label: "Sandoz Share", value: "35 %" },
 ];
-const revenueRows = (cur: string): Row[] => [
-  { label: "Sandoz TPC", value: `${cur} / unit 1000` },
-  { label: "GM Target (%)", value: "35 %" },
-];
+const revenueRows = (cur: string, method: string): Row[] => {
+  const price = `${cur} / unit 1000`;
+  return method === "Cost Plus Approach"
+    ? [{ label: "Sandoz TPC", value: price }, { label: "GM Target (%)", value: "35 %" }]
+    : [
+        { label: "Originator List Price", value: price },
+        { label: "List Price Discount vs Originator", value: "35 %" },
+        { label: "Sandoz List to Net Discount", value: "35 %" },
+        { label: "Sandoz TPC", value: price },
+      ];
+};
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 /** Standard input sheet for Demand & Revenue: opens at Yearly and opens up to Monthly on demand, over the chosen month range. */
-function Matrix({ prefix, rows }: { prefix: string; rows: Row[] }) {
-  const granular = React.useMemo(() => toGranularRows(prefix, rows), [prefix, rows]);
-  return <GranularMatrix key={rows.map((r) => r.label).join("|")} caption={prefix} rows={granular} monthCount={120} calendar />;
+function Matrix({ prefix, rows, ver }: { prefix: string; rows: GranularRow[]; ver: number }) {
+  return <GranularMatrix key={`${ver}|${rows.map((r) => r.name).join("|")}`} caption={prefix} rows={rows} monthCount={120} calendar />;
 }
+
+/** One block of rows: a market segment (or "All") and, with SKU split, one SKU. */
+type Sheet = { seg: string; sku?: (typeof SKUS)[number]; prefix: string; rows: GranularRow[] };
+const csvLabel = (s: Sheet, r: GranularRow) => [s.seg, s.sku?.n, r.label].filter(Boolean).join(" | ");
+const nl = String.fromCharCode(10);
+const download = (name: string, text: string) => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
 
 function SelectChip({ children, label, className }: { children: React.ReactNode; label?: string; className?: string }) {
   return (
@@ -72,25 +90,17 @@ const TITLE = "text-sm leading-5 font-bold text-ink-900";
 const BAR = "flex flex-wrap items-center justify-between gap-3 px-4 pt-4";
 const ACTIONS = "flex flex-wrap gap-2";
 
-function ExportBtn() {
-  return (
-    <Button variant="tonal" sm>
-      <Icon name="download" />Export Matrix
-    </Button>
-  );
-}
-
-function Groups({ prefix, rows }: { prefix: string; rows: Row[] }) {
+function Groups({ sheets, ver }: { sheets: Sheet[]; ver: number }) {
   return (
     <>
-      {SKUS.map((s, i) => (
-        <details key={s.n} open={i === 0} className="group border-t border-line-200">
+      {sheets.map((s, i) => (
+        <details key={s.prefix} open={i === 0} className="group border-t border-line-200">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-surface-sunken px-4 py-3 text-xs leading-5 font-bold text-info-700 [&::-webkit-details-marker]:hidden">
-            {s.n} - {s.d}
+            {s.sku!.n} - {s.sku!.d}
             <Icon name="chevron-grey" className="transition-transform duration-150 group-not-open:-rotate-90" />
           </summary>
           <div className="overflow-x-auto border-s-4 border-info-500">
-            <Matrix prefix={`${prefix}-${slug(s.n)}`} rows={rows} />
+            <Matrix prefix={s.prefix} rows={s.rows} ver={ver} />
           </div>
         </details>
       ))}
@@ -98,13 +108,13 @@ function Groups({ prefix, rows }: { prefix: string; rows: Row[] }) {
   );
 }
 
-function SkuChips() {
+function SkuChips({ skus, onRemove }: { skus: typeof SKUS; onRemove: (n: string) => void }) {
   return (
     <ul aria-label="Selected SKU portfolio" className="flex flex-wrap gap-2">
-      {SKUS.map((s) => (
+      {skus.map((s) => (
         <li key={s.n} className="inline-flex items-center gap-2 rounded-fx-md border border-brand-border bg-brand-25 px-3 py-1 text-xs leading-5 text-ink-800">
           <strong className="border-e border-line-300 pe-2 font-bold">{s.n}</strong> {s.d}
-          <button type="button" aria-label={`Remove ${s.n}`} className="inline-flex">
+          <button type="button" aria-label={`Remove ${s.n}`} className="inline-flex" onClick={() => onRemove(s.n)}>
             <Icon name="x-grey" />
           </button>
         </li>
@@ -131,25 +141,53 @@ function SearchField({ id, label, lg, children, ...props }: React.InputHTMLAttri
 }
 
 /** Each page keeps its own SKUs and segments (Demand and Revenue are separate); nothing shows until it is added. */
-const ADDED: Record<"demand" | "revenue", { skus: boolean; segs: string[] }> = { demand: { skus: false, segs: [] }, revenue: { skus: false, segs: [] } };
-/** One row per metric and segment: "GX/Bio Penetration Retail", "GX/Bio Penetration Hospital", ... */
-const bySegment = (rows: Row[], segs: string[]) => (segs.length ? rows.flatMap((r) => segs.map((s) => ({ ...r, label: `${r.label} ${s}` }))) : rows);
-
+const ADDED: Record<"demand" | "revenue", { skus: string[]; segs: string[]; picks: string[] | null }> = { demand: { skus: [], segs: [], picks: null }, revenue: { skus: [], segs: [], picks: null } };
 function EstimationScreen({ id, kind }: { id: string; kind: "demand" | "revenue" }) {
   const seg = useSegments();
+  const [method, setMethod] = React.useState(METHODS[1]); // Originator Benchmark is the default
   const [added, setAdded] = React.useState(ADDED[kind]);
   const update = (p: Partial<typeof added>) => setAdded((a) => (ADDED[kind] = { ...a, ...p }));
-  const withSkus = added.skus;
+  const chosen = SKUS.filter((k) => added.skus.includes(k.n));
+  const withSkus = chosen.length > 0;
+  const [draft, setDraft] = React.useState<string[]>([]);
+  const [query, setQuery] = React.useState("");
   // Ticked segments from the picker: the sub-category name, or the category itself when it has none.
-  const ticked = () => seg.groups.flatMap((g) => (g.leaves.length ? g.leaves.filter((l) => seg.checked.includes(segKey(g.name, l))) : seg.checked.includes(g.name) ? [g.name] : []));
+  const [pick, setPick] = React.useState<string[]>([]);
+  const ticked = () => seg.groups.flatMap((g) => (g.leaves.length ? g.leaves.filter((l) => pick.includes(segKey(g.name, l))) : pick.includes(g.name) ? [g.name] : []));
   const isRev = kind === "revenue";
   const title = isRev ? "Price Inputs" : "Demand Estimation";
   const prefix = isRev ? "rev" : "dem";
   const cur = currencyFor(useFieldValue("geography", "Canada"));
-  const rows = bySegment(isRev ? revenueRows(cur) : DEMAND, added.segs);
+  const metrics = isRev ? revenueRows(cur, method) : DEMAND;
+  // Hierarchy: market segment, then SKU, then the metrics.
+  const sheets: Sheet[] = (added.segs.length ? added.segs : [""]).flatMap((seg) =>
+    (withSkus ? chosen : [undefined]).map((sku) => {
+      const prefixOf = [prefix, ...(seg || sku ? [seg && slug(seg), sku && slug(sku.n)].filter(Boolean) : ["all"])].join("-");
+      return { seg, sku, prefix: prefixOf, rows: toGranularRows(prefixOf, metrics) };
+    }),
+  );
+  const [ver, setVer] = React.useState(0);
+  const [note, setNote] = React.useState("");
+  const months = forecastMonths();
+  const allRows = sheets.flatMap((s) => s.rows.map((r) => ({ s, r })));
+  const valuesOf = (r: GranularRow) => getEdit(r.name)?.values ?? months.map(() => r.value);
+  const toCsv = (withData: boolean) => ["Row," + months.join(","), ...allRows.map(({ s, r }) => [`"${csvLabel(s, r)}"`, ...(withData ? valuesOf(r) : months.map(() => r.value))].join(","))].join(nl);
+  const upload = async (file: File) => {
+    const found = new Map(allRows.map(({ s, r }) => [csvLabel(s, r).toLowerCase(), r]));
+    const edits: Record<string, { values: number[]; base: number }> = {};
+    (await file.text()).split(/\r?\n/).slice(1).forEach((line) => {
+      const m = line.match(/^"?([^",]*)"?,(.*)$/);
+      const row = m && found.get(m[1].trim().toLowerCase());
+      if (!row) return;
+      const nums = m[2].split(",").map((c) => (c.trim() === "" ? NaN : Number(c)));
+      edits[row.name] = { base: row.value, values: months.map((_, i) => (Number.isFinite(nums[i]) && nums[i] >= 0 ? nums[i] : valuesOf(row)[i])) };
+    });
+    const n = Object.keys(edits).length;
+    if (n) { publishEdits(edits); setVer((v) => v + 1); }
+    setNote(n ? `Loaded ${n} row${n > 1 ? "s" : ""} from ${file.name}.` : "No matching rows found. Download the template and keep its first column unchanged.");
+  };
   const [open, setOpen] = React.useState(true);
   const [dialog, setDialog] = React.useState<null | "sku" | "segment">(null);
-  const [method, setMethod] = React.useState(METHODS[1]); // Originator Benchmark is the default
   const [pending, setPending] = React.useState<string | null>(null);
   const close = () => setDialog(null);
 
@@ -166,7 +204,7 @@ function EstimationScreen({ id, kind }: { id: string; kind: "demand" | "revenue"
               <h2 className="text-xs leading-4 font-bold text-brand-800">{x.h}</h2>
               <p className="text-xs leading-[19.5px] text-ink-600">{x.p}</p>
             </div>
-            <Button sm className="ms-auto" onClick={() => setDialog(x.d)}>{x.b}</Button>
+            <Button sm className="ms-auto" onClick={() => { if (x.d === "sku") { setDraft(added.skus); setQuery(""); } else setPick(added.picks ?? seg.checked); setDialog(x.d); }}>{x.b}</Button>
           </div>
         ))}
       </aside>
@@ -175,22 +213,43 @@ function EstimationScreen({ id, kind }: { id: string; kind: "demand" | "revenue"
         <div className={BAR}>
           <div className="flex items-center gap-3">
             <h2 className={TITLE}>{title}</h2>
-            {withSkus && <Badge tone="count">{SKUS.length} SKUs Configured</Badge>}
+            {withSkus && <Badge tone="count">{chosen.length} SKUs Configured</Badge>}
             {isRev && <MethodChip value={method} onChange={setPending} />}
           </div>
           <div className={ACTIONS}>
             <MonthRangeChip />
-            <ExportBtn />
+            <Button variant="tonal" sm onClick={() => download(`${kind}-export.csv`, toCsv(true))}><Icon name="download" />Export</Button>
+            <label className={cn(buttonClass("tonal", true), "cursor-pointer")}>
+              <Icon name="download" />Upload CSV
+              <input type="file" accept=".csv,.txt,text/csv" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = ""; }} />
+            </label>
+            <Button variant="tonal" sm onClick={() => download(`${kind}-template.csv`, toCsv(false))}><Icon name="download" />Download template</Button>
             <CollapseBtn title={title} open={open} onToggle={() => setOpen((o) => !o)} />
           </div>
         </div>
-        {open && (!withSkus ? (
-          <div className="overflow-x-auto">
-            <Matrix prefix={`${prefix}-all`} rows={rows} />
-          </div>
-        ) : (
-          <Groups prefix={prefix} rows={rows} />
-        ))}
+        {open && (
+          <>
+            <p className={cn(HINT, "px-4")} role="status">{note || "Edit here, paste a row of values from Excel into any cell, or upload a CSV."}</p>
+            {sheets.some((x) => x.seg) || withSkus ? (
+              [...new Set(sheets.map((x) => x.seg))].map((seg) => {
+                const own = sheets.filter((x) => x.seg === seg);
+                return (
+                  <div key={seg} className="flex flex-col border-t border-line-200 first:border-t-0">
+                    {seg && (
+                      <div className="flex items-center gap-3 px-4 pt-4 pb-2">
+                        <h3 className="text-sm leading-5 font-bold text-ink-900">{seg}</h3>
+                        {withSkus && <Badge tone="count">{chosen.length} SKUs Configured</Badge>}
+                      </div>
+                    )}
+                    {withSkus ? <Groups sheets={own} ver={ver} /> : <div className="overflow-x-auto"><Matrix prefix={own[0].prefix} rows={own[0].rows} ver={ver} /></div>}
+                  </div>
+                );
+              })
+            ) : (
+              <div className="overflow-x-auto"><Matrix prefix={sheets[0].prefix} rows={sheets[0].rows} ver={ver} /></div>
+            )}
+          </>
+        )}
       </section>
 
       <Dialog
@@ -200,17 +259,29 @@ function EstimationScreen({ id, kind }: { id: string; kind: "demand" | "revenue"
         footer={
           <>
             <Button variant="secondary" onClick={close}>Cancel</Button>
-            <Button variant="dark" onClick={() => { setSplitValue("yes"); update({ skus: true }); close(); }}>Update Calculation <Icon name="check" /></Button>
+            <Button variant="dark" disabled={!draft.length} onClick={() => { setSplitValue("yes"); update({ skus: draft }); close(); }}>Update Calculation <Icon name="check" /></Button>
           </>
         }
       >
         <div className="flex items-center justify-between gap-3">
           <h3 className="text-base leading-6 font-bold text-ink-900">SKU Selection</h3>
-          <button type="button" className={LINK_BTN}>Select All (4)</button>
+          <button type="button" className={LINK_BTN} onClick={() => setDraft(draft.length === SKUS.length ? [] : SKUS.map((k) => k.n))}>
+            {draft.length === SKUS.length ? "Clear All" : `Select All (${SKUS.length})`}
+          </button>
         </div>
-        <SearchField id="f-add-sku" lg placeholder="Search" label={<label htmlFor="f-add-sku" className="sr-only">Search SKUs</label>} />
-        <p className={HINT}>Selected SKU Portfolio (4):</p>
-        <SkuChips />
+        <SearchField id="f-add-sku" lg placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} label={<label htmlFor="f-add-sku" className="sr-only">Search SKUs</label>} />
+        <ul className="flex flex-col gap-1">
+          {SKUS.filter((k) => `${k.n} ${k.d}`.toLowerCase().includes(query.toLowerCase())).map((k) => (
+            <li key={k.n}>
+              <label className="flex cursor-pointer items-center gap-2 rounded-fx-md px-2 py-1.5 text-xs text-ink-800 hover:bg-surface-hover">
+                <input type="checkbox" className="accent-brand-600" checked={draft.includes(k.n)} onChange={() => setDraft((d) => (d.includes(k.n) ? d.filter((x) => x !== k.n) : [...d, k.n]))} />
+                <strong>{k.n}</strong> {k.d}
+              </label>
+            </li>
+          ))}
+        </ul>
+        <p className={HINT}>Selected SKU Portfolio ({draft.length}):</p>
+        <SkuChips skus={SKUS.filter((k) => draft.includes(k.n))} onRemove={(n) => setDraft((d) => d.filter((x) => x !== n))} />
       </Dialog>
 
       <Dialog
@@ -218,9 +289,9 @@ function EstimationScreen({ id, kind }: { id: string; kind: "demand" | "revenue"
         onClose={close}
         title="Add Market Segmentation"
         className="w-[min(40rem,calc(100%-2rem))]"
-        footer={<Button variant="dark" onClick={() => { update({ segs: ticked() }); close(); }}>Add to {title} <Icon name="check" /></Button>}
+        footer={<Button variant="dark" onClick={() => { update({ segs: ticked(), picks: pick }); close(); }}>Add to {title} <Icon name="check" /></Button>}
       >
-        <SegmentationSection />
+        <SegmentationSection selection={pick} onSelection={setPick} />
       </Dialog>
 
       <Dialog

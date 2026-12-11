@@ -62,7 +62,7 @@ export function SkuSection() {
       <DataCard
         title={
           <>
-            Volume &amp; SKU details <Badge tone="count">{skus.length} SKUs Configured</Badge>
+            SKU details <Badge tone="count">{skus.length} SKUs Configured</Badge>
           </>
         }
         actions={

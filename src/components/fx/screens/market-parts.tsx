@@ -7,11 +7,11 @@ import { useVisibleMonths } from "./month-range";
 /** Outer card of the workspace matrix screens. */
 export const matrixCard = "flex flex-1 flex-col gap-6 rounded-fx-xl border border-line-200 bg-white pb-6 shadow-fx-sm";
 
-export function MatrixBar({ title, titleId, lead, children }: { title: string; titleId: string; lead?: React.ReactNode; children: React.ReactNode }) {
+export function MatrixBar({ title, titleId, lead, inline, children }: { inline?: boolean; title: string; titleId: string; lead?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section aria-labelledby={titleId}>
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4">
-        <div className="flex flex-col items-start gap-2">
+        <div className={inline ? "flex items-center gap-3" : "flex flex-col items-start gap-2"}>
           <h2 id={titleId} className="text-sm leading-5 font-bold text-ink-900">{title}</h2>
           {lead}
         </div>
@@ -24,7 +24,7 @@ export function MatrixBar({ title, titleId, lead, children }: { title: string; t
 export const ExportButton = () => (
   <Button variant="tonal" sm>
     <Icon name="download" />
-    Export Matrix
+    Export
   </Button>
 );
 

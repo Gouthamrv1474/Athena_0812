@@ -6,7 +6,7 @@ import { DateInput, Field, MultiSelect, SelectInput, TextInput, VerifiedInput, C
 import { SetupPage } from "../chrome";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { getFieldEdit, setFieldEdit } from "@/lib/edit-store";
+import { getFieldEdit, setFieldEdit, useFieldValue } from "@/lib/edit-store";
 import { DEFAULT_LAUNCH, IP_SCENARIOS, lifecycleStage, validateIpDates, type IpDate } from "@/lib/forecast-rules";
 import { INDICATIONS_BY_TA, SCOPE_FIELDS, type FieldDef } from "@/lib/setup-fields";
 
@@ -17,6 +17,7 @@ const initial = (f: FieldDef): string => {
   if (f.kind === "multiselect") return f.selected.join(", ");
   if (f.kind === "select") return f.selected ?? f.options[0];
   if (f.kind === "dosage") return "Pre-filled pen 0.25 mg";
+  if (f.kind === "codes") return "";
   return f.kind === "readonly" || f.kind === "ipdates" ? "" : f.value;
 };
 
@@ -58,11 +59,11 @@ function IpDates({ field, onCell }: { field: FieldDef; onCell: (id: string, labe
       <table aria-labelledby="ip-dates-label" className="w-full border-collapse text-xs text-ink-800">
         <thead>
           <tr>
-            <th scope="col" className="border-y border-line-200 bg-surface-sunken px-3 py-2 text-start font-bold text-ink-500">Scenario</th>
-            <th scope="col" className="border-y border-line-200 bg-surface-sunken px-3 py-2 text-start font-bold text-ink-500">Stage</th>
+            <th scope="col" className="border-y border-line-200 bg-surface-sunken px-3 py-2 text-start font-bold text-ink-500">Probable IP dates</th>
             <th scope="col" className="border-y border-line-200 bg-surface-sunken px-3 py-2 text-start font-bold text-ink-500">Date</th>
             <th scope="col" className="border-y border-line-200 bg-surface-sunken px-3 py-2 text-start font-bold text-ink-500">Development POS (%)</th>
             <th scope="col" className="border-y border-line-200 bg-surface-sunken px-3 py-2 text-start font-bold text-ink-500">IP POS (%)</th>
+            <th scope="col" className="border-y border-line-200 bg-surface-sunken px-3 py-2 text-start font-bold text-ink-500">Scenarios</th>
             <th scope="col" className="border-y border-line-200 bg-surface-sunken px-3 py-2 text-start font-bold text-ink-500">Source</th>
             <th scope="col" className="border-y border-line-200 bg-surface-sunken px-3 py-2 text-start font-bold text-ink-500">Rationale</th>
           </tr>
@@ -71,14 +72,14 @@ function IpDates({ field, onCell }: { field: FieldDef; onCell: (id: string, labe
           {IP_SCENARIOS.map((s, i) => (
             <tr key={s.id} className="border-b border-line-200">
               <th scope="row" className="px-3 py-2 text-start font-medium">{s.label}<span className="block text-[11px] font-normal text-ink-500">{s.meaning}</span></th>
+              <td className="p-1.5"><DateInput inputRef={i === 0 ? first : undefined} required name={`ip-${s.id}-date`} label={`${s.label} date`} value={rows[i].date} onChange={(v) => set(i, "date", v)} className={cn(cell, "ps-8")} /></td>
+              <td className="p-1.5"><Input type="number" required min={0} max={100} step="any" name={`ip-${s.id}-dev-pos`} aria-label={`${s.label} Development POS`} value={rows[i].devPos} onChange={(e) => set(i, "devPos", e.target.value)} className={cell} /></td>
+              <td className="p-1.5"><Input type="number" required min={0} max={100} step="any" name={`ip-${s.id}-ip-pos`} aria-label={`${s.label} IP POS`} value={rows[i].ipPos} onChange={(e) => set(i, "ipPos", e.target.value)} className={cell} /></td>
               <td className="p-1.5">
                 <select name={`ip-${s.id}-stage`} aria-label={`${s.label} stage`} defaultValue={getFieldEdit(`ip-${s.id}-stage`)?.value ?? STAGE_DEFAULT[i]} onChange={(e) => onCell(`ip-${s.id}-stage`, `${s.label} stage`, e.target.value, STAGE_DEFAULT[i])} className="h-8 w-full rounded-md border border-input bg-card px-2 text-xs">
                   {STAGES.map((o) => <option key={o}>{o}</option>)}
                 </select>
               </td>
-              <td className="p-1.5"><DateInput inputRef={i === 0 ? first : undefined} required name={`ip-${s.id}-date`} label={`${s.label} date`} value={rows[i].date} onChange={(v) => set(i, "date", v)} className={cn(cell, "ps-8")} /></td>
-              <td className="p-1.5"><Input type="number" required min={0} max={100} step="any" name={`ip-${s.id}-dev-pos`} aria-label={`${s.label} Development POS`} value={rows[i].devPos} onChange={(e) => set(i, "devPos", e.target.value)} className={cell} /></td>
-              <td className="p-1.5"><Input type="number" required min={0} max={100} step="any" name={`ip-${s.id}-ip-pos`} aria-label={`${s.label} IP POS`} value={rows[i].ipPos} onChange={(e) => set(i, "ipPos", e.target.value)} className={cell} /></td>
               <td className="p-1.5"><Input type="text" name={`ip-${s.id}-source`} aria-label={`${s.label} source`} placeholder="Source" value={txt[i].source} onChange={(e) => setText(i, "source", e.target.value)} className={cell} /></td>
               <td className="p-1.5"><Input type="text" name={`ip-${s.id}-rationale`} aria-label={`${s.label} rationale`} placeholder="Rationale" value={txt[i].rationale} onChange={(e) => setText(i, "rationale", e.target.value)} className={cell} /></td>
             </tr>
@@ -91,6 +92,44 @@ function IpDates({ field, onCell }: { field: FieldDef; onCell: (id: string, labe
         {" "}D1/D2/D3 meaning is to be confirmed.
       </p>
       {errors.length > 0 && <p role="alert" className="text-[11px] leading-4 text-danger-text">{errors.join(" ")}</p>}
+    </div>
+  );
+}
+
+/** Sandoz launch date is one of the three IP dates only: pick D1, D2 or D3. Stores the chosen date so the forecast window and life cycle keep working. */
+const LAUNCH_LABELS = ["D1-Launch", "D2-Early Launch", "D3-Late launch"];
+function LaunchScenario({ field, onSave }: { field: FieldDef; onSave: (f: FieldDef, value: string) => void }) {
+  const d = [0, 1, 2].map((i) => useFieldValue(`ip-${IP_SCENARIOS[i].id}-date`, IP_DEFAULTS[i].date)); // eslint-disable-line react-hooks/rules-of-hooks -- fixed length
+  const [sel, setSel] = React.useState(() => Math.max(0, d.indexOf(getFieldEdit(field.id)?.value ?? "")));
+  React.useEffect(() => { if (getFieldEdit(field.id)?.value !== d[sel]) onSave(field, d[sel]); }, [d[sel]]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <select id={`f-${field.id}`} aria-label={field.label} value={sel} onChange={(e) => setSel(+e.target.value)} className={cn(CONTROL, "bg-card")}>
+      {LAUNCH_LABELS.map((l, i) => <option key={l} value={i}>{l} ({d[i]})</option>)}
+    </select>
+  );
+}
+
+/** ATC and NFC levels: two label + input columns side by side; each level is stored under its own id (atc1, nfc2, ...). */
+function CodeTable({ field, onCell }: { field: Extract<FieldDef, { kind: "codes" }>; onCell: (id: string, label: string, value: string, original: string) => void }) {
+  return (
+    <div role="group" aria-labelledby="codes-label" className="flex min-w-0 flex-col gap-2 md:col-span-2">
+      <span id="codes-label" className="text-xs leading-4 font-bold text-ink-900">{field.label}</span>
+      <div className="grid gap-x-6 gap-y-2 md:grid-cols-2">
+        {field.groups.map((g) => (
+          <div key={g.labels[0]} className="flex flex-col gap-2">
+            {g.labels.map((l) => {
+              const id = l.toLowerCase();
+              return (
+                <div key={l} className="grid grid-cols-[4rem_minmax(0,16rem)] items-center gap-3">
+                  <label htmlFor={`f-${id}`} className="text-xs font-medium text-ink-800">{l}</label>
+                  <Input id={`f-${id}`} name={id} maxLength={g.max} defaultValue={getFieldEdit(id)?.value ?? ""} onChange={(e) => onCell(id, l, e.target.value, "")} className="h-9 bg-card px-2 text-sm" />
+                </div>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+      {field.hint && <p className="text-[11px] leading-4 text-ink-500">{field.hint}</p>}
     </div>
   );
 }
@@ -129,7 +168,7 @@ export function ScopeFields({ fields, step = "scope" }: { fields: FieldDef[]; st
   const onCell = (id: string, label: string, value: string, original: string) => setFieldEdit({ id, step, label, value, original });
   const record = (e: React.ChangeEvent<HTMLDivElement>) => {
     const f = fields.find((x) => x.id === (e.target as HTMLInputElement).name);
-    if (f && f.kind !== "multiselect" && f.kind !== "ipdates" && f.kind !== "dosage") save(f, (e.target as HTMLInputElement).value);
+    if (f && f.kind !== "multiselect" && f.kind !== "ipdates" && f.kind !== "dosage" && f.kind !== "codes") save(f, (e.target as HTMLInputElement).value);
   };
   const launch = vals["sandoz-launch-date"] ?? getFieldEdit("sandoz-launch-date")?.value ?? DEFAULT_LAUNCH;
   const suggestions = INDICATIONS_BY_TA[vals["therapy-area"]] ?? [];
@@ -138,6 +177,7 @@ export function ScopeFields({ fields, step = "scope" }: { fields: FieldDef[]; st
       {fields.filter((f) => { if (!f.showWhen) return true; const [k, v] = f.showWhen.split("="); return v ? vals[k] === v : !!vals[k]; }).map((f) => {
         if (f.kind === "ipdates") return <IpDates key={f.id} field={f} onCell={onCell} />;
         if (f.kind === "dosage") return <div key={f.id} className="md:col-span-2"><Field id={`f-${f.id}`} label={f.label} source={f.source} required><DosageEntries field={f} onCell={onCell} /></Field></div>;
+        if (f.kind === "codes") return <CodeTable key={f.id} field={f} onCell={onCell} />;
         const required = !f.optional && f.kind !== "readonly";
         return (
           <Field key={f.id} id={`f-${f.id}`} label={f.label} source={f.source} required={required}>
@@ -146,7 +186,8 @@ export function ScopeFields({ fields, step = "scope" }: { fields: FieldDef[]; st
             {f.kind === "text" && <><TextInput id={`f-${f.id}`} name={f.id} defaultValue={start(f)} required={required} list={f.id === "indication" ? "indication-options" : undefined} />{f.id === "indication" && <datalist id="indication-options">{suggestions.map((s) => <option key={s} value={s} />)}</datalist>}</>}
             {f.kind === "year" && <TextInput id={`f-${f.id}`} name={f.id} type="number" defaultValue={start(f)} required />}
             {f.kind === "verified" && <VerifiedInput id={`f-${f.id}`} name={f.id} defaultValue={start(f)} />}
-            {f.kind === "date" && <DateInput id={`f-${f.id}`} name={f.id} defaultValue={start(f)} required />}
+            {f.kind === "date" && f.id === "sandoz-launch-date" && <LaunchScenario field={f} onSave={save} />}
+            {f.kind === "date" && f.id !== "sandoz-launch-date" && <DateInput id={`f-${f.id}`} name={f.id} defaultValue={start(f)} required />}
             {f.kind === "readonly" && <output id={`f-${f.id}`} className={`${CONTROL} flex items-center bg-surface-sunken text-ink-700`}>{lifecycleStage(launch)}</output>}
           </Field>
         );

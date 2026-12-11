@@ -76,7 +76,7 @@ export const AFTER_BEATS: Beat[] = [
   {
     id: "b3a", step: "A5", actor: "region",
     title: "Region assesses the impact",
-    story: "Marcus Lindner holds the Assumption Reviewer role for Region from L-3. Region is the first point of contact for Countries, so he assesses what the update means for his markets before anything goes to the Country teams.",
+    story: "Marcus Lindner holds the Assumption Reviewer role for Region after L-3. Region is the first point of contact for Countries, so he assesses what the update means for his markets before anything goes to the Country teams.",
     lookAt: "A short impact assessment, recorded in the audit trail.",
     handoff: "Region decides whether Country input is needed.",
     perform: { kind: "act", actionId: "next" },
@@ -138,7 +138,7 @@ export const AFTER_BEATS: Beat[] = [
   {
     id: "b9", step: "A9", actor: "region",
     title: "Region reviews and rejects: back to the Country team",
-    story: "Marcus Lindner holds the Assumption Reviewer role from L-3. He rejects the first submission because the tender-discount change lacks evidence. A rationale is required, and the submission goes back to the Country team.",
+    story: "Marcus Lindner holds the Assumption Reviewer role after L-3. He rejects the first submission because the tender-discount change lacks evidence. A rationale is required, and the submission goes back to the Country team.",
     lookAt: "Review screen: each assumption has Accept / Reject and a comment. One rejection sends the whole submission back; the rationale is recorded.",
     handoff: "Back to the Country team.",
     perform: { kind: "act", actionId: "reject", note: "Tender discount change lacks evidence; please attach the tender dossier" },

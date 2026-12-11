@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ChevronRight, Crown, Eye, Network } from "lucide-react";
+import { ArrowRight, ChevronRight, Crown, MapPin, Network } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { LifecycleTable } from "@/components/persona/lifecycle-table";
@@ -8,26 +8,25 @@ import { TourLauncher } from "@/components/tour/tour-launcher";
 import { PERSONAS } from "@/lib/persona-data";
 import { cn } from "@/lib/utils";
 
-// The governance personas above describe decision rights; underneath them, Athena
-// provisions day-to-day access through a much simpler task-based model.
+// Who holds each role at each stage, per the Forecast R&R RACI slides.
 const OPERATING_MODEL = [
   {
     icon: Crown,
-    title: "Forecast Owner / Accountable",
+    title: "Forecast Owner",
     description:
-      "One accountable owner per forecast (can be shared by a small team). Reviews country input, decides accept/reject per assumption, and holds the only button to push a version to Global.",
+      "CCO Platform, except Region for regional Gx and AI BD projects. Assigns roles, decides if an update is needed, reviews and selects scenarios, and approves or marks final. The CoE then pushes V1 to SANITY automatically.",
   },
   {
     icon: Network,
-    title: "Country Accountable + SMEs",
+    title: "Assumption Reviewer and Region input",
     description:
-      "The Owner assigns one Country Accountable per market; that person brings in their own country SMEs (market access, pricing, reviewer). Access flows top-down only — countries can't self-request a forecast they don't know exists.",
+      "Global holds the Assumption Reviewer role before L-3 and Region holds it after L-3 (Global can still challenge). Before L-3, Region gives input only when Global asks, based on criteria, with no approval rights.",
   },
   {
-    icon: Eye,
-    title: "Audience (read-only)",
+    icon: MapPin,
+    title: "Country Team",
     description:
-      "Finance and other reporting stakeholders see only the current published version — never an in-progress draft — with no edit or approval rights.",
+      "Not involved in the Initial forecast or before L-3. After L-3 it updates and pushes country assumptions to the Assumption Reviewer, and is informed on everything else.",
   },
 ];
 
@@ -133,13 +132,12 @@ export default function PersonaHub() {
           })}
         </section>
 
-        {/* Simplified task-based access model, underneath the 6 governance personas */}
+        {/* Role holders by stage */}
         <Card data-tour-id="operating-model" className="border-border/80 shadow-xs">
           <CardHeader className="pb-3">
-            <CardTitle className="text-lg text-navy-900">How Athena Access Is Provisioned</CardTitle>
+            <CardTitle className="text-lg text-navy-900">Who holds each role, and when</CardTitle>
             <CardDescription>
-              The roles above describe decision rights; day-to-day Athena access is provisioned through a simpler,
-              task-based model underneath them.
+              Roles hold different responsibilities at each stage; the matrix below gives the detail.
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-3">
@@ -163,7 +161,7 @@ export default function PersonaHub() {
           <CardHeader>
             <CardTitle className="text-lg text-navy-900">Full Forecast Lifecycle Matrix</CardTitle>
             <CardDescription>
-              End-to-end responsibilities across the forecasting lifecycle, from initial forecast creation through Before L-3 and From L-3
+              End-to-end responsibilities across the forecasting lifecycle, from initial forecast creation through Before L-3 and After L-3
             </CardDescription>
           </CardHeader>
           <CardContent className="overflow-x-auto px-0">

@@ -7,9 +7,10 @@ import { spread } from "@/lib/granularity";
 import { parseSeries } from "@/lib/forecast-rules";
 import { MethodSourceFields } from "../method-source";
 import { WorkspacePage } from "../chrome";
+import { useActiveCountry, useScenario } from "../country-tabs";
 import { Dialog } from "../dialog";
 import { Field, SelectInput } from "../form";
-import { setFieldEdit, useFieldValue } from "@/lib/edit-store";
+
 import { Button, Callout, Icon, buttonClass } from "../ui";
 import { ExportButton, MatrixBar, matrixCard } from "./market-parts";
 import { GranularMatrix, toGranularRows } from "./granular-matrix";
@@ -49,6 +50,7 @@ const ALGO_VALUES: Record<string, (i: number) => number> = {
   gompertz: (i) => 90000 * Math.exp(-1.2 * Math.exp(-0.05 * (i + 4))), // K * exp(-b * exp(-c * t)); K is re-estimated as data arrives
   custom: (i) => 50000 + 400 * i,
 };
+const TEMPLATE = "data:text/csv;charset=utf-8," + encodeURIComponent("Month,Historical Market Volume" + String.fromCharCode(10) + "Jan 2026,40000" + String.fromCharCode(10) + "Feb 2026,40450"); // static until the real template exists
 const fmtNum = (n: number) => Math.round(n).toLocaleString("en-US");
 
 // ---- Chart ----
@@ -71,9 +73,9 @@ const SERIES: { key: Series; label: string; stroke: string; text: string; bg: st
 const DEFAULT_ACTUALS = Array.from({ length: HISTORY }, (_, i) => 40000 + 450 * i);
 const rawActual = (actuals: number[], idx: number) => (idx < HISTORY ? actuals[idx] ?? null : null);
 const valueAt = (key: Series, idx: number) => (idx < HISTORY ? null : ALGO_VALUES[key](idx));
-/** The Canada-only techniques are shown only when Canada is among the selected countries. Tooltip rows and legend are listed alphabetically, as in the design. */
+/** The Canada-only techniques are shown only on the Canada tab. Tooltip rows and legend are listed alphabetically, as in the design. */
 function useSeries() {
-  const canada = useFieldValue("geography", "Canada").split(", ").includes("Canada");
+  const canada = useActiveCountry() === "Canada";
   return React.useMemo(() => {
     const series = SERIES.filter((s) => !CANADA_ONLY.includes(s.key) || canada);
     const tips = [...series].sort((a, b) => a.label.localeCompare(b.label));
@@ -270,8 +272,6 @@ export function AlgorithmResults() {
  */
 function HistoricalInput({ actuals, setActuals }: { actuals: number[]; setActuals: (a: number[]) => void }) {
   const [view, setView] = React.useState<"monthly" | "yearly">("monthly");
-  const [pasting, setPasting] = React.useState(false);
-  const [text, setText] = React.useState("");
   const [note, setNote] = React.useState("");
   const labels = forecastMonths().slice(0, HISTORY);
   // Calendar years covered by the history, each with the month indexes it holds.
@@ -294,6 +294,21 @@ function HistoricalInput({ actuals, setActuals }: { actuals: number[]; setActual
     const next = spread(idx.map((i) => actuals[i]), n, "sum");
     setActuals(actuals.map((x, j) => (idx.includes(j) ? next[idx.indexOf(j)] : x)));
   };
+  // Pasting into a cell fills it and the cells after it (Excel-style); a single value falls through to normal typing.
+  const paste = (e: React.ClipboardEvent<HTMLInputElement>, from: number) => {
+    const nums = parseSeries(e.clipboardData.getData("text"));
+    if (nums.length < 2) return;
+    e.preventDefault();
+    let next = actuals;
+    nums.slice(0, cols.length - from).forEach((n, k) => {
+      const idx = cols[from + k].idx;
+      const cur = next;
+      const sp = view === "monthly" ? [n] : spread(idx.map((i) => cur[i]), n, "sum");
+      next = cur.map((x, j) => (idx.includes(j) ? sp[idx.indexOf(j)] : x));
+    });
+    setActuals(next);
+    setNote(`Pasted ${Math.min(nums.length, cols.length - from)} values from ${cols[from].label}.`);
+  };
   const cols = view === "monthly" ? labels.map((label, i) => ({ label, idx: [i] })) : years.map((y) => ({ label: y.year, idx: y.idx }));
   return (
     <section aria-labelledby="hist-title" className="flex flex-col gap-3 px-4">
@@ -309,15 +324,9 @@ function HistoricalInput({ actuals, setActuals }: { actuals: number[]; setActual
             <Icon name="download" />Upload CSV
             <input type="file" accept=".csv,.txt,text/csv" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; if (f) load(await f.text()); e.target.value = ""; }} />
           </label>
-          <Button variant="tonal" sm aria-expanded={pasting} onClick={() => setPasting((p) => !p)}>Paste data</Button>
+          <a href={TEMPLATE} download="historical-volume-template.csv" className={buttonClass("tonal", true)}><Icon name="download" />Download template</a>
         </div>
       </div>
-      {pasting && (
-        <div className="flex flex-col items-start gap-2">
-          <textarea aria-label="Paste historical volume" value={text} onChange={(e) => setText(e.target.value)} placeholder={"One value per month, e.g.\n40000\n40450"} className="h-24 w-full rounded-fx-sm border border-line-200 bg-white p-2 text-xs" />
-          <Button sm onClick={() => { load(text); setPasting(false); setText(""); }}>Apply</Button>
-        </div>
-      )}
       <div className="overflow-x-auto">
         <table className="w-max min-w-full border-collapse text-xs leading-4 text-ink-800">
           <caption className="sr-only">Historical market volume, {view}</caption>
@@ -330,13 +339,14 @@ function HistoricalInput({ actuals, setActuals }: { actuals: number[]; setActual
           <tbody>
             <tr>
               <th scope="row" className={cn(cell, rowHead)}>Historical Market Volume</th>
-              {cols.map((c) => {
+              {cols.map((c, ci) => {
                 const total = Math.round(c.idx.reduce((s, i) => s + actuals[i], 0));
                 return (
                   <td key={`${view}-${c.label}-${total}`} className={cell}>
                     <input
                       type="number" min={0} inputMode="decimal" defaultValue={total}
                       aria-label={`Historical volume ${c.label}${view === "yearly" ? " (total)" : ""}`}
+                      onPaste={(e) => paste(e, ci)}
                       onBlur={(e) => (view === "monthly" ? setMonth(c.idx[0], e.target.value) : setYear(c.idx, e.target.value))}
                       onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); } }}
                       className="h-[30px] w-full min-w-20 rounded-fx-sm border border-warning-border bg-warning-bg px-2 text-center text-xs tabular-nums"
@@ -427,7 +437,18 @@ function VolumeView() {
       <AlgorithmTable algo={algo} actuals={actuals} />
       <Chart algo={algo} actuals={actuals} />
       <TechniqueSelector algo={algo} setAlgo={setAlgo} />
-      <SelectedOutput algo={algo} />
+      {algo === "custom" && <SelectedOutput algo={algo} />}
+    </>
+  );
+}
+
+/** Copies the Base case assumptions into the chosen scenario. ponytail: mock, nothing is stored per scenario yet. */
+function CopyFromBase({ scenario }: { scenario: string }) {
+  const [done, setDone] = React.useState(false);
+  return (
+    <>
+      <Button variant="tonal" sm onClick={() => setDone(true)}>Copy from Base</Button>
+      {done && <span role="status" className="text-xs font-semibold text-success-700">Base assumptions copied to {scenario}.</span>}
     </>
   );
 }
@@ -472,17 +493,18 @@ export function MarketEstimationScreen({ id }: { id: string }) {
     </div>
   );
 
-  const scenario = useFieldValue("scenario", "Base");
+  const [scenario, setScenario] = useScenario();
   return (
     <WorkspacePage id={id} slug="market-estimation">
       <div className="flex flex-wrap items-center gap-3 rounded-fx-lg border border-brand-border bg-brand-50 px-4 py-3">
         <label htmlFor="f-scenario" className="text-xs leading-4 font-bold text-brand-800">Scenario <span aria-hidden className="text-req">*</span></label>
-        <SelectInput id="f-scenario" name="scenario" required options={["Base", "Upside", "Downside"]} value={scenario} onChange={(e) => setFieldEdit({ id: "scenario", step: "market-estimation", label: "Scenario", value: e.target.value, original: "Base" })} className="h-8 w-40 text-xs" />
+        <SelectInput id="f-scenario" name="scenario" required options={["Base", "Upside", "Downside"]} value={scenario} onChange={(e) => setScenario(e.target.value)} className="h-8 w-40 text-xs" />
+        {scenario !== "Base" && <CopyFromBase key={scenario} scenario={scenario} />}
         <p className="text-xs leading-4 text-ink-600">Pick the scenario first. Every assumption on the input sheets is for this scenario.</p>
       </div>
       {method === "epi" ? (
         <div className={matrixCard}>
-          <MatrixBar title="Market Estimation" titleId="estimation-title" lead={lead}>
+          <MatrixBar inline title="Select methodology" titleId="estimation-title" lead={lead}>
             <MonthRangeChip />
             <ExportButton />
           </MatrixBar>
@@ -493,7 +515,7 @@ export function MarketEstimationScreen({ id }: { id: string }) {
         </div>
       ) : (
         <div className={matrixCard}>
-          <MatrixBar title="Market Estimation" titleId="vol-title" lead={lead}>
+          <MatrixBar inline title="Select methodology" titleId="vol-title" lead={lead}>
             <MonthRangeChip />
             <ExportButton />
           </MatrixBar>

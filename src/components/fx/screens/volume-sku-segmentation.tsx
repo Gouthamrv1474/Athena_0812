@@ -11,12 +11,12 @@ export function VolumeSkuSegmentationScreen({ id }: { id: string }) {
     <SetupPage
       id={id}
       slug="volume-sku-segmentation"
-      title="Volume, SKU and Segmentations"
-      subtitle="Configure pack specifications, then choose how the market is segmented. Each of the five categories has sub-categories you can rename or add to."
+      title="Market Segmentation and SKU details"
+      subtitle="Choose how the market is segmented, then configure pack specifications. Each of the five categories has sub-categories you can rename or add to."
     >
-      <SkuSection />
       <SegmentationSection />
-      <Callout icon="callout-archive" title="About Volume, SKU and Segmentations">
+      <SkuSection />
+      <Callout icon="callout-archive" title="About Market Segmentation and SKU details">
         Defines baseline physical packs, and the distribution channel and provincial splits used for uptake modelling. Sub-category names differ by market, so rename or add to them as needed.
       </Callout>
     </SetupPage>

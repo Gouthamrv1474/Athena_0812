@@ -62,7 +62,7 @@ export const DEMO_PROPOSALS: Record<string, Record<string, Proposal>> = {
 };
 
 export const PEOPLE = {
-  owners: ["Nalina Sen", "Shekhar Raghupati", "Rishabh Kumar", "Jaskeerat Singh"],
+  owners: ["Nalina Sen", "Sekhar Raghupati", "Rishabh Kumar", "Jaskeerat Singh"],
   coe: ["Dr. Gaurav Verma", "Anjali M.", "Shivam P."],
   smes: ["Pricing SME (Germany)", "Market access SME (France)", "Tender SME (Italy)", "Epidemiology SME (Global)"],
 };

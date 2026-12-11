@@ -30,7 +30,7 @@ const VERSION_DRAFT = {
   country: "Germany (DE)",
   baseVersion: "v2.0",
   draftVersion: "v2.1",
-  submittedBy: "Claire Dupont (Country Accountable, DE)",
+  submittedBy: "Claire Dupont (Country Team, DE)",
   items: [
     { id: "item-1", label: "Hospital tender discount increased 35% → 42%", impact: "-$8.2M" },
     { id: "item-2", label: "Retail channel share rebalanced 30% → 33%", impact: "+$1.1M" },
@@ -46,7 +46,7 @@ const COUNTRY_SUBMISSIONS = [
     forecastId: "sdz-ustekinumab",
     product: "SDZ-Ustekinumab",
     country: "Germany (DE)",
-    stage: "From L-3",
+    stage: "After L-3",
     driver: "Pricing Discount Increase",
     proposedChange: "Hospital tender discount increased from 35% to 42%",
     netSalesImpact: "-$8.2M (-3.8%)",
@@ -60,7 +60,7 @@ const COUNTRY_SUBMISSIONS = [
     forecastId: "sdz-ustekinumab",
     product: "SDZ-Ustekinumab",
     country: "France (FR)",
-    stage: "From L-3",
+    stage: "After L-3",
     driver: "Competitive Entry Acceleration",
     proposedChange: "Earlier biosimilar competitor entry by 3 months",
     netSalesImpact: "-$14.5M (-6.4%)",
@@ -74,7 +74,7 @@ const COUNTRY_SUBMISSIONS = [
     forecastId: "sdz-aflibercept",
     product: "SDZ-Aflibercept",
     country: "Nordics Cluster",
-    stage: "From L-3",
+    stage: "After L-3",
     driver: "Tender Volume Gain",
     proposedChange: "Win rate assumption adjusted to 65% in hospital tender",
     netSalesImpact: "+$6.1M (+4.1%)",
@@ -88,7 +88,7 @@ const COUNTRY_SUBMISSIONS = [
     forecastId: "sdz-denosumab",
     product: "SDZ-Denosumab",
     country: "Italy (IT)",
-    stage: "From L-3",
+    stage: "After L-3",
     driver: "Pack Configuration Confirmed",
     proposedChange: "Pre-filled syringe 60mg/1mL pack structure confirmed",
     netSalesImpact: "Neutral ($0M)",
@@ -190,7 +190,7 @@ export function RegionDashboard() {
                 <Globe2 className="size-4" />
               </span>
               <CardTitle className="text-lg text-navy-900">
-                Regional Review &amp; Country Approval Layer (From L-3)
+                Regional Review &amp; Country Approval Layer (After L-3)
               </CardTitle>
             </div>
             <CardDescription className="mt-1">
@@ -482,7 +482,7 @@ export function RegionDashboard() {
           </CardHeader>
           <CardContent className="space-y-2.5 text-xs text-muted-foreground">
             <p>
-              <strong className="text-navy-900">Primary Approval Authority:</strong> From L-3, countries submit changes; Region approves or returns them. Once approved regionally, numbers proceed directly to FC CoE global consolidation.
+              <strong className="text-navy-900">Primary Approval Authority:</strong> After L-3, countries submit changes; Region approves or returns them. Once approved regionally, numbers proceed directly to FC CoE global consolidation.
             </p>
             <p>
               <strong className="text-navy-900">Gx &amp; AI Regional BD Accountability:</strong> For single-region BD projects, Region acts as the single accountable owner for final numbers, not CCO Platform.

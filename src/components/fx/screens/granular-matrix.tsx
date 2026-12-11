@@ -3,6 +3,7 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { aggregate, buildPeriods, expandedFor, spread, visibleColumns, type Agg, type PeriodNode } from "@/lib/granularity";
+import { parseSeries } from "@/lib/forecast-rules";
 import { currentWindow, getEdit, publishEdits } from "@/lib/edit-store";
 import { Dialog } from "../dialog";
 import { Button, CellInput } from "../ui";
@@ -31,6 +32,19 @@ const LEVELS: { id: Level; label: string }[] = [
 
 const mth = "border-y border-line-200 bg-surface-sunken py-3 px-2 text-start font-semibold text-ink-800";
 const round = (n: number) => Math.round(n * 10) / 10;
+const PAGE = 10;
+const YEARS = 12;
+const isPct = (unit: string) => unit.includes("%");
+/** Big non-percentage values read as 1.2K / 3.4M / 5B; the raw number shows while editing. */
+const compact = (n: number) => {
+  const a = Math.abs(n), [d, x] = a >= 1e9 ? [1e9, "B"] : a >= 1e6 ? [1e6, "M"] : a >= 1e3 ? [1e3, "K"] : [1, ""];
+  return `${Math.round((n / d) * 100) / 100}${x}`;
+};
+/** Accepts 1200, 1,2 and 1.2K / 3M / 5B. */
+const parseNum = (t: string) => {
+  const m = t.trim().replace(/\s/g, "").match(/^(-?[\d.,]+)([kmb])?$/i);
+  return m ? Number(m[1].replace(",", ".")) * ({ k: 1e3, m: 1e6, b: 1e9 }[(m[2] ?? "").toLowerCase()] ?? 1) : NaN;
+};
 
 type Pending = { row: number; node: PeriodNode; target: number };
 
@@ -62,6 +76,7 @@ export function GranularMatrix({ caption, rows, monthCount, total, calendar }: {
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [pending, setPending] = React.useState<Pending | null>(null);
   const [announce, setAnnounce] = React.useState("");
+  const [page, setPage] = React.useState(0);
 
   // A different month range keeps what was typed for the months that remain and closes the open years.
   const windowKey = `${capacity}:${offset}:${count}`;
@@ -72,16 +87,25 @@ export function GranularMatrix({ caption, rows, monthCount, total, calendar }: {
     setEdited((e) => e.map((row) => Array.from({ length: capacity }, (_, i) => row[i] ?? false)));
     setExpanded(new Set());
     setDrafts({});
+    setPage(0);
   }
 
-  const columns = visibleColumns(periods, expanded);
-  const level: Level = columns.some((c) => c.level === "month") ? "month" : "year";
+  // Monthly shows months only (no yearly total columns); opening a single year from Yearly goes back to the mixed view.
+  const [monthly, setMonthly] = React.useState(false);
+  // Monthly pages 10 months at a time; Yearly pages 12 years at a time (an opened year keeps its months beside it).
+  const allCols = visibleColumns(periods, expanded).filter((c) => !monthly || c.level === "month");
+  const size = monthly ? PAGE : YEARS;
+  const items = monthly ? allCols : periods;
+  const pages = Math.max(1, Math.ceil(items.length / size));
+  const at = Math.min(page, pages - 1);
+  const columns = monthly ? allCols.slice(at * size, at * size + size) : visibleColumns(periods.slice(at * size, at * size + size), expanded);
+  const level: Level = monthly || columns.some((c) => c.level === "month") ? "month" : "year";
   const cellKey = (r: number, n: PeriodNode) => `${r}|${n.key}`;
   const valueOf = (r: number, n: PeriodNode) => round(aggregate(n.months.map((m) => values[r][offset + m] ?? rows[r].value), rows[r].agg ?? "avg"));
   const totalOf = (n: PeriodNode) => round(rows.reduce((sum, _, r) => sum + valueOf(r, n), 0));
   const offColumns = total ? columns.filter((n) => Math.abs(totalOf(n) - total.target) > 0.05) : [];
 
-  const toggle = (key: string) => setExpanded((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; });
+  const toggle = (key: string) => { setMonthly(false); setExpanded((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; }); };
   const hiddenEdits = (() => {
     const shown = new Set(columns.filter((c) => c.level === "month").flatMap((c) => c.months));
     let n = 0;
@@ -108,7 +132,7 @@ export function GranularMatrix({ caption, rows, monthCount, total, calendar }: {
     const key = cellKey(r, n);
     const draft = drafts[key];
     if (draft === undefined) return;
-    const target = Number(draft.trim().replace(",", "."));
+    const target = parseNum(draft);
     const clear = () => setDrafts((d) => { const x = { ...d }; delete x[key]; return x; });
     if (draft.trim() === "" || !Number.isFinite(target) || target < 0) {
       setErrors((e) => ({ ...e, [key]: `${rows[r].label} for ${n.label} must be a number of 0 or more, for example ${rows[r].value}.` }));
@@ -125,6 +149,22 @@ export function GranularMatrix({ caption, rows, monthCount, total, calendar }: {
     }
     if (n.months.some((m) => edited[r][offset + m])) setPending({ row: r, node: n, target });
     else apply(r, n, target, "spread");
+  };
+
+  // Excel-style paste: fills the cell and the ones after it in the same row (months, or years when only years are shown).
+  const paste = (e: React.ClipboardEvent<HTMLInputElement>, r: number, from: number) => {
+    const nums = parseSeries(e.clipboardData.getData("text"));
+    if (nums.length < 2) return;
+    e.preventDefault();
+    const next = [...values[r]], hit = [...edited[r]];
+    nums.slice(0, columns.length - from).forEach((n, k) => {
+      const node = columns[from + k];
+      const out = node.level === "month" ? [n] : spread(node.months.map((m) => next[offset + m]), n, rows[r].agg ?? "avg");
+      node.months.forEach((m, i) => { next[offset + m] = round(out[i]); if (node.level === "month") hit[offset + m] = true; });
+    });
+    setValues((v) => v.map((row, ri) => (ri === r ? next : row)));
+    setEdited((x) => x.map((row, ri) => (ri === r ? hit : row)));
+    setAnnounce(`Pasted ${Math.min(nums.length, columns.length - from)} values into ${rows[r].label} from ${columns[from].label}.`);
   };
 
   const reset = () => {
@@ -145,14 +185,21 @@ export function GranularMatrix({ caption, rows, monthCount, total, calendar }: {
               key={l.id}
               type="button"
               aria-pressed={level === l.id}
-              onClick={() => setExpanded(expandedFor(periods, l.id))}
+              onClick={() => { setMonthly(l.id === "month"); setPage(0); setExpanded(expandedFor(periods, l.id)); }}
               className={cn("rounded-fx-sm px-3 py-1 text-xs text-ink-500", level === l.id ? "bg-white font-semibold text-ink-900 shadow-fx-xs" : "hover:text-ink-900")}
             >
               {l.label}
             </button>
           ))}
         </div>
-        <p className="text-xs leading-4 text-ink-500">Opens at the summary. Open a year only where you need the detail.</p>
+        {pages > 1 && (
+          <div className="flex items-center gap-2 text-xs text-ink-600">
+            <Button variant="tonal" sm disabled={at === 0} onClick={() => setPage(at - 1)} aria-label={`Previous ${size} ${monthly ? "months" : "years"}`}>‹</Button>
+            <span aria-live="polite">{(monthly ? columns : columns.filter((c) => c.level === "year"))[0]?.label} – {(monthly ? columns : columns.filter((c) => c.level === "year")).at(-1)?.label} ({items.length} {monthly ? "months" : "years"})</span>
+            <Button variant="tonal" sm disabled={at >= pages - 1} onClick={() => setPage(at + 1)} aria-label={`Next ${size} ${monthly ? "months" : "years"}`}>›</Button>
+          </div>
+        )}
+        <p className="text-xs leading-4 text-ink-500">Opens at the summary. Open a year only where you need the detail. You can also paste a row of values from Excel into any cell.</p>
       </div>
 
       <details className="rounded-fx-md border border-line-200 bg-surface-sunken px-3 py-2 text-xs leading-5 text-ink-700">
@@ -212,11 +259,13 @@ export function GranularMatrix({ caption, rows, monthCount, total, calendar }: {
                       <CellInput
                         inputMode="decimal"
                         name={`${row.name}-${n.key}`}
-                        value={drafts[key] ?? String(valueOf(r, n))}
+                        value={drafts[key] ?? (isPct(row.unit) ? String(valueOf(r, n)) : compact(valueOf(r, n)))}
+                        onFocus={() => setDrafts((d) => (key in d ? d : { ...d, [key]: String(valueOf(r, n)) }))}
                         aria-label={`${row.label} (${row.unit}), ${n.label}${derived ? `, ${(row.agg ?? "avg") === "sum" ? "total" : "average"} of ${n.months.length} month${n.months.length > 1 ? "s" : ""}` : ""}`}
                         aria-invalid={err ? true : undefined}
                         onChange={(e) => setDrafts((d) => ({ ...d, [key]: e.target.value }))}
                         onBlur={() => commit(r, n)}
+                        onPaste={(e) => paste(e, r, columns.indexOf(n))}
                         onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); (e.target as HTMLInputElement).blur(); } if (e.key === "Escape") setDrafts((d) => { const x = { ...d }; delete x[key]; return x; }); }}
                         className={cn(derived && "font-semibold", isEdited && "border-brand-600 ring-1 ring-brand-600", err && "border-danger-border ring-1 ring-danger-border")}
                       />

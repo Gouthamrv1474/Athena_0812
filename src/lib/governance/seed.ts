@@ -24,7 +24,7 @@ type Op = { a: string; note?: string; days?: number } | "L3" | "START" | "HS:glo
 const op = (a: string, note?: string, days?: number): Op => ({ a, note, days });
 
 const INITIAL: Op[] = [
-  op("next"), op("next", "Nalina Sen (Owner) · Shekhar R. (Co-owner)"), op("next"), op("next"), op("next"), op("approve"),
+  op("next"), op("next", "Nalina Sen (Owner) · Sekhar R. (Co-owner)"), op("next"), op("next"), op("next"), op("approve"),
 ];
 const BEFORE_L3: Op[] = ["START", op("next"), op("yes"), op("next"), op("next"), op("next"), op("approve")];
 // After L-3: A1 request, A2 "Update?" yes, then the CoE baseline (A4). Countries are then notified automatically (A4a).
