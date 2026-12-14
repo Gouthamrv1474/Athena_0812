@@ -134,7 +134,7 @@ const FORECAST_TOUR_STEPS: TourStep[] = [
   {
     route: `${U}/volume-sku-segmentation`,
     persona: "Forecast Owner",
-    title: "Market Segmentation and SKU details",
+    title: "Market Segmentation and Selling unit details",
     talkingPoints: [
       "Pack specifications (auto-mapped from SANITY when available) and the five segmentation categories, whose sub-categories can be renamed or added to.",
       "Create Forecast ends setup and opens the five-step workspace.",
@@ -169,7 +169,7 @@ const FORECAST_TOUR_STEPS: TourStep[] = [
     persona: "FC CoE and Country",
     title: "Demand Estimation",
     talkingPoints: [
-      "Demand is built from the earlier steps. Add SKUs and Add Market Segmentation open the SKU and channel split.",
+      "Demand is built from the earlier steps. Add selling units and Add Market Segmentation open the selling unit and channel split.",
       "Channel split of the event-adjusted market. Shares total 100%.",
     ],
   },
@@ -251,7 +251,7 @@ const END_TO_END_STEPS: TourStep[] = [
     persona: "Forecast Owner",
     title: "1. Create the forecast",
     talkingPoints: [
-      "The Global owner creates the forecast: scope, launch and lifecycle, SKUs, markets and channels.",
+      "The Global owner creates the forecast: scope, launch and lifecycle, Selling units, markets and channels.",
       "The same product, SDZ-Ustekinumab, carries through the whole story.",
     ],
   },

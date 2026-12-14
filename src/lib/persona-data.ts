@@ -439,7 +439,7 @@ export const PERSONA_ACTIONS: Record<PersonaSlug, PersonaAction[]> = {
   country: [
     { forecastId: "sdz-ustekinumab", stage: "afterL3", task: "Submit local hospital tender discount adjustment with hospital data dossier", due: "11 November 2026", priority: "Urgent", actionType: "Market Input" },
     { forecastId: "sdz-aflibercept", stage: "afterL3", task: "Provide channel-specific tender inputs & retail margin shift for Germany", due: "15 November 2026", priority: "High", actionType: "Market Input" },
-    { forecastId: "sdz-daptomycin", stage: "afterL3", task: "Validate pack SKU configuration and hospital channel launch timeline", due: "19 November 2026", priority: "Medium", actionType: "Market Input" },
+    { forecastId: "sdz-daptomycin", stage: "afterL3", task: "Validate pack selling unit configuration and hospital channel launch timeline", due: "19 November 2026", priority: "Medium", actionType: "Market Input" },
   ],
   stakeholders: [
     { forecastId: "sdz-liraglutide", stage: "afterL3", task: "Initiate formal update request: regulatory launch milestone delayed by 2 months (LM)", due: "12 November 2026", priority: "Urgent", actionType: "Trigger Intake" },

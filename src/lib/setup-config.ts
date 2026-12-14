@@ -4,11 +4,11 @@
 // The screens are static and not connected to saved data, so Version 1 here is the screens' default state.
 
 export type SetupPageSlug = "scope" | "launch-lifecycle" | "sku-pack" | "market-channel";
-// TODO: Review still compares the Setup pages as they were before the 7 Dec UI review (Bulk-up, separate SKU and segmentation pages).
-// The live Setup is now 3 steps (Volume, SKU and Segmentations is one, then Assign Co-owners); bring this mirror and its seed data in line in the Review session.
+// TODO: Review still compares the Setup pages as they were before the 7 Dec UI review (Bulk-up, separate selling unit and segmentation pages).
+// The live Setup is now 3 steps (Volume, Selling unit and Segmentations is one, then Assign Co-owners); bring this mirror and its seed data in line in the Review session.
 export const SETUP_PAGES: { slug: SetupPageSlug; label: string }[] = [
   { slug: "scope", label: "Scope Configuration" }, { slug: "launch-lifecycle", label: "Launch & Lifecycle Configuration" },
-  { slug: "sku-pack", label: "Volume and SKU Details" }, { slug: "market-channel", label: "Market & Channel Segmentation" },
+  { slug: "sku-pack", label: "Volume and Selling unit Details" }, { slug: "market-channel", label: "Market & Channel Segmentation" },
 ];
 export const setupPageLabel = (slug: string) => SETUP_PAGES.find((page) => page.slug === slug)?.label ?? slug;
 
@@ -39,7 +39,7 @@ export const SETUP_FIELDS: SetupField[] = [
   { id: "granularity", page: "scope", label: "Forecast Time Granularity", options: ["Monthly", "Yearly"], value: "Monthly" },
   { id: "start-date", page: "scope", label: "Model Start Date", value: "2026-01-01" },
   { id: "horizon", page: "scope", label: "Forecast Horizon", options: ["L+3", "L+5", "L+7", "L+10"], value: "L+10" },
-  { id: "level", page: "scope", label: "Forecast Level", options: ["Market", "Product", "SKU"], value: "Market" },
+  { id: "level", page: "scope", label: "Forecast Level", options: ["Market", "Product", "Selling unit"], value: "Market" },
   { id: "scenario", page: "scope", label: "Scenario", options: ["Base", "Upside", "Downside"], value: "Base" },
   { id: "indication", page: "scope", label: "Indication", value: "Type 2 Diabetes" },
   { id: "therapy-area", page: "scope", label: "Therapy Area", options: THERAPY_AREAS, value: "Oncology" },
@@ -50,8 +50,8 @@ export const SETUP_FIELDS: SetupField[] = [
   { id: "launch-type", page: "launch-lifecycle", label: "Launch Type", options: ["First to file", "Shared first to file"], value: "First to file" },
   { id: "loe-date", page: "launch-lifecycle", label: "LoE Date (Loss of Exclusivity)", value: "2026-11-15" },
   { id: "sandoz-launch-date", page: "launch-lifecycle", label: "Sandoz Launch Date", value: "2027-01-01" },
-  { id: "ooe", page: "launch-lifecycle", label: "OoE (Order of Entry)", options: ["1st", "2nd", "3rd", "4th+"], value: "1st" },
-  { id: "competition", page: "launch-lifecycle", label: "Competition (Number of Competitors)", options: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10+"], value: "1" },
+  { id: "ooe", page: "launch-lifecycle", label: "OoE (Order of Entry)", options: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "9+"], value: "1" },
+  { id: "competition", page: "launch-lifecycle", label: "Competition (Number of Competitors)", options: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "9+"], value: "1" },
   { id: "development-pos", page: "launch-lifecycle", label: "Development PoS (%)", value: "85%" },
   { id: "ip-pos", page: "launch-lifecycle", label: "IP PoS (%)", value: "70%" },
 ];
@@ -59,7 +59,7 @@ export const SETUP_FIELDS: SetupField[] = [
 export const IDENTITY_FIELD_IDS = ["project-id", "molecule", "therapy-area"];
 export const fieldDef = (id: string) => SETUP_FIELDS.find((field) => field.id === id);
 
-/** Volume and SKU Details rows: pack details and volume definition. */
+/** Volume and Selling unit Details rows: pack details and volume definition. */
 export type SetupSku = { pack: string; volume: string };
 export const BASE_SKUS: SetupSku[] = [
   { pack: "1 Pre-filled pen", volume: "0.25 mg" }, { pack: "1 Pre-filled Syring", volume: "0.25 mg" }, { pack: "1 VIAL", volume: "300 mg" },
@@ -77,10 +77,10 @@ export const BASE_SEGMENTS = ["Product Type - Retail", "Product Type - Hospital"
 export const BASE_SEGMENT_TYPE = SEGMENT_TYPES[0];
 
 export type SetupChangeLike = { kind: string; page?: string; fieldId?: string; subject: string; before: string; after: string; at: string };
-/** Selections made on the Workspace pages that decide which input tables exist (Market Estimation methodology, SKU Split, Revenue methodology). */
+/** Selections made on the Workspace pages that decide which input tables exist (Market Estimation methodology, Selling unit split, Revenue methodology). */
 export const CONFIG_OPTIONS: Record<string, { label: string; page: string; options: string[]; value: string }> = {
   methodology: { label: "Market Estimation methodology", page: "market-estimation", options: ["Epidemiology", "Volume"], value: "Epidemiology" },
-  "sku-split": { label: "SKU Split", page: "demand", options: ["No", "Yes"], value: "No" },
+  "sku-split": { label: "Selling unit split", page: "demand", options: ["No", "Yes"], value: "No" },
   "revenue-method": { label: "Revenue methodology", page: "revenue", options: ["Cost Plus Approach", "Originator Benchmark"], value: "Originator Benchmark" },
 };
 /** Market Events as the page loads them: each event is a column and its properties are the rows. "Add New Event" adds the next column (Event 4, ...). */
@@ -124,7 +124,7 @@ export function applySetupChanges(changes: SetupChangeLike[]): SetupState {
 }
 
 export type SetupRow = { key: string; label: string; before: string; current: string; status: "added" | "removed" | "modified" | "unchanged" };
-/** Every setup item on one page, compared with Version 1. Options and SKU rows that were added or removed appear as their own rows. */
+/** Every setup item on one page, compared with Version 1. Options and selling unit rows that were added or removed appear as their own rows. */
 export function setupRows(page: SetupPageSlug, current: SetupState): SetupRow[] {
   const base = baseSetup();
   if (page === "sku-pack") {

@@ -5,8 +5,11 @@ import { cn } from "@/lib/utils";
 import { forecastMonths, MonthRangeChip, useVisibleMonths } from "./month-range";
 import { spread } from "@/lib/granularity";
 import { parseSeries } from "@/lib/forecast-rules";
+import { rankTechniques } from "@/lib/forecast-fit";
+import { isSeasonal, PRODUCT_TYPES, SHORTLIST_SIZE } from "@/lib/technique-profiles";
 import { MethodSourceFields } from "../method-source";
-import { WorkspacePage } from "../chrome";
+import { ReadOnlyContext, WorkspacePage } from "../chrome";
+import { setFieldEdit, useFieldValue } from "@/lib/edit-store";
 import { useActiveCountry, useScenario } from "../country-tabs";
 import { Dialog } from "../dialog";
 import { Field, SelectInput } from "../form";
@@ -74,20 +77,24 @@ const DEFAULT_ACTUALS = Array.from({ length: HISTORY }, (_, i) => 40000 + 450 * 
 const rawActual = (actuals: number[], idx: number) => (idx < HISTORY ? actuals[idx] ?? null : null);
 const valueAt = (key: Series, idx: number) => (idx < HISTORY ? null : ALGO_VALUES[key](idx));
 /** The Canada-only techniques are shown only on the Canada tab. Tooltip rows and legend are listed alphabetically, as in the design. */
-function useSeries() {
+/** The techniques on show (best fits + CAGR + Custom); null = every technique. Set by VolumeView. */
+const ShortlistContext = React.createContext<Series[] | null>(null);
+function useSeries(selected?: Series) {
   const canada = useActiveCountry() === "Canada";
+  const readOnly = React.useContext(ReadOnlyContext); // Results: only the technique that was selected
+  const shortlist = React.useContext(ShortlistContext);
   return React.useMemo(() => {
-    const series = SERIES.filter((s) => !CANADA_ONLY.includes(s.key) || canada);
+    const series = SERIES.filter((s) => (readOnly ? s.key === selected : shortlist ? shortlist.includes(s.key) : !CANADA_ONLY.includes(s.key) || canada));
     const tips = [...series].sort((a, b) => a.label.localeCompare(b.label));
     return { series, tips, legend: [{ label: "Actual", bg: "bg-chart-actual" }, ...tips] };
-  }, [canada]);
+  }, [canada, readOnly, selected, shortlist]);
 }
 const CHART_TYPES = ["Line", "Area", "Bar"] as const;
 const X0 = 70, X1 = 1080, Y0 = 310, YT = 20;
 
 function Chart({ algo, setAlgo, actuals = DEFAULT_ACTUALS }: { algo: Series; setAlgo?: (a: Series) => void; actuals?: number[] }) {
   const months = useVisibleMonths();
-  const { series, tips: TIPS, legend: LEGEND } = useSeries();
+  const { series, tips: TIPS, legend: LEGEND } = useSeries(algo);
   const actualAt = (idx: number) => rawActual(actuals, idx);
   const [type, setType] = React.useState<(typeof CHART_TYPES)[number]>("Line");
   const [hover, setHover] = React.useState<number | null>(null);
@@ -102,7 +109,9 @@ function Chart({ algo, setAlgo, actuals = DEFAULT_ACTUALS }: { algo: Series; set
     months.flatMap((m, i) => { const v = get(m.idx); return v === null ? [] : [[x(i), y(v)] as const]; });
   const str = (p: readonly (readonly [number, number])[]) => p.map(([px, py]) => `${px.toFixed(1)},${py.toFixed(1)}`).join(" ");
   const sel = SERIES.find((s) => s.key === algo)!;
-  const selPts = pts((idx) => valueAt(algo, idx));
+  // A forecast line starts from the last actual, so there is no gap between history and forecast.
+  const lineAt = (key: Series) => (idx: number) => (idx === HISTORY - 1 ? actualAt(idx) : valueAt(key, idx));
+  const selPts = pts(lineAt(algo));
   const actPts = pts(actualAt);
   const barW = Math.max(1, ((X1 - X0) / n) * 0.7);
   const labelEvery = Math.ceil(n / 8);
@@ -166,7 +175,7 @@ function Chart({ algo, setAlgo, actuals = DEFAULT_ACTUALS }: { algo: Series; set
         ) : (
           <>
             {series.map((s) => (
-              <polyline key={s.key} points={str(pts((idx) => valueAt(s.key, idx)))} fill="none" strokeWidth="2" className={cn(s.stroke, algo !== s.key && "opacity-20")} />
+              <polyline key={s.key} points={str(pts(lineAt(s.key)))} fill="none" strokeWidth="2" className={cn(s.stroke, algo !== s.key && "opacity-20")} />
             ))}
             <polyline points={str(actPts)} fill="none" strokeWidth="2" className="stroke-chart-actual" />
           </>
@@ -206,7 +215,7 @@ const rowHead = "sticky left-0 z-10 bg-white text-start font-medium shadow-[1px_
 /** Every technique's monthly forecast (all run by default). With `setAlgo` a row can be clicked to select it (Results); without, the selected one is only highlighted. */
 function AlgorithmTable({ algo, setAlgo, actuals = DEFAULT_ACTUALS }: { algo: Series; setAlgo?: (a: Series) => void; actuals?: number[] }) {
   const months = useVisibleMonths();
-  const { series } = useSeries();
+  const { series } = useSeries(algo);
   const box = React.useRef<HTMLDivElement>(null);
   const first = months.find((m) => m.idx >= HISTORY);
   // Scroll the table sideways (not the page) so the first forecast month sits just right of the sticky Technique column.
@@ -364,15 +373,19 @@ function HistoricalInput({ actuals, setActuals }: { actuals: number[]; setActual
 }
 
 /** The technique taken forward goes below the chart and table. */
-function TechniqueSelector({ algo, setAlgo }: { algo: Series; setAlgo: (a: Series) => void }) {
+function TechniqueSelector({ algo, setAlgo, auto, fitNote, overridden }: { algo: Series; setAlgo: (a: Series) => void; auto: Series; fitNote: string; overridden: boolean }) {
   const { series } = useSeries();
+  if (React.useContext(ReadOnlyContext)) return null;
   return (
     <div className="mx-4 flex flex-col gap-1.5 rounded-fx-lg border border-brand-border bg-brand-50 p-4">
       <label htmlFor="f-technique" className="text-xs leading-4 font-bold text-brand-800">Select the technique to take forward <span aria-hidden className="text-req">*</span></label>
       <select id="f-technique" name="technique" required value={algo} onChange={(e) => setAlgo(e.target.value as Series)} className="h-9 max-w-sm rounded-fx-sm border border-line-200 bg-white px-2 text-sm">
         {series.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
       </select>
-      <p className="text-[11px] leading-4 text-ink-600">The output of this technique is used in the forecast.</p>
+      <p className="text-[11px] leading-4 text-ink-600">
+        {overridden ? "Overridden by you." : "Auto-selected as the best fit"}{fitNote && ` (${fitNote})`} The output of this technique is used in the forecast.
+        {overridden && <button type="button" onClick={() => setAlgo(auto)} className="ms-2 font-semibold text-brand-600 hover:underline">Reset to auto</button>}
+      </p>
     </div>
   );
 }
@@ -427,18 +440,38 @@ const EPI_METHODS = ["Epidemiology funnel", "Analog / benchmark", "Manual entry"
  * 4 review as chart and table, 5 pick one technique (below the chart and table) and take its output forward.
  */
 function VolumeView() {
-  const [algo, setAlgo] = React.useState<Series>("linear");
+  const country = useActiveCountry();
   const [actuals, setActuals] = React.useState(DEFAULT_ACTUALS);
+  const [showAll, setShowAll] = React.useState(false);
+  const productType = useFieldValue("product-type", PRODUCT_TYPES[0].id);
+  const setProductType = (value: string) => setFieldEdit({ id: "product-type", step: "market-estimation", label: "Product type", value, original: PRODUCT_TYPES[0].id });
+  // Techniques are tested behind the scenes; the best fit is picked unless the user overrides it ("" = auto).
+  const { ranked, skipped } = React.useMemo(() => rankTechniques(actuals, isSeasonal(productType)), [actuals, productType]);
+  const auto = (ranked[0]?.key ?? "linear") as Series;
+  const override = useFieldValue(`technique-${country}`, "") as Series | "";
+  const algo = override || auto;
+  const setAlgo = (value: Series) => setFieldEdit({ id: `technique-${country}`, step: "market-estimation", label: `Selected technique (${country})`, value: value === auto ? "" : value, original: "" });
+  const shortlist = React.useMemo<Series[] | null>(() => (showAll ? null : [...new Set<Series>([...ranked.slice(0, SHORTLIST_SIZE).map((r) => r.key as Series), "cagr", "custom", algo])]), [ranked, showAll, algo]);
+  const fit = ranked.find((r) => r.key === auto);
+  const holtNote = skipped.find((x) => x.key === "holt" && isSeasonal(productType));
   return (
-    <>
+    <ShortlistContext.Provider value={shortlist}>
       <HistoricalInput actuals={actuals} setActuals={setActuals} />
       <MethodSourceFields prefix="hist-volume" step="market-estimation" assumption="Historical market volume" methodologies={VOLUME_METHODS} />
-      <h3 className="px-4 text-sm leading-5 font-bold text-ink-900">Trending techniques (all run by default)</h3>
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4">
+        <h3 className="text-sm leading-5 font-bold text-ink-900">Trending techniques ({showAll ? "all" : "best fits, CAGR and Custom"})</h3>
+        <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-ink-800">
+          <label htmlFor="f-product-type">Product type</label>
+          <SelectInput id="f-product-type" name="product-type" options={PRODUCT_TYPES.map((t) => t.id)} value={productType} onChange={(e) => setProductType(e.target.value)} className="h-8 w-40 text-xs" />
+          <Button variant="tonal" sm type="button" aria-pressed={showAll} onClick={() => setShowAll((v) => !v)}>{showAll ? "Show best fits" : "Show all"}</Button>
+        </div>
+      </div>
+      {holtNote && <p className="px-4 text-[11px] leading-4 text-ink-500" role="status">Holt-Winters not tested: {holtNote.reason}</p>}
       <AlgorithmTable algo={algo} actuals={actuals} />
       <Chart algo={algo} actuals={actuals} />
-      <TechniqueSelector algo={algo} setAlgo={setAlgo} />
+      <TechniqueSelector algo={algo} setAlgo={setAlgo} auto={auto} fitNote={fit ? `${SERIES.find((x) => x.key === auto)?.label}: MAPE ${fit.mape.toFixed(1)} %, RMSE ${fmtNum(fit.rmse)}` : ""} overridden={!!override && override !== auto} />
       {algo === "custom" && <SelectedOutput algo={algo} />}
-    </>
+    </ShortlistContext.Provider>
   );
 }
 
@@ -454,8 +487,11 @@ function CopyFromBase({ scenario }: { scenario: string }) {
 }
 
 export function MarketEstimationScreen({ id }: { id: string }) {
-  const [method, setMethod] = React.useState<Method>("vol");
-  const [draft, setDraft] = React.useState<Method>("vol");
+  // Shared via the edit store so Forecast and Results always show the same single method.
+  const method: Method = useFieldValue("methodology", METHODS.vol) === METHODS.epi ? "epi" : "vol";
+  const setMethod = (m: Method) => setFieldEdit({ id: "methodology", step: "market-estimation", label: "Market Estimation methodology", value: METHODS[m], original: METHODS.vol });
+  const readOnly = React.useContext(ReadOnlyContext);
+  const [draft, setDraft] = React.useState<Method>(method);
   const [config, setConfig] = React.useState(false);
   const [warning, setWarning] = React.useState(false);
 
@@ -470,7 +506,7 @@ export function MarketEstimationScreen({ id }: { id: string }) {
     setConfig(false);
   };
 
-  const lead = (
+  const lead = readOnly ? <span className="text-sm font-semibold text-ink-900">{METHODS[method]}</span> : (
     <Button variant="tonal" sm aria-haspopup="dialog" onClick={() => setConfig(true)}>
       <span>{METHODS[method]}</span> <Icon name="chevron-grey" />
     </Button>
@@ -481,10 +517,10 @@ export function MarketEstimationScreen({ id }: { id: string }) {
       <p className="flex items-center gap-2.5 text-xs leading-[19.5px] text-ink-700">
         <Icon name="callout-info" />
         <span>
-          <span className="font-bold text-brand-800">Methodology: {METHODS[method]}.</span> This is the default for deriving these assumptions. You can change it at any time.
+          <span className="font-bold text-brand-800">Methodology: {METHODS[method]}.</span> {readOnly ? "Only this method feeds the forecast." : "This is the default for deriving these assumptions. You can change it at any time."}
         </span>
       </p>
-      <Button variant="tonal" sm aria-haspopup="dialog" onClick={() => setConfig(true)}>Change methodology</Button>
+      {!readOnly && <Button variant="tonal" sm aria-haspopup="dialog" onClick={() => setConfig(true)}>Change methodology</Button>}
     </div>
   );
   const about = (

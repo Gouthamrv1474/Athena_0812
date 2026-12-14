@@ -1,5 +1,6 @@
 import { COGS_MARGIN, DEFAULT_CHANNELS, EPI_FUNNEL, MARKET_EVENTS, OUTPUTS, SCENARIOS, type Scenario } from "./forecast-data.ts";
 import type { StepSlug } from "./steps.ts";
+import { DEFAULT_SPLIT, splitWeights } from "./selling-units.ts";
 
 /**
  * Results for every Input step, keyed by the step slug. `StepSlug` comes from steps.ts, so adding an Input step
@@ -8,16 +9,16 @@ import type { StepSlug } from "./steps.ts";
  * ponytail: the numbers are derived from the static OUTPUTS series, not a model. Replace getResults() with the
  * real calculator; the screens only read this shape.
  */
-export type ResultRow = { label: string; unit: string; values: number[]; /** A rate: not split between SKUs. */ ratio?: boolean };
+export type ResultRow = { label: string; unit: string; values: number[]; /** A rate: not split between selling units. */ ratio?: boolean };
 export type ResultFact = { label: string; value: string };
 export type ResultSection =
-  | { kind: "series"; title: string; /** Follows the SKU Split chosen on Input. */ perSku?: boolean; rows: ResultRow[] }
+  | { kind: "series"; title: string; /** Follows the selling unit split chosen on Input. */ perSku?: boolean; rows: ResultRow[] }
   | { kind: "facts"; title: string; facts: ResultFact[] };
 export type StepResults = { title: string; note: string; sections: ResultSection[] };
 export type Results = { years: string[]; steps: Record<Exclude<StepSlug, "assign-co-owners">, StepResults> };
 
-/** Share of each SKU in the Sandoz volume (SKU 1..4); adds to 1. */
-export const SKU_WEIGHTS = [0.4, 0.3, 0.2, 0.1];
+/** Default share of each selling unit in the Sandoz volume; adds to 1. The Input step's split % replaces it via skuRows(rows, weight). */
+export const SKU_WEIGHTS = splitWeights(DEFAULT_SPLIT);
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
@@ -53,8 +54,8 @@ export function getResults(scenario: Scenario = "base", factor: (name: string, y
         ] }],
       },
       "volume-sku-segmentation": {
-        title: "Market Segmentation and SKU details",
-        note: "Sandoz volume by pack (same SKU weights as the Input step) and market volume by channel.",
+        title: "Market Segmentation and Selling unit details",
+        note: "Sandoz volume by pack (same selling unit weights as the Input step) and market volume by channel.",
         sections: [
           { kind: "series", title: "Sandoz volume", perSku: true, rows: [series("Volume", "k units", (x) => x.volume)] },
           { kind: "series", title: "Market volume by channel", rows: DEFAULT_CHANNELS.map((c) => series(c.name, "k units", (x) => (marketVol(x) * c.share) / 100)) },
@@ -111,7 +112,7 @@ export function getResults(scenario: Scenario = "base", factor: (name: string, y
   };
 }
 
-/** Rows for one SKU: amounts follow the SKU's weight, rates stay as they are. */
+/** Rows for one selling unit: amounts follow the Selling units weight, rates stay as they are. */
 export const skuRows = (rows: ResultRow[], weight: number): ResultRow[] =>
   rows.map((r) => (r.ratio ? r : { ...r, values: r.values.map((v) => r1(v * weight)) }));
 

@@ -5,22 +5,19 @@ import { cn } from "@/lib/utils";
 import { Badge, Button, Icon, PlainButton, buttonClass } from "@/components/fx/ui";
 import { CONTROL } from "@/components/fx/form";
 import { Dialog } from "@/components/fx/dialog";
-import { WorkspacePage } from "@/components/fx/chrome";
+import { ReadOnlyContext, WorkspacePage } from "@/components/fx/chrome";
+import { SELLING_UNITS, splitError, splitWeights } from "@/lib/selling-units";
+import { getResults, skuRows } from "@/lib/results-data";
 import { currencyFor } from "@/lib/currency";
 import { getEdit, publishEdits, useFieldValue } from "@/lib/edit-store";
 import { forecastMonths, MonthRangeChip } from "./month-range";
 import { GranularMatrix, toGranularRows, type GranularRow } from "./granular-matrix";
-import { setSplitValue } from "./sku-split-parts";
+import { setSplitPct, setSplitValue, useSplitPct } from "./sku-split-parts";
 import { segKey, useSegments } from "../segment-store";
 import { SegmentationSection } from "./market-channel";
 
 const METHODS = ["Cost Plus Approach", "Originator Benchmark"];
-const SKUS = [
-  { n: "SKU 1", d: "10mg Oral" },
-  { n: "SKU 2", d: "25mg Vial" },
-  { n: "SKU 3", d: "50mg Prefilled" },
-  { n: "SKU 4", d: "100mg Infusion" },
-];
+const SKUS = SELLING_UNITS;
 
 type Row = { label: string; value: string };
 const DEMAND: Row[] = [
@@ -45,7 +42,7 @@ function Matrix({ prefix, rows, ver }: { prefix: string; rows: GranularRow[]; ve
   return <GranularMatrix key={`${ver}|${rows.map((r) => r.name).join("|")}`} caption={prefix} rows={rows} monthCount={120} calendar />;
 }
 
-/** One block of rows: a market segment (or "All") and, with SKU split, one SKU. */
+/** One block of rows: a market segment (or "All") and, with selling unit split, one selling unit. */
 type Sheet = { seg: string; sku?: (typeof SKUS)[number]; prefix: string; rows: GranularRow[] };
 const csvLabel = (s: Sheet, r: GranularRow) => [s.seg, s.sku?.n, r.label].filter(Boolean).join(" | ");
 const nl = String.fromCharCode(10);
@@ -93,8 +90,8 @@ const ACTIONS = "flex flex-wrap gap-2";
 function Groups({ sheets, ver }: { sheets: Sheet[]; ver: number }) {
   return (
     <>
-      {sheets.map((s, i) => (
-        <details key={s.prefix} open={i === 0} className="group border-t border-line-200">
+      {sheets.map((s) => (
+        <details key={s.prefix} open className="group border-t border-line-200">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-surface-sunken px-4 py-3 text-xs leading-5 font-bold text-info-700 [&::-webkit-details-marker]:hidden">
             {s.sku!.n} - {s.sku!.d}
             <Icon name="chevron-grey" className="transition-transform duration-150 group-not-open:-rotate-90" />
@@ -108,9 +105,35 @@ function Groups({ sheets, ver }: { sheets: Sheet[]; ver: number }) {
   );
 }
 
+/** Results: Sandoz volume (all units) split by the % saved on Add selling units. Units add back to the total. */
+function UnitVolume({ chosen }: { chosen: typeof SKUS }) {
+  const saved = useSplitPct();
+  const { years, steps } = React.useMemo(() => getResults(), []);
+  const total = steps.demand.sections.flatMap((x) => (x.kind === "series" ? x.rows : [])).find((r) => r.label === "Sandoz volume");
+  if (!total) return null;
+  const w = splitWeights(saved);
+  const th = "border border-line-200 bg-surface-sunken px-3 py-2 text-start font-semibold", td = "border border-line-200 px-3 py-2 tabular-nums";
+  return (
+    <section aria-label="Sandoz volume by selling unit" className="flex flex-col gap-2 rounded-fx-xl border border-line-200 bg-white p-4 shadow-fx-sm">
+      <h2 className="text-sm leading-5 font-bold text-ink-900">Sandoz volume by selling unit <span className="text-xs font-normal text-ink-500">({total.unit}, split applied after Sandoz volume)</span></h2>
+      <div className="overflow-x-auto">
+        <table className="w-max min-w-full border-collapse text-xs text-ink-800">
+          <thead><tr><th scope="col" className={th}>Selling unit</th><th scope="col" className={th}>Split</th>{years.map((y) => <th key={y} scope="col" className={th}>{y}</th>)}</tr></thead>
+          <tbody>
+            {chosen.map((k) => { const i = SKUS.indexOf(k); return (
+              <tr key={k.n}><th scope="row" className={cn(td, "text-start font-medium")}>{k.n} <span className="font-normal text-ink-500">{k.d}</span></th><td className={td}>{saved[i]} %</td>{skuRows([total], w[i])[0].values.map((v, j) => <td key={years[j]} className={td}>{v.toLocaleString("en-US")}</td>)}</tr>
+            ); })}
+            <tr><th scope="row" className={cn(td, "text-start font-bold")}>Total</th><td className={td}>{chosen.reduce((t, k) => t + saved[SKUS.indexOf(k)], 0)} %</td>{years.map((y, j) => <td key={y} className={cn(td, "font-bold")}>{chosen.reduce((t, k) => t + skuRows([total], w[SKUS.indexOf(k)])[0].values[j], 0).toLocaleString("en-US", { maximumFractionDigits: 1 })}</td>)}</tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
 function SkuChips({ skus, onRemove }: { skus: typeof SKUS; onRemove: (n: string) => void }) {
   return (
-    <ul aria-label="Selected SKU portfolio" className="flex flex-wrap gap-2">
+    <ul aria-label="Selected selling unit portfolio" className="flex flex-wrap gap-2">
       {skus.map((s) => (
         <li key={s.n} className="inline-flex items-center gap-2 rounded-fx-md border border-brand-border bg-brand-25 px-3 py-1 text-xs leading-5 text-ink-800">
           <strong className="border-e border-line-300 pe-2 font-bold">{s.n}</strong> {s.d}
@@ -140,7 +163,7 @@ function SearchField({ id, label, lg, children, ...props }: React.InputHTMLAttri
   );
 }
 
-/** Each page keeps its own SKUs and segments (Demand and Revenue are separate); nothing shows until it is added. */
+/** Each page keeps its own selling units and segments (Demand and Revenue are separate); nothing shows until it is added. */
 const ADDED: Record<"demand" | "revenue", { skus: string[]; segs: string[]; picks: string[] | null }> = { demand: { skus: [], segs: [], picks: null }, revenue: { skus: [], segs: [], picks: null } };
 function EstimationScreen({ id, kind }: { id: string; kind: "demand" | "revenue" }) {
   const seg = useSegments();
@@ -150,6 +173,12 @@ function EstimationScreen({ id, kind }: { id: string; kind: "demand" | "revenue"
   const chosen = SKUS.filter((k) => added.skus.includes(k.n));
   const withSkus = chosen.length > 0;
   const [draft, setDraft] = React.useState<string[]>([]);
+  // Split % per selected selling unit, applied after the Sandoz volume. Changing the selection restarts from an even split.
+  const saved = useSplitPct();
+  const [pct, setPct] = React.useState<Record<string, string>>({});
+  const evenPct = (names: string[]) => Object.fromEntries(names.map((n, i) => [n, String(i === 0 ? 100 - Math.floor(100 / names.length) * (names.length - 1) : Math.floor(100 / names.length))]));
+  const pickUnits = (names: string[]) => { setDraft(names); setPct(evenPct(names)); };
+  const pctError = splitError(draft.map((n) => Number(pct[n] ?? "")));
   const [query, setQuery] = React.useState("");
   // Ticked segments from the picker: the sub-category name, or the category itself when it has none.
   const [pick, setPick] = React.useState<string[]>([]);
@@ -159,7 +188,7 @@ function EstimationScreen({ id, kind }: { id: string; kind: "demand" | "revenue"
   const prefix = isRev ? "rev" : "dem";
   const cur = currencyFor(useFieldValue("geography", "Canada"));
   const metrics = isRev ? revenueRows(cur, method) : DEMAND;
-  // Hierarchy: market segment, then SKU, then the metrics.
+  // Hierarchy: market segment, then selling unit, then the metrics.
   const sheets: Sheet[] = (added.segs.length ? added.segs : [""]).flatMap((seg) =>
     (withSkus ? chosen : [undefined]).map((sku) => {
       const prefixOf = [prefix, ...(seg || sku ? [seg && slug(seg), sku && slug(sku.n)].filter(Boolean) : ["all"])].join("-");
@@ -187,16 +216,20 @@ function EstimationScreen({ id, kind }: { id: string; kind: "demand" | "revenue"
     setNote(n ? `Loaded ${n} row${n > 1 ? "s" : ""} from ${file.name}.` : "No matching rows found. Download the template and keep its first column unchanged.");
   };
   const [open, setOpen] = React.useState(true);
+  const segs = [...new Set(sheets.map((x) => x.seg))];
+  const [segTab, setSegTab] = React.useState("");
+  const curSeg = segs.includes(segTab) ? segTab : segs[0];
   const [dialog, setDialog] = React.useState<null | "sku" | "segment">(null);
   const [pending, setPending] = React.useState<string | null>(null);
   const close = () => setDialog(null);
 
+  const readOnly = React.useContext(ReadOnlyContext);
   return (
     <WorkspacePage id={id} slug={kind}>
-      <aside aria-label="Add SKUs and market segmentation" className="flex flex-col gap-4 rounded-fx-lg border border-brand-border bg-brand-50 px-[17px] py-[17px]">
+      {!readOnly && <aside aria-label="Add selling units and market segmentation" className="flex flex-col gap-4 rounded-fx-lg border border-brand-border bg-brand-50 px-[17px] py-[17px]">
         {[
           { h: "Do you want to split by market segment?", p: added.segs.length ? `Added: ${added.segs.join(", ")}. Each metric is split by these segments.` : "Add, edit and select the market segments (Product Type, Payer, Procurement and more). Each metric is then split by segment.", b: added.segs.length ? "Edit Market Segmentation" : "Add Market Segmentation", d: "segment" as const },
-          { h: "Do you want SKU Split?", p: "SKU Split allows aggregated demand volume to be calculated based on individual SKU product pack sizes. Add SKUs to proceed with SKU-level estimation.", b: withSkus ? "Edit SKUs" : "Add SKUs", d: "sku" as const },
+          { h: "Do you want selling unit split?", p: "Selling unit split allows aggregated demand volume to be calculated based on individual selling unit product pack sizes. Add selling units to proceed with selling unit-level estimation.", b: withSkus ? "Edit selling units" : "Add selling units", d: "sku" as const },
         ].map((x) => (
           <div key={x.d} className="flex flex-wrap items-center gap-3.5">
             <span className="flex size-9 flex-none items-center justify-center"><Icon name="callout-archive" /></span>
@@ -204,16 +237,17 @@ function EstimationScreen({ id, kind }: { id: string; kind: "demand" | "revenue"
               <h2 className="text-xs leading-4 font-bold text-brand-800">{x.h}</h2>
               <p className="text-xs leading-[19.5px] text-ink-600">{x.p}</p>
             </div>
-            <Button sm className="ms-auto" onClick={() => { if (x.d === "sku") { setDraft(added.skus); setQuery(""); } else setPick(added.picks ?? seg.checked); setDialog(x.d); }}>{x.b}</Button>
+            <Button sm className="ms-auto" onClick={() => { if (x.d === "sku") { setDraft(added.skus); setPct(added.skus.length ? Object.fromEntries(SKUS.filter((k) => added.skus.includes(k.n)).map((k) => [k.n, String(saved[SKUS.indexOf(k)])])) : {}); setQuery(""); } else setPick(added.picks ?? []); setDialog(x.d); }}>{x.b}</Button>
+            {x.d === "sku" && withSkus && <Button variant="secondary" sm onClick={() => { update({ skus: [] }); setSplitValue("no"); }}>Reset selling units</Button>}
           </div>
         ))}
-      </aside>
+      </aside>}
 
       <section aria-label={title} className="flex min-w-0 flex-col gap-6 overflow-hidden rounded-fx-xl border border-line-200 bg-white shadow-fx-sm">
         <div className={BAR}>
           <div className="flex items-center gap-3">
             <h2 className={TITLE}>{title}</h2>
-            {withSkus && <Badge tone="count">{chosen.length} SKUs Configured</Badge>}
+            {withSkus && <Badge tone="count">{chosen.length} selling units configured</Badge>}
             {isRev && <MethodChip value={method} onChange={setPending} />}
           </div>
           <div className={ACTIONS}>
@@ -231,20 +265,30 @@ function EstimationScreen({ id, kind }: { id: string; kind: "demand" | "revenue"
           <>
             <p className={cn(HINT, "px-4")} role="status">{note || "Edit here, paste a row of values from Excel into any cell, or upload a CSV."}</p>
             {sheets.some((x) => x.seg) || withSkus ? (
-              [...new Set(sheets.map((x) => x.seg))].map((seg) => {
+              <>
+              {segs.length > 1 && (
+                <div role="tablist" aria-label="Market segment" className="mx-4 flex w-fit max-w-full gap-1 overflow-x-auto rounded-fx-sm bg-surface-hover p-1">
+                  {segs.map((g) => (
+                    <button key={g} type="button" role="tab" aria-selected={curSeg === g} onClick={() => setSegTab(g)}
+                      className={cn("rounded-fx-sm px-3 py-1.5 text-xs whitespace-nowrap text-ink-500", curSeg === g && "bg-white font-semibold text-ink-900 shadow-fx-xs")}>{g}</button>
+                  ))}
+                </div>
+              )}
+              {segs.filter((g) => g === curSeg).map((seg) => {
                 const own = sheets.filter((x) => x.seg === seg);
                 return (
                   <div key={seg} className="flex flex-col border-t border-line-200 first:border-t-0">
                     {seg && (
                       <div className="flex items-center gap-3 px-4 pt-4 pb-2">
                         <h3 className="text-sm leading-5 font-bold text-ink-900">{seg}</h3>
-                        {withSkus && <Badge tone="count">{chosen.length} SKUs Configured</Badge>}
+                        {withSkus && <Badge tone="count">{chosen.length} selling units configured</Badge>}
                       </div>
                     )}
                     {withSkus ? <Groups sheets={own} ver={ver} /> : <div className="overflow-x-auto"><Matrix prefix={own[0].prefix} rows={own[0].rows} ver={ver} /></div>}
                   </div>
                 );
-              })
+              })}
+              </>
             ) : (
               <div className="overflow-x-auto"><Matrix prefix={sheets[0].prefix} rows={sheets[0].rows} ver={ver} /></div>
             )}
@@ -252,36 +296,52 @@ function EstimationScreen({ id, kind }: { id: string; kind: "demand" | "revenue"
         )}
       </section>
 
+      {readOnly && kind === "demand" && withSkus && <UnitVolume chosen={chosen} />}
+
       <Dialog
         open={dialog === "sku"}
         onClose={close}
-        title="Add SKUs"
+        title="Add selling units"
         footer={
           <>
             <Button variant="secondary" onClick={close}>Cancel</Button>
-            <Button variant="dark" disabled={!draft.length} onClick={() => { setSplitValue("yes"); update({ skus: draft }); close(); }}>Update Calculation <Icon name="check" /></Button>
+            <Button variant="dark" disabled={!draft.length || !!pctError} onClick={() => { setSplitValue("yes"); setSplitPct(SKUS.map((k) => (draft.includes(k.n) ? Number(pct[k.n]) : 0))); update({ skus: draft }); close(); }}>Update Calculation <Icon name="check" /></Button>
           </>
         }
       >
         <div className="flex items-center justify-between gap-3">
-          <h3 className="text-base leading-6 font-bold text-ink-900">SKU Selection</h3>
-          <button type="button" className={LINK_BTN} onClick={() => setDraft(draft.length === SKUS.length ? [] : SKUS.map((k) => k.n))}>
+          <h3 className="text-base leading-6 font-bold text-ink-900">Selling unit Selection</h3>
+          <button type="button" className={LINK_BTN} onClick={() => pickUnits(draft.length === SKUS.length ? [] : SKUS.map((k) => k.n))}>
             {draft.length === SKUS.length ? "Clear All" : `Select All (${SKUS.length})`}
           </button>
         </div>
-        <SearchField id="f-add-sku" lg placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} label={<label htmlFor="f-add-sku" className="sr-only">Search SKUs</label>} />
+        <SearchField id="f-add-sku" lg placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} label={<label htmlFor="f-add-sku" className="sr-only">Search selling units</label>} />
         <ul className="flex flex-col gap-1">
           {SKUS.filter((k) => `${k.n} ${k.d}`.toLowerCase().includes(query.toLowerCase())).map((k) => (
             <li key={k.n}>
               <label className="flex cursor-pointer items-center gap-2 rounded-fx-md px-2 py-1.5 text-xs text-ink-800 hover:bg-surface-hover">
-                <input type="checkbox" className="accent-brand-600" checked={draft.includes(k.n)} onChange={() => setDraft((d) => (d.includes(k.n) ? d.filter((x) => x !== k.n) : [...d, k.n]))} />
+                <input type="checkbox" className="accent-brand-600" checked={draft.includes(k.n)} onChange={() => pickUnits(draft.includes(k.n) ? draft.filter((x) => x !== k.n) : [...draft, k.n])} />
                 <strong>{k.n}</strong> {k.d}
               </label>
             </li>
           ))}
         </ul>
-        <p className={HINT}>Selected SKU Portfolio ({draft.length}):</p>
-        <SkuChips skus={SKUS.filter((k) => draft.includes(k.n))} onRemove={(n) => setDraft((d) => d.filter((x) => x !== n))} />
+        <p className={HINT}>Selected selling unit portfolio ({draft.length}):</p>
+        <SkuChips skus={SKUS.filter((k) => draft.includes(k.n))} onRemove={(n) => pickUnits(draft.filter((x) => x !== n))} />
+        {draft.length > 0 && (
+          <>
+            <h3 className="text-xs leading-4 font-bold text-accent-800">Split % per selling unit (applied after Sandoz volume)</h3>
+            <ul className="flex flex-col gap-2">
+              {SKUS.filter((k) => draft.includes(k.n)).map((k) => (
+                <li key={k.n} className="flex items-center gap-3 text-xs text-ink-800">
+                  <label htmlFor={`f-pct-${slug(k.n)}`} className="w-48">{k.n} <span className="text-ink-500">· {k.d}</span></label>
+                  <input id={`f-pct-${slug(k.n)}`} type="number" min={0} max={100} step="any" value={pct[k.n] ?? ""} onChange={(e) => setPct({ ...pct, [k.n]: e.target.value })} className={cn(CONTROL, "w-24")} /> %
+                </li>
+              ))}
+            </ul>
+            <p role="status" className={cn(HINT, pctError ? "text-req" : "text-success-700")}>{pctError || "Total 100 %"}</p>
+          </>
+        )}
       </Dialog>
 
       <Dialog

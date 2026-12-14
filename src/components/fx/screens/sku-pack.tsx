@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import { useCatalogRole } from "../use-role";
+import { CATALOG_LOCK_HINT } from "@/lib/forecast-rules";
 import { Badge, Button, CellInput, CellTextarea, DataCard, Icon, PlainButton, td, th } from "../ui";
 
 type Sku = { form: string; strength: string; size: string; description: string };
@@ -28,7 +30,7 @@ function PackLabel({ sku }: { sku: Sku }) {
   return <>{sku.form} <b className="font-bold text-ink-900">({sku.strength})</b> <span className="text-ink-500">· Pack size: {sku.size}</span></>;
 }
 
-/** Editable row: used both to edit an existing SKU ("Update") and to add one ("Done"). */
+/** Editable row: used both to edit an existing selling unit ("Update") and to add one ("Done"). */
 function EditRow({ value, onChange, action, onSubmit, placeholders }: { value: Sku; onChange: (v: Sku) => void; action: string; onSubmit: () => void; placeholders?: boolean }) {
   return (
     <tr>
@@ -50,8 +52,9 @@ function EditRow({ value, onChange, action, onSubmit, placeholders }: { value: S
   );
 }
 
-/** SKU and pack details: add, edit, delete. TODO: auto-map from SANITY when available (mock rows until the pull is wired). */
+/** Selling unit and pack details: add, edit, delete. TODO: auto-map from SANITY when available (mock rows until the pull is wired). */
 export function SkuSection() {
+  const { canEdit } = useCatalogRole();
   const [skus, setSkus] = React.useState(INITIAL);
   const [editing, setEditing] = React.useState<number | null>(null);
   const [draft, setDraft] = React.useState<Sku>(EMPTY);
@@ -62,19 +65,19 @@ export function SkuSection() {
       <DataCard
         title={
           <>
-            SKU details <Badge tone="count">{skus.length} SKUs Configured</Badge>
+            Selling unit details <Badge tone="count">{skus.length} selling units configured</Badge>
           </>
         }
         actions={
           <>
             <Button variant="secondary" sm><Icon name="filter" />Filter</Button>
             <Button variant="secondary" sm><Icon name="download" />Export</Button>
-            <Button sm><Icon name="plus" />Add New</Button>
+            {canEdit ? <Button sm><Icon name="plus" />Add New</Button> : <Button sm disabled title={CATALOG_LOCK_HINT}><Icon name="plus" />Add New</Button>}
           </>
         }
       >
         <table className="w-full min-w-160 border-collapse text-xs leading-4 text-ink-800">
-          <caption className="sr-only">Configured SKUs</caption>
+          <caption className="sr-only">Configured selling units</caption>
           <colgroup>{COLS.map((c) => <col key={c.id} className={c.className} />)}</colgroup>
           <thead>
             <tr>
@@ -105,7 +108,7 @@ export function SkuSection() {
                   <td className={td}><span className="text-ink-500">{s.description || "-"}</span></td>
                   <td className={td}><Badge dot>Active</Badge></td>
                   <td className={td}>
-                    <div className="flex gap-1">
+                    {canEdit ? <div className="flex gap-1">
                       <PlainButton
                         aria-label={`Edit ${packOf(s)}`}
                         onClick={() => {
@@ -118,12 +121,12 @@ export function SkuSection() {
                       <PlainButton aria-label={`Delete ${packOf(s)}`} onClick={() => setSkus(skus.filter((_, j) => j !== i))}>
                         <Icon name="trash" />
                       </PlainButton>
-                    </div>
+                    </div> : <span className="text-ink-500" title={CATALOG_LOCK_HINT}>Locked</span>}
                   </td>
                 </tr>
               ),
             )}
-            <EditRow
+            {canEdit && <EditRow
               value={adding}
               onChange={setAdding}
               action="Done"
@@ -133,11 +136,11 @@ export function SkuSection() {
                 setSkus([...skus, adding]);
                 setAdding(EMPTY);
               }}
-            />
+            />}
           </tbody>
         </table>
       </DataCard>
-      <p className="-mt-3 text-[11px] leading-4 text-ink-500">SKU and pack details are mapped automatically when available, and stay editable.</p>
+      <p className="-mt-3 text-[11px] leading-4 text-ink-500">Selling unit and pack details are mapped automatically when available, and stay editable.</p>
     </>
   );
 }

@@ -25,7 +25,7 @@ export type FieldDef = {
 /** Frequently used "Rest of region" options; free text is also accepted (a single country such as Switzerland is valid). */
 export const REGION_DEFAULTS = ["Rest of Europe", "Rest of Global"];
 export const MARKET_GRANULARITY = ["Product type", "Payer", "Procurement", "Molecule"];
-export const PRODUCT_GRANULARITY = ["Product", "SKU", "Pack details"];
+export const PRODUCT_GRANULARITY = ["Product", "Selling unit", "Pack details"];
 /** TODO: indications per therapy area come from the back end. Mock suggestions until then; free text is still allowed. */
 export const INDICATIONS_BY_TA: Record<string, string[]> = {
   Oncology: ["Breast cancer", "Non-small cell lung cancer", "Multiple myeloma"],
@@ -59,6 +59,6 @@ export const LIFECYCLE_FIELDS: FieldDef[] = [
   { id: "loe-date", label: "LoE Date (Loss of Exclusivity)", source: "SANITY", kind: "date", value: "2026-11-15" },
   { id: "ip-dates", label: "Scenario-based IP dates (D1 / D2 / D3)", source: "SANITY", kind: "ipdates" },
   { id: "sandoz-launch-date", label: "Sandoz Launch Date", source: "SANITY", kind: "date", value: "2027-01-01", hint: "One of the D1 / D2 / D3 IP dates." },
-  { id: "ooe", label: "OoE (Order of Entry)", source: "SANITY", kind: "select", options: ["1st", "2nd", "3rd", "4th+"] },
-  { id: "competition", label: "Competition (Number of Competitors)", source: "SANITY", kind: "select", options: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10+"] },
+  { id: "ooe", label: "OoE (Order of Entry)", source: "SANITY", kind: "select", options: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "9+"] },
+  { id: "competition", label: "Competition (Number of Competitors)", source: "SANITY", kind: "select", options: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "9+"] },
 ];

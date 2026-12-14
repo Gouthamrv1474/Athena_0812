@@ -97,14 +97,13 @@ function IpDates({ field, onCell }: { field: FieldDef; onCell: (id: string, labe
 }
 
 /** Sandoz launch date is one of the three IP dates only: pick D1, D2 or D3. Stores the chosen date so the forecast window and life cycle keep working. */
-const LAUNCH_LABELS = ["D1-Launch", "D2-Early Launch", "D3-Late launch"];
 function LaunchScenario({ field, onSave }: { field: FieldDef; onSave: (f: FieldDef, value: string) => void }) {
   const d = [0, 1, 2].map((i) => useFieldValue(`ip-${IP_SCENARIOS[i].id}-date`, IP_DEFAULTS[i].date)); // eslint-disable-line react-hooks/rules-of-hooks -- fixed length
   const [sel, setSel] = React.useState(() => Math.max(0, d.indexOf(getFieldEdit(field.id)?.value ?? "")));
   React.useEffect(() => { if (getFieldEdit(field.id)?.value !== d[sel]) onSave(field, d[sel]); }, [d[sel]]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <select id={`f-${field.id}`} aria-label={field.label} value={sel} onChange={(e) => setSel(+e.target.value)} className={cn(CONTROL, "bg-card")}>
-      {LAUNCH_LABELS.map((l, i) => <option key={l} value={i}>{l} ({d[i]})</option>)}
+      {d.map((x, i) => <option key={i} value={i}>{x}</option>)}
     </select>
   );
 }

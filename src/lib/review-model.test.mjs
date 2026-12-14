@@ -23,7 +23,7 @@ test("Review steps are the Forecast Workspace steps, in the Forecast order", () 
 });
 
 test("the Setup comparison covers every field of the four Setup pages", () => {
-  assert.deepEqual(SETUP_PAGES.map((page) => page.label), ["Scope Configuration", "Launch & Lifecycle Configuration", "Volume and SKU Details", "Market & Channel Segmentation"]);
+  assert.deepEqual(SETUP_PAGES.map((page) => page.label), ["Scope Configuration", "Launch & Lifecycle Configuration", "Volume and Selling unit Details", "Market & Channel Segmentation"]);
   // Scope Configuration leaves out the identity fields (Project ID, Molecule, Therapy Area), which are shown in Scope and cannot change.
   const scope = setupRows("scope", baseSetup());
   assert.deepEqual(scope.map((row) => row.label), ["CCO Platform", "Product Source", "Dosage Form", "Strength", "Geography", "Bulk-up", "Forecast Time Granularity", "Model Start Date", "Forecast Horizon", "Forecast Level", "Scenario", "Indication", "ATC Code", "NFC Code", "Volume Definition"]);
@@ -63,11 +63,11 @@ test("configuration selections decide which tables exist", () => {
   const tables = versionTables(volume);
   assert.deepEqual(tables.find((table) => table.id === "market-estimation").rows.map((row) => row.label), ["Custom YOY Growth (%)"]);
   assert.equal(tables.find((table) => table.id === "market-estimation").columns.length, 8);
-  // SKU Split uses the SKUs configured in Setup.
-  const split = recordStructuralChange(draft, structural("demand", "config-changed", "SKU Split", "Yes", { fieldId: "sku-split" }), mariana, at);
+  // Selling unit split uses the selling units configured in Setup.
+  const split = recordStructuralChange(draft, structural("demand", "config-changed", "Selling unit split", "Yes", { fieldId: "sku-split" }), mariana, at);
   const launch = versionTables(split).filter((table) => table.step === "launch-details");
   assert.deepEqual(launch.map((table) => table.title), baseSetup().skus.map((sku) => `Launch Details: ${sku.pack}`));
-  assert.throws(() => recordStructuralChange(draft, structural("demand", "config-changed", "SKU Split", "Maybe", { fieldId: "sku-split" }), mariana, at), /not an option/);
+  assert.throws(() => recordStructuralChange(draft, structural("demand", "config-changed", "Selling unit split", "Maybe", { fieldId: "sku-split" }), mariana, at), /not an option/);
 });
 
 test("edits are replayed oldest first: the latest edit is the current value and earlier edits stay", () => {
@@ -176,7 +176,7 @@ test("Project ID, molecule and therapy area cannot change; other fields record b
 
 test("edits to a table that the configuration no longer uses stay in the history", () => {
   const latest = version(U3);
-  const split = recordStructuralChange(latest, structural("demand", "config-changed", "SKU Split", "Yes", { fieldId: "sku-split" }), mariana, at);
+  const split = recordStructuralChange(latest, structural("demand", "config-changed", "Selling unit split", "Yes", { fieldId: "sku-split" }), mariana, at);
   assert.ok(!versionTables(split).some((table) => table.id === "launch"));
   assert.equal(split.edits.length, latest.edits.length);
   const inactive = inactiveEditedTables(split).map((item) => item.tableId);

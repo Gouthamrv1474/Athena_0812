@@ -92,7 +92,7 @@ const CHART_DEFAULT: PanelState = {
 };
 
 function sliceControl(_kpi: KpiId) {
-  return { label: "SKU", options: SKUS };
+  return { label: "Selling unit", options: SKUS };
 }
 
 function CountryFlag({ code }: { code: string }) {
@@ -495,7 +495,7 @@ function SkuMultiSelect({ value, onChange }: { value: string[]; onChange: (next:
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const selected = SKUS.filter((item) => value.includes(item.id));
-  const summary = selected.length === 0 ? "Select a SKU" : selected.map((item) => item.name).join(", ");
+  const summary = selected.length === 0 ? "Select a selling unit" : selected.map((item) => item.name).join(", ");
 
   useEffect(() => {
     if (!open) return;
@@ -524,10 +524,10 @@ function SkuMultiSelect({ value, onChange }: { value: string[]; onChange: (next:
 
   return (
     <div ref={rootRef} className={cn("relative block min-w-0", open && "z-40")}>
-      <span className="mb-1.5 block text-xs font-semibold text-navy-500">SKU</span>
+      <span className="mb-1.5 block text-xs font-semibold text-navy-500">Selling unit</span>
       <button
         type="button"
-        aria-label="SKU"
+        aria-label="Selling unit"
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}

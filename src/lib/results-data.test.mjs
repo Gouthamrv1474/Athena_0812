@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { getResults, skuRows, SKU_WEIGHTS } from "./results-data.ts";
+import { splitError } from "./selling-units.ts";
 import { FORECAST_STEPS } from "./steps.ts";
 
 test("Results describe every Input step, in the same order", () => {
@@ -12,12 +13,19 @@ test("Results describe every Input step, in the same order", () => {
   }
 });
 
-test("SKU split keeps volumes adding up and leaves rates alone", () => {
+test("Selling unit split keeps volumes adding up and leaves rates alone", () => {
   assert.equal(Math.round(SKU_WEIGHTS.reduce((a, b) => a + b, 0) * 1000), 1000);
   const rows = [{ label: "V", unit: "k", values: [100] }, { label: "S", unit: "%", values: [30], ratio: true }];
   const parts = SKU_WEIGHTS.map((w) => skuRows(rows, w));
   assert.equal(parts.reduce((t, p) => t + p[0].values[0], 0), 100);
   assert.deepEqual(parts[0][1].values, [30]);
+});
+
+test("Selling unit split % must total 100", () => {
+  assert.equal(splitError([40, 30, 20, 10]), "");
+  assert.match(splitError([40, 30, 20, 20]), /total 110/);
+  assert.match(splitError([50, 60, -10]), /0 to 100/);
+  assert.equal(splitError([33.33, 33.33, 33.34]), "");
 });
 
 test("Monthly view: amounts add back to the year, levels stay between neighbours", async () => {

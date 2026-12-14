@@ -3,7 +3,7 @@ export type ForecastStep = { slug: string; label: string; phase: "setup" | "work
 
 export const SETUP_STEPS = [
   { slug: "scope", label: "Scope Configuration", phase: "setup" },
-  { slug: "volume-sku-segmentation", label: "Market Segmentation and SKU details", phase: "setup" },
+  { slug: "volume-sku-segmentation", label: "Market Segmentation and Selling unit details", phase: "setup" },
   { slug: "assign-co-owners", label: "Assign Co-owners & Notify", phase: "setup" },
 ] as const satisfies readonly ForecastStep[];
 

@@ -74,7 +74,7 @@ export function KpiPortfolio({
         ) : null}
         <div className="flex flex-wrap items-center gap-3">
           <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-            SKU
+            Selling unit
             <Select
               value={sel.sku}
               onValueChange={(v) => setSel((s) => ({ ...s, sku: v as string }))}

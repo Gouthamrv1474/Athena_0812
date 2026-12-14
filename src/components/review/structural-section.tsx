@@ -56,7 +56,7 @@ function Card({ title, summary, rows, changes, handlers, expand, firstColumn, un
   </details>;
 }
 
-/** What each Workspace page lets the team select or add, compared with Version 1. SKU Split is one setting that the Segmentation, Launch Details and Demand & Revenue pages all show. */
+/** What each Workspace page lets the team select or add, compared with Version 1. Selling unit split is one setting that the Segmentation, Launch Details and Demand & Revenue pages all show. */
 function stepRows(step: string, state: SetupState): SetupRow[] {
   const base = baseSetup();
   const pick = (id: string): SetupRow => ({ key: id, label: CONFIG_OPTIONS[id].label, before: base.config[id], current: state.config[id], status: base.config[id] === state.config[id] ? "unchanged" : "modified" });
@@ -66,7 +66,7 @@ function stepRows(step: string, state: SetupState): SetupRow[] {
     return [...new Set([...BASE_EVENTS, ...state.events])].map((name): SetupRow => ({ key: `event-${name}`, label: name, before: BASE_EVENTS.includes(name) ? "Present" : "Not present", current: state.events.includes(name) ? "Present" : "Removed",
       status: BASE_EVENTS.includes(name) === state.events.includes(name) ? "unchanged" : state.events.includes(name) ? "added" : "removed" }));
   }
-  // SKU Split is added on Demand Estimation; Launch Details and Revenue Estimation only follow it, so it is listed once, there.
+  // Selling unit split is added on Demand Estimation; Launch Details and Revenue Estimation only follow it, so it is listed once, there.
   if (step === "demand") return [pick("sku-split")];
   if (step === "revenue") return [pick("revenue-method")];
   return [];
@@ -79,7 +79,7 @@ export function StructuralSection({ structural, state, parentLabel, expand, hand
       <h3 className="text-base font-bold text-[var(--review-ink)]">Forecast Setup pages</h3>
       {SETUP_PAGES.map((page) => {
         const rows = setupRows(page.slug as SetupPageSlug, state);
-        const noun = page.slug === "sku-pack" ? "SKUs" : page.slug === "market-channel" ? "segmentation items" : page.slug === "scope" ? "settings" : "fields";
+        const noun = page.slug === "sku-pack" ? "Selling units" : page.slug === "market-channel" ? "segmentation items" : page.slug === "scope" ? "settings" : "fields";
         return <Card key={`${page.slug}:${expand?.n ?? 0}`} title={page.label} summary={`${rows.length} ${noun}`} rows={rows} changes={structural.filter((change) => change.page === page.slug)} handlers={handlers} expand={expand}
           firstColumn={page.slug === "sku-pack" ? "Pack details" : page.slug === "market-channel" ? "Item" : page.slug === "scope" ? "Setting" : "Field"} unchangedLabel={noun} />;
       })}

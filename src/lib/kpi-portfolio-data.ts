@@ -53,9 +53,9 @@ export const DEFAULT_YEAR = 2031;
 const YEAR_FACTOR: Record<number, number> = { 2026: 0.42, 2027: 0.55, 2028: 0.68, 2029: 0.8, 2030: 0.91, 2031: 1 };
 
 export const SKU_OPTIONS: Option[] = [
-  { id: "all", label: "All SKUs", share: 1 },
-  { id: "sku1", label: "SKU 1", share: 0.58 },
-  { id: "sku2", label: "SKU 2", share: 0.42 },
+  { id: "all", label: "All selling units", share: 1 },
+  { id: "sku1", label: "Selling unit 1", share: 0.58 },
+  { id: "sku2", label: "Selling unit 2", share: 0.42 },
 ];
 
 /** Multi-select; none selected = all channels. Mock share of the selected channels is their sum, capped at 1. */

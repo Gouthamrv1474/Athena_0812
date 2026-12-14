@@ -66,7 +66,11 @@ export function RequiredPill() {
   );
 }
 
+/** Set by the Results page: step screens render read-only and without guidance (callouts, selectors). */
+export const ReadOnlyContext = React.createContext(false);
+
 export function Callout({ icon, title, children, className }: { icon: string; title: string; children: React.ReactNode; className?: string }) {
+  if (React.useContext(ReadOnlyContext)) return null;
   return (
     <aside className={cn("flex items-center gap-3.5 rounded-fx-lg border border-brand-border bg-brand-50 px-[17px] pb-[17px] pt-[25px]", className)}>
       <span className="flex size-9 flex-none items-center justify-center">

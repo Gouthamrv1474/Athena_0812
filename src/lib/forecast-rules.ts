@@ -66,6 +66,11 @@ export const SETUP_ROLES: { id: SetupRole; label: string }[] = [
 export const toSetupRole = (v: string | null | undefined): SetupRole => (SETUP_ROLES.some((r) => r.id === v) ? (v as SetupRole) : "co-owner");
 /** The last Setup step's button: owners hand over to co-owners, everyone else creates the forecast. */
 export const finalActionLabel = (role: SetupRole) => (role === "owner" ? "Assign co-owners" : "Create forecast");
+/** Only CoE (super-admin) and co-owners add or rename selling units, segments and countries; Owners just select / deselect. */
+export const canEditCatalog = (role: SetupRole) => role !== "owner";
+/** The CoE (super-admin) alone manages Country Configuration. */
+export const isCoE = (role: SetupRole) => role === "super-admin";
+export const CATALOG_LOCK_HINT = "Only CoE / co-owners can add or rename";
 
 /** Pasted or uploaded data: one value per month. Many lines = last number on each line (so "Jan 2026,40000" works); one line = every number on it. Headers are skipped. */
 export function parseSeries(text: string): number[] {

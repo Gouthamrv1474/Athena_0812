@@ -5,24 +5,28 @@ import { cn } from "@/lib/utils";
 import { Button, CellInput, Icon, PlainButton } from "../ui";
 import { Dialog } from "../dialog";
 import { CONTROL, DateInput } from "../form";
+import { useCatalogRole } from "../use-role";
+import { CATALOG_LOCK_HINT } from "@/lib/forecast-rules";
+import { DEFAULT_SPLIT, SELLING_UNITS } from "@/lib/selling-units";
 import { MonthRangeChip, useVisibleMonths } from "./month-range";
 
-/* Shared by Market Segmentation and Launch Details: SKU-split banner, matrix card chrome,
-   matrix tables, collapsible groups and the three SKU dialogs. */
+/* Shared by Market Segmentation and Launch Details: Selling unit-split banner, matrix card chrome,
+   matrix tables, collapsible groups and the three selling unit dialogs. */
 
 
-/** SKU Split choice, set by Add SKUs on Demand / Revenue and followed (read-only) by Launch Details. */
+/** Selling unit split choice, set by Add selling units on Demand / Revenue and followed (read-only) by Launch Details. */
 let splitValue: "yes" | "no" = "no";
 const splitListeners = new Set<() => void>();
 export const setSplitValue = (v: "yes" | "no") => { splitValue = v; splitListeners.forEach((l) => l()); };
 export const useSplit = () => React.useSyncExternalStore((cb) => { splitListeners.add(cb); return () => { splitListeners.delete(cb); }; }, () => splitValue, () => "no" as const);
 
-export const SKUS = [
-  { n: "SKU 1", d: "10mg Oral" },
-  { n: "SKU 2", d: "25mg Vial" },
-  { n: "SKU 3", d: "50mg Prefilled" },
-  { n: "SKU 4", d: "100mg Infusion" },
-];
+export const SKUS = SELLING_UNITS;
+
+/** Split % per selling unit (same order as SKUS), shared so Results and Launch Details read what Segmentation saved. */
+let splitPct = DEFAULT_SPLIT;
+const pctListeners = new Set<() => void>();
+export const setSplitPct = (v: number[]) => { splitPct = v; pctListeners.forEach((l) => l()); };
+export const useSplitPct = () => React.useSyncExternalStore((cb) => { pctListeners.add(cb); return () => { pctListeners.delete(cb); }; }, () => splitPct, () => DEFAULT_SPLIT);
 
 export const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
@@ -127,10 +131,11 @@ export function SkuSplitShell({
 }: {
   titleId: string;
   title: string;
-  /** Follow the SKU Split chosen on Demand / Revenue: no banner, no configuration. */
+  /** Follow the selling unit split chosen on Demand / Revenue: no banner, no configuration. */
   readOnly?: boolean;
   renderBody: (split: "yes" | "no", openNewSku: () => void) => React.ReactNode;
 }) {
+  const { canEdit } = useCatalogRole();
   const split = useSplit();
   const setSplit = setSplitValue;
   const [draft, setDraft] = React.useState<"yes" | "no">(split);
@@ -152,12 +157,12 @@ export function SkuSplitShell({
             <Icon name="callout-archive" />
           </span>
           <div className="flex min-w-48 flex-1 flex-col gap-2">
-            <h2 id="split-title" className="text-xs leading-4 font-bold text-brand-800">Do you want SKU Split?</h2>
+            <h2 id="split-title" className="text-xs leading-4 font-bold text-brand-800">Do you want selling unit split?</h2>
             <p className="text-xs leading-[19.5px] text-ink-600">
-              SKU Split allows aggregated demand volume to be calculated based on individual SKU product pack sizes. Add SKU splits to proceed with SKU-level demand estimation.
+              Selling unit split allows aggregated demand volume to be calculated based on individual selling unit product pack sizes. Add selling unit splits to proceed with selling unit-level demand estimation.
             </p>
           </div>
-          <Button sm className="ms-auto" onClick={() => setDlg("sku")}>Add SKU Split</Button>
+          <Button sm className="ms-auto" disabled={!canEdit} title={canEdit ? undefined : CATALOG_LOCK_HINT} onClick={() => setDlg("sku")}>Add selling unit split</Button>
         </aside>
       )}
 
@@ -167,7 +172,7 @@ export function SkuSplitShell({
             <h2 id={titleId} className={MATRIX_TITLE}>{title}</h2>
             {!readOnly && (
               <Button variant="tonal" sm aria-haspopup="dialog" onClick={() => setDlg("config")}>
-                SKU Split <Icon name="chevron-grey" />
+                Selling unit split <Icon name="chevron-grey" />
               </Button>
             )}
           </div>
@@ -179,7 +184,7 @@ export function SkuSplitShell({
             </PlainButton>
           </div>
         </div>
-        <div hidden={collapsed}>{renderBody(split, () => setDlg("new"))}</div>
+        <div hidden={collapsed}>{renderBody(split, () => canEdit && setDlg("new"))}</div>
       </section>
 
       {!readOnly && (
@@ -206,7 +211,7 @@ export function SkuSplitShell({
         <h3 className={SECTION_LABEL}>{title}</h3>
         <div className="flex flex-col gap-3 rounded-fx-lg border border-line-200 bg-surface-sunken p-4">
           <div className="flex items-center justify-between gap-3">
-            <h4 id="q-split" className="text-sm leading-5 font-bold text-ink-900">Do you want SKU Split?</h4>
+            <h4 id="q-split" className="text-sm leading-5 font-bold text-ink-900">Do you want selling unit split?</h4>
             <span className="text-[11px] italic text-ink-400">Mandatory</span>
           </div>
           <fieldset aria-labelledby="q-split" className="grid grid-cols-2 gap-3 border-0 p-0">
@@ -218,25 +223,25 @@ export function SkuSplitShell({
         {draft === "yes" && (
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between gap-3">
-              <label htmlFor="f-cfg-sku" className={SECTION_LABEL}>Select SKU&apos;s</label>
+              <label htmlFor="f-cfg-sku" className={SECTION_LABEL}>Select Selling units</label>
               <button type="button" className={LINK}>Select All (4)</button>
             </div>
             <div className="relative flex">
-              <input id="f-cfg-sku" type="text" defaultValue="SKU" className={cn(CONTROL, "ps-10")} />
+              <input id="f-cfg-sku" type="text" defaultValue="Selling unit" className={cn(CONTROL, "ps-10")} />
               <Icon name="search" className="pointer-events-none absolute inset-y-0 start-3.5 my-auto" />
             </div>
-            <p className={HINT}>Selected SKU Portfolio (4):</p>
+            <p className={HINT}>Selected selling unit portfolio (4):</p>
             <SkuChips />
           </div>
         )}
       </Dialog>
 
-      <Dialog open={dlg === "sku"} onClose={close} title="Add SKU Split" footer={<>{cancel}{update}</>}>
-        <h3 className={SECTION_LABEL}>SKU Selection</h3>
+      <Dialog open={dlg === "sku"} onClose={close} title="Add selling unit split" footer={<>{cancel}{update}</>}>
+        <h3 className={SECTION_LABEL}>Selling unit Selection</h3>
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-3">
             <label htmlFor="f-new-sku" className="text-xs leading-4 font-bold text-ink-900">
-              New SKU&apos;s <span aria-hidden className="text-req">*</span>
+              New Selling units <span aria-hidden className="text-req">*</span>
             </label>
             <button type="button" className={LINK}>No Selection</button>
           </div>
@@ -245,26 +250,26 @@ export function SkuSplitShell({
             <Icon name="search" className="pointer-events-none absolute inset-y-0 start-3.5 my-auto" />
             <Icon name="chevron-down" className="pointer-events-none absolute inset-y-0 end-2 my-auto" />
           </div>
-          <p className={HINT}>Add SKU splits to proceed with SKU-level demand estimation.</p>
+          <p className={HINT}>Add selling unit splits to proceed with selling unit-level demand estimation.</p>
         </div>
-        <p className={HINT}>Selected SKU Portfolio (4):</p>
+        <p className={HINT}>Selected selling unit portfolio (4):</p>
         <SkuChips />
       </Dialog>
 
-      <Dialog open={dlg === "new"} onClose={close} title="Add New SKU" footer={<>{cancel}{update}</>}>
+      <Dialog open={dlg === "new"} onClose={close} title="Add new selling unit" footer={<>{cancel}{update}</>}>
         <div className="flex items-center justify-between gap-3">
-          <h3 className="text-base leading-6 font-bold text-ink-900">SKU Selection</h3>
+          <h3 className="text-base leading-6 font-bold text-ink-900">Selling unit Selection</h3>
           <button type="button" className={LINK}>Select All (4)</button>
         </div>
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="f-add-sku" className="sr-only">Search SKUs</label>
+          <label htmlFor="f-add-sku" className="sr-only">Search selling units</label>
           <div className="relative flex">
             <input id="f-add-sku" type="text" placeholder="Search" className={cn(CONTROL, "h-[41px] ps-10 pe-8 text-sm leading-5 text-ink-900")} />
             <Icon name="search" className="pointer-events-none absolute inset-y-0 start-3.5 my-auto" />
             <Icon name="chevron-down" className="pointer-events-none absolute inset-y-0 end-2 my-auto" />
           </div>
         </div>
-        <p className={HINT}>Selected SKU Portfolio (4):</p>
+        <p className={HINT}>Selected selling unit portfolio (4):</p>
         <SkuChips />
       </Dialog>
         </>
@@ -309,7 +314,7 @@ function RadioCard({
 
 function SkuChips() {
   return (
-    <ul aria-label="Selected SKU portfolio" className="flex flex-wrap gap-2">
+    <ul aria-label="Selected selling unit portfolio" className="flex flex-wrap gap-2">
       {SKUS.map((s) => (
         <li key={s.n} className="inline-flex items-center gap-2 rounded-fx-md border border-brand-border bg-brand-25 px-3 py-1 text-xs leading-5 text-ink-800">
           <strong className="border-e border-line-300 pe-2 font-bold">{s.n}</strong> {s.d}

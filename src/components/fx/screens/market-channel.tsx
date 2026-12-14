@@ -2,22 +2,21 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import { Field, SelectInput } from "../form";
+import { Field, MultiSelect } from "../form";
 import { DEFAULT_SEGMENTS, groupSelected, segKey, setSegments, useSegments, type SegmentGroup } from "../segment-store";
+import { useCatalogRole } from "../use-role";
+import { CATALOG_LOCK_HINT } from "@/lib/forecast-rules";
+import { useCountries } from "../country-tabs";
+import { useCountryConfigs } from "../country-config-store";
+import { typesFor } from "@/lib/country-config";
 import { CellInput, Chip, Icon, PlainButton } from "../ui";
 
-const SEGMENT_TYPES = [
-  "Product Type",
-  "Payer",
-  "Procurement",
-  "Molecule",
-  "Sub-national or Provinces",
-] as const;
+
 
 // The design shows "Product Type" as indeterminate even though both children are checked.
 const DEFAULT_INDET = ["Product Type"];
 
-const ADD_CUSTOM = "+ Add custom category";
+const CUSTOM = "Custom"; // type option that reveals the user-defined categories
 const checkbox = "size-4 m-0 accent-brand-600";
 const row = "flex min-h-9 items-center gap-2 text-sm leading-5 text-ink-800";
 
@@ -41,6 +40,7 @@ const CustomBadge = () => <span className="rounded-fx-sm bg-violet-100 px-2 py-0
 
 /** With `selection` + `onSelection` the ticks belong to the caller (one page's own choice); categories stay shared. */
 export function SegmentationSection({ selection, onSelection }: { selection?: string[]; onSelection?: (c: string[]) => void } = {}) {
+  const { canEdit } = useCatalogRole();
   const global = useSegments();
   const checkedList = selection ?? global.checked;
   const seg = { ...global, checked: checkedList };
@@ -52,7 +52,13 @@ export function SegmentationSection({ selection, onSelection }: { selection?: st
   const [indet, setIndet] = React.useState(() => new Set(DEFAULT_INDET));
   const [collapsed, setCollapsed] = React.useState<Set<string>>(() => new Set());
   const [query, setQuery] = React.useState("");
-  const [type, setType] = React.useState<string>(SEGMENT_TYPES[0]);
+  // Each country starts with its own default segment types (Country Configuration); the owner only picks among the available ones.
+  const { geo, bulk } = useCountries();
+  const cfg = typesFor(useCountryConfigs(), [...geo, ...bulk]);
+  const cfgKey = `${cfg.defaults}|${cfg.available}`;
+  const [picked, setPicked] = React.useState<{ key: string; types: string[] } | null>(null);
+  const types: string[] = picked?.key === cfgKey ? picked.types : cfg.defaults.length ? cfg.defaults : []; // a changed country set goes back to the defaults
+  const setTypes = (t: string[]) => setPicked({ key: cfgKey, types: t });
   const [draft, setDraft] = React.useState<Draft | null>(null);
 
   const root = React.useRef<HTMLDivElement>(null);
@@ -116,7 +122,7 @@ export function SegmentationSection({ selection, onSelection }: { selection?: st
   const revealDraft = React.useCallback((el: HTMLElement | null) => el?.scrollIntoView({ block: "nearest" }), []);
 
   const q = query.trim().toLowerCase();
-  const chips = groups.flatMap((g) => keysOf(g).filter((k) => checked.has(k)).map((k) => ({ g, k })));
+  const chips = groups.filter((g) => (g.custom ? types.includes(CUSTOM) : types.includes(g.name))).flatMap((g) => keysOf(g).filter((k) => checked.has(k)).map((k) => ({ g, k })));
 
   const renderDraft = () =>
     draft && (
@@ -184,10 +190,10 @@ export function SegmentationSection({ selection, onSelection }: { selection?: st
           />
           {g.custom && <CustomBadge />}
           {/* Every category: sub-categories can be renamed or added to (naming differs by market). Only custom categories can be deleted. */}
-          <span className="ms-auto flex">
+          {canEdit && <span className="ms-auto flex">
             <PlainButton aria-label={`Edit ${g.name}`} onClick={() => startEdit(gi)}><Icon name="pencil" /></PlainButton>
             {g.custom && <PlainButton aria-label={`Delete ${g.name}`} onClick={() => removeGroup(gi)}><Icon name="trash" /></PlainButton>}
-          </span>
+          </span>}
         </div>
         {open && leaves.length > 0 && (
           <ul className="flex flex-col ps-6">
@@ -207,8 +213,8 @@ export function SegmentationSection({ selection, onSelection }: { selection?: st
       <div ref={root} className="contents">
         <div className="flex flex-col gap-1.5">
           <h2 className="mb-1.5 text-xs leading-4 font-bold text-navy-600 ">Market Segmentation</h2>
-          <Field id="f-segment-type" label="Select Type" className="gap-1.5">
-            <SelectInput id="f-segment-type" name="segment-type" required options={[...SEGMENT_TYPES, ...groups.filter((g) => g.custom).map((g) => g.name), ADD_CUSTOM]} value={type} onChange={(e) => { if (e.target.value === ADD_CUSTOM) setDraft({ idx: -1, name: "", on: false, subs: [] }); else setType(e.target.value); }} className="text-sm text-ink-900" />
+          <Field id="f-segment-type" label="Select Type(s)" className="gap-1.5">
+            <MultiSelect key={cfgKey} id="f-segment-type" name="segment-type" options={[...cfg.available, CUSTOM]} defaultValue={types} onChange={setTypes} />
           </Field>
           <p className="text-[11px] leading-4 text-ink-500">Choose how the market is segmented for cost benchmarking.</p>
         </div>
@@ -236,8 +242,8 @@ export function SegmentationSection({ selection, onSelection }: { selection?: st
           </div>
           <div className="h-[15rem] overflow-y-auto px-4 py-2">
             <ul className="flex flex-col">
-              {groups.map((g, i) => !g.custom && renderGroup(g, i))}
-              {(!q || "sub-national or provinces".includes(q)) && (
+              {groups.map((g, i) => !g.custom && types.includes(g.name) && renderGroup(g, i))}
+              {types.includes("Sub-national or Provinces") && (!q || "sub-national or provinces".includes(q)) && (
                 <li className={row}>
                   <Icon name="minus" />
                   <label className="flex cursor-pointer items-center gap-2">
@@ -245,13 +251,14 @@ export function SegmentationSection({ selection, onSelection }: { selection?: st
                   </label>
                 </li>
               )}
-              {groups.map((g, i) => g.custom && renderGroup(g, i))}
+              {types.includes(CUSTOM) && groups.map((g, i) => g.custom && renderGroup(g, i))}
               {draft?.idx === -1 && renderDraft()}
             </ul>
           </div>
           <button
             type="button"
-            disabled={draft?.idx === -1}
+            disabled={draft?.idx === -1 || !canEdit || !types.includes(CUSTOM)}
+            title={!canEdit ? CATALOG_LOCK_HINT : types.includes(CUSTOM) ? undefined : "Select the Custom type to add your own categories"}
             onClick={() => setDraft({ idx: -1, name: "", on: false, subs: [] })}
             className="flex w-full items-center gap-2 border-t border-surface-hover bg-surface-sunken px-4 py-3 text-xs font-semibold text-brand-600 disabled:opacity-50"
           >

@@ -5,7 +5,7 @@ import { Callout } from "../ui";
 import { LIFECYCLE_FIELDS } from "@/lib/setup-fields";
 import { ScopeFields } from "./scope";
 
-/** Same fields, defaults and edit store as the Launch & Lifecycle setup page. One set for the forecast (not per SKU). */
+/** Same fields, defaults and edit store as the Launch & Lifecycle setup page. One set for the forecast (not per selling unit). */
 export function LaunchDetailsScreen({ id }: { id: string }) {
   return (
     <WorkspacePage id={id} slug="launch-details">

@@ -36,7 +36,10 @@ const ANALYSE: Item[] = [
   { label: "Simulator", href: "/forecast/sdz-ustekinumab/outputs?tab=simulator", icon: SlidersHorizontal },
   { label: "Key insights", href: "/forecast/sdz-ustekinumab/outputs?tab=insights", icon: Lightbulb },
 ];
-const ADMIN: Item[] = [{ label: "Governance", href: "/governance", icon: ShieldCheck, match: "/governance" }];
+const ADMIN: Item[] = [
+  { label: "Governance", href: "/governance", icon: ShieldCheck, match: "/governance" },
+  { label: "Country configuration", href: "/config/countries?role=super-admin", icon: SlidersHorizontal, match: "/config/countries" },
+];
 
 function NavGroup({ title, items, pathname }: { title: string; items: Item[]; pathname: string }) {
   return (

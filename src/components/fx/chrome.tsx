@@ -10,7 +10,7 @@ import { FORECAST_STEPS, SETUP_STEPS, WORKSPACE_STEPS, nextStep, resultHref, ste
 import { recordFlowMark } from "@/lib/owner-submission";
 import { SETUP_ROLES, toSetupRole } from "@/lib/forecast-rules";
 import { CountryTabs, useActiveCountry, useScenario } from "./country-tabs";
-import { Badge, Button, Card, Icon, RequiredPill, Tag, buttonClass } from "./ui";
+import { ReadOnlyContext, Badge, Button, Card, Icon, RequiredPill, Tag, buttonClass } from "./ui";
 
 /** Wraps every Figma-flow screen: Inter font and the design's page background. */
 export function FlowFrame({ children }: { children: React.ReactNode }) {
@@ -64,7 +64,7 @@ export function ActionBar({ children, note }: { children: React.ReactNode; note?
 
 /** Primary button label per setup step. */
 const NEXT_LABEL: Record<string, string> = {
-  scope: "Next Step: Market Segmentation and SKU details",
+  scope: "Next Step: Market Segmentation and Selling unit details",
   "volume-sku-segmentation": "Next Step: Assign Co-owners",
   "assign-co-owners": "Notify Co-owners & Create Forecast",
 };
@@ -335,7 +335,7 @@ export function FlowHeader({ id, steps, slug, href, linkAll, badge }: { id: stri
           </span>
           <div className="min-w-0">
             <h1 className="text-base leading-6 font-bold tracking-[-0.025em] text-ink-900">{name}</h1>
-            <p className="mt-1 inline-flex rounded-fx-sm bg-brand-100 px-2.5 py-1 text-sm leading-5 font-bold text-brand-700">{region} {scenario} case Scenario Assumptions</p>
+            <p className="mt-1 inline-flex rounded-fx-sm bg-brand-100 px-2.5 py-1 text-sm leading-5 font-bold text-brand-700">{region} {scenario === "Base" ? "Base case" : scenario} assumptions</p>
           </div>
         </div>
         <div className="flex items-center gap-3">
@@ -352,13 +352,18 @@ export function FlowHeader({ id, steps, slug, href, linkAll, badge }: { id: stri
  * Workspace-phase screen: breadcrumb, project card with 5-step progress, then the step body
  * and a footer with Previous / Next. `children` sits inside the form (id = `${slug}-form`).
  */
+/** Set by the Results page: step screens then render only their body, disabled, without breadcrumb, header or action bar. */
+export { ReadOnlyContext };
+
 export function WorkspacePage({ id, slug, children }: { id: string; slug: string; children: React.ReactNode }) {
   const router = useRouter();
+  const readOnly = React.useContext(ReadOnlyContext);
   const i = FORECAST_STEPS.findIndex((s) => s.slug === slug);
   const prev = FORECAST_STEPS[i - 1];
   const next = FORECAST_STEPS[i + 1];
   const formId = `${slug}-form`;
   const country = useActiveCountry();
+  if (readOnly) return <fieldset key={country} disabled className="m-0 flex min-w-0 flex-col gap-6 border-0 p-0">{children}</fieldset>;
   return (
     <FlowFrame>
       <div className="flex flex-wrap items-start justify-between gap-x-6">
@@ -409,6 +414,7 @@ export function ResultsPage({ id, children }: { id: string; children: React.Reac
     <FlowFrame>
       <div className="sticky top-0 z-20 -mx-5 mb-2 flex items-start justify-between gap-4 bg-white/90 px-5 pt-2 backdrop-blur lg:-mx-8 lg:px-8">
         <Breadcrumb trail={["Forecast Results"]} />
+        <CountryTabs />
         <div role="group" aria-label="Jump to step" className="inline-flex rounded-fx-sm bg-surface-hover p-1">
           {WORKSPACE_STEPS.map((s, i) => (
             <button key={s.slug} type="button" aria-pressed={active === s.slug} onClick={() => { setActive(s.slug); jump(s.slug); }} className={cn("rounded-fx-sm px-3 py-1 text-xs font-normal whitespace-nowrap text-ink-500", active === s.slug && "bg-white font-semibold text-ink-900 shadow-fx-xs")}>{i + 1}. {s.label}</button>
@@ -417,9 +423,9 @@ export function ResultsPage({ id, children }: { id: string; children: React.Reac
       </div>
       <div className="flex min-w-0 flex-col gap-10">
         <FlowHeader id={id} steps={WORKSPACE_STEPS} slug="" href={(t) => resultHref(id, t)} linkAll />
-        {children}
+        <ReadOnlyContext.Provider value>{children}</ReadOnlyContext.Provider>
       </div>
-      <ActionBar note="Calculated results, read-only. Change assumptions on the matching Input step.">
+      <ActionBar note="Read-only view of your inputs. Change assumptions on the matching Input step.">
         <Link href={stepHref(id, "volume-sku-segmentation")} className={buttonClass("prev")}>
           <Icon name="arrow-left" /> Back to Inputs
         </Link>

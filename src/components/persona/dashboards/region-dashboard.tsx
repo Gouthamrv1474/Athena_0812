@@ -36,7 +36,7 @@ const VERSION_DRAFT = {
     { id: "item-2", label: "Retail channel share rebalanced 30% → 33%", impact: "+$1.1M" },
     { id: "item-3", label: "Biosimilar competitor entry brought forward 2 months", impact: "-$3.4M" },
     { id: "item-4", label: "NSP floor price adjustment vs. originator benchmark", impact: "-$0.6M" },
-    { id: "item-5", label: "Pre-filled syringe SKU pack configuration update", impact: "$0M" },
+    { id: "item-5", label: "Pre-filled syringe selling unit pack configuration update", impact: "$0M" },
   ],
 };
 

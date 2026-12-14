@@ -4,7 +4,7 @@
  * This app has no database and no assumption tables. Forecast inputs,
  * assumptions, and outputs live as static TypeScript (forecast-data.ts and
  * the persona dashboards). These curves are illustrative shapes so the
- * comparison UI can filter by KPI, country, SKU, channel, and year.
+ * comparison UI can filter by KPI, country, Selling unit, channel, and year.
  */
 
 export const FY_MIN = 2024;
@@ -57,10 +57,10 @@ export const LEQ_FORMS = [
 ];
 
 export const SKUS = [
-  { id: "10mg", name: "SKU 1 - 10mg Oral", factor: 0.34 },
-  { id: "25mg", name: "SKU 2 - 25mg Vial", factor: 0.28 },
-  { id: "50mg", name: "SKU 3 - 50mg Prefilled", factor: 0.23 },
-  { id: "100mg", name: "SKU 4 - 100mg Infusion", factor: 0.15 },
+  { id: "10mg", name: "Selling unit 1 - 10mg Oral", factor: 0.34 },
+  { id: "25mg", name: "Selling unit 2 - 25mg Vial", factor: 0.28 },
+  { id: "50mg", name: "Selling unit 3 - 50mg Prefilled", factor: 0.23 },
+  { id: "100mg", name: "Selling unit 4 - 100mg Infusion", factor: 0.15 },
 ];
 
 /** Product-type routes from Market Segmentation. Weights differ so the chart follows the selected channel. */
@@ -340,7 +340,7 @@ export const FORECAST_DRIVERS: ForecastDriver[] = [
   },
   {
     group: "Demand & Price",
-    where: "Japan Sandoz TPC, SKU 1 - 10mg Oral, 2037",
+    where: "Japan Sandoz TPC, Selling unit 1 - 10mg Oral, 2037",
     from: "100",
     to: "91",
     href: "/forecast/sdz-ustekinumab/demand",
@@ -848,7 +848,7 @@ export function sensitivityCountries() {
   return COUNTRIES.filter((country) => names.has(country.name));
 }
 
-/** Tornado inputs for one country. Impacts scale with the selected SKU, channel, and KPI. */
+/** Tornado inputs for one country. Impacts scale with the selected selling unit, channel, and KPI. */
 export function buildSensitivity({
   countryId,
   sliceId,

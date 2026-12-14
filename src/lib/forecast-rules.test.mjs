@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { forecastWindow, lifecycleStage, missingMethodFields, validateIpDates, finalActionLabel, toSetupRole } from "./forecast-rules.ts";
+import { forecastWindow, lifecycleStage, missingMethodFields, validateIpDates, finalActionLabel, toSetupRole, canEditCatalog } from "./forecast-rules.ts";
 import { SCOPE_FIELDS, LIFECYCLE_FIELDS, MARKET_GRANULARITY, REGION_DEFAULTS } from "./setup-fields.ts";
 
 test("window runs from the start year to launch year + 10", () => {
@@ -27,6 +27,10 @@ test("IP dates need a date and both POS in 0-100, in D1 <= D2 <= D3 order", () =
   assert.equal(validateIpDates([ok[0], { ...ok[1], devPos: "120" }, ok[2]]).length, 1);
   assert.ok(validateIpDates([ok[2], ok[1], ok[0]]).some((e) => /D1 ≤ D2 ≤ D3/.test(e)));
   assert.equal(validateIpDates([ok[0], ok[1], { ...ok[2], date: "" }]).length, 1);
+});
+
+test("only CoE and co-owners add or rename", () => {
+  assert.deepEqual(["owner", "co-owner", "super-admin"].map((r) => canEditCatalog(r)), [false, true, true]);
 });
 
 test("owner assigns co-owners; co-owner and super admin create the forecast; unknown role is a co-owner", () => {

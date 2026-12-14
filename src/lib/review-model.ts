@@ -30,7 +30,7 @@ const fill = (value: string, count = 24) => Array(count).fill(value);
 
 /**
  * The input tables that exist under a configuration. Rows, values and labels follow the Forecast pages; the selections decide which tables apply:
- * Market Estimation methodology (Epidemiology or Volume), the segmentation options ticked in Setup, and SKU Split (the SKUs configured in Setup).
+ * Market Estimation methodology (Epidemiology or Volume), the segmentation options ticked in Setup, and selling unit split (the selling units configured in Setup).
  * The Forecast pages are static, so default values are the ones the pages load with. Launch Details restates the Launch & Lifecycle setup values.
  */
 export function buildTables(state: SetupState): TableDef[] {
@@ -136,7 +136,7 @@ export type StructuralChange = {
   by: string; at: string; reason: string;
 };
 export const STRUCTURAL_LABELS: Record<StructuralKind, string> = {
-  "setup-field-changed": "Field changed", "setup-option-added": "Option selected", "setup-option-removed": "Option unselected", "sku-added": "SKU added", "sku-removed": "SKU removed", "sku-modified": "SKU modified",
+  "setup-field-changed": "Field changed", "setup-option-added": "Option selected", "setup-option-removed": "Option unselected", "sku-added": "Selling unit added", "sku-removed": "Selling unit removed", "sku-modified": "Selling unit modified",
   "config-changed": "Selection changed", "event-added": "Event added",
 };
 export type ChangeNature = "added" | "removed" | "modified";
@@ -362,7 +362,7 @@ export function recordStructuralChange(version: ReviewVersion, input: Structural
     before = "Not in Market Events"; after = "Event added";
   } else {
     const sku = state.skus.find((item) => item.pack === input.subject);
-    if (input.kind === "sku-added" ? !!sku : !sku) throw new Error(input.kind === "sku-added" ? "That SKU already exists." : "That SKU does not exist.");
+    if (input.kind === "sku-added" ? !!sku : !sku) throw new Error(input.kind === "sku-added" ? "That selling unit already exists." : "That selling unit does not exist.");
     before = sku?.volume ?? "Not configured"; if (input.kind === "sku-removed") after = "Removed";
   }
   const change: StructuralChange = { id: `${version.id}:s${version.structural.length}`, kind: input.kind, page: input.fieldId === "sku-split" ? "demand" : input.page, fieldId: input.fieldId, subject: input.subject, before, after, by: user.name, at, reason: input.reason.trim() };
