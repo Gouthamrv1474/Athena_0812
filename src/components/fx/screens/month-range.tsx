@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { currentWindow } from "@/lib/edit-store";
+import { currentWindow, launchIndex } from "@/lib/edit-store";
 import type { ForecastWindow } from "@/lib/forecast-rules";
 import { Icon } from "../ui";
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -20,19 +20,20 @@ let range: Range = { preset: "all", start: 0, end: Infinity };
 const listeners = new Set<() => void>();
 const setRange = (r: Range) => { range = r; listeners.forEach((l) => l()); };
 const ALL: Range = range;
-const useRange = () => {
+/** `fromLaunch`: Demand and Revenue, whose months start at the Sandoz launch date instead of the model start. */
+const useRange = (fromLaunch = false) => {
   const r = React.useSyncExternalStore((cb) => { listeners.add(cb); return () => { listeners.delete(cb); }; }, () => range, () => ALL);
-  const n = forecastMonths().length;
+  const n = forecastMonths().length, lo = fromLaunch ? launchIndex() : 0;
   // The window can change when the setup dates change: keep the choice inside it.
-  return React.useMemo(() => (r.preset === "all" ? { ...r, start: 0, end: n - 1 } : { ...r, start: Math.min(r.start, n - 1), end: Math.min(r.end, n - 1) }), [r, n]);
+  return React.useMemo(() => (r.preset === "all" ? { ...r, start: lo, end: n - 1 } : { ...r, start: Math.max(lo, Math.min(r.start, n - 1)), end: Math.max(lo, Math.min(r.end, n - 1)) }), [r, n, lo]);
 };
 
 const span = (s: number, e: number) => `${forecastMonths()[s]} – ${forecastMonths()[e]}`;
-const presets = () => {
+const presets = (lo = 0) => {
   const n = forecastMonths().length;
   return [
-    { key: "all", label: `All ${n} months (${span(0, n - 1)})`, start: 0, end: n - 1 },
-    ...Array.from({ length: Math.ceil(n / 12) }, (_, y) => ({ key: `y${y + 1}`, label: `Year ${y + 1} (${span(y * 12, Math.min(y * 12 + 11, n - 1))})`, start: y * 12, end: Math.min(y * 12 + 11, n - 1) })),
+    { key: "all", label: `All ${n - lo} months (${span(lo, n - 1)})`, start: lo, end: n - 1 },
+    ...Array.from({ length: Math.ceil((n - lo) / 12) }, (_, y) => ({ key: `y${y + 1}`, label: `Year ${y + 1} (${span(lo + y * 12, Math.min(lo + y * 12 + 11, n - 1))})`, start: lo + y * 12, end: Math.min(lo + y * 12 + 11, n - 1) })),
   ];
 };
 
@@ -43,8 +44,8 @@ export function useVisibleMonths() {
 }
 
 /** The chosen window as a start index, a length and the calendar month and year of its first month, for screens that build years from it. */
-export function useMonthWindow() {
-  const r = useRange();
+export function useMonthWindow(fromLaunch = false) {
+  const r = useRange(fromLaunch);
   return React.useMemo(() => {
     const w = currentWindow(), first = w.startMonth + r.start;
     return { start: r.start, count: r.end - r.start + 1, startMonth: first % 12, startYear: w.startYear + Math.floor(first / 12) };
@@ -54,18 +55,18 @@ export function useMonthWindow() {
 const SEL = "cursor-pointer appearance-none bg-transparent pe-2 text-ink-800 focus-visible:outline-none";
 const CHIP = "relative inline-flex h-8 cursor-pointer items-center gap-2 rounded-fx-md border border-line-200 bg-surface-hover px-3 text-xs leading-4 font-medium text-ink-600 hover:bg-line-200 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-600";
 
-export function MonthRangeChip() {
-  const r = useRange();
+export function MonthRangeChip({ fromLaunch = false }: { fromLaunch?: boolean } = {}) {
+  const r = useRange(fromLaunch), lo = fromLaunch ? launchIndex() : 0;
   const pick = (key: string) => {
     if (key === "custom") return setRange({ ...r, preset: "custom" });
-    const p = presets().find((x) => x.key === key)!;
+    const p = presets(lo).find((x) => x.key === key)!;
     setRange({ preset: key, start: p.start, end: p.end });
   };
   const month = (label: string, value: number, onChange: (n: number) => void) => (
     <label className={CHIP}>
       <span>{label}</span>
       <select aria-label={`${label} month`} value={value} onChange={(e) => onChange(+e.target.value)} className={SEL}>
-        {forecastMonths().map((m, i) => <option key={m} value={i}>{m}</option>)}
+        {forecastMonths().map((m, i) => i >= lo && <option key={m} value={i}>{m}</option>)}
       </select>
       <Icon name="chevron-grey" className="pointer-events-none" />
     </label>
@@ -76,7 +77,7 @@ export function MonthRangeChip() {
         <Icon name="calendar-blue" className="pointer-events-none" />
         <span>Months:</span>
         <select aria-label="Month range" value={r.preset} onChange={(e) => pick(e.target.value)} className={SEL}>
-          {presets().map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
+          {presets(lo).map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
           <option value="custom">Custom range…</option>
         </select>
         <Icon name="chevron-grey" className="pointer-events-none" />

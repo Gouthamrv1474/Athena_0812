@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from "react";
-import { DEFAULT_HORIZON_MONTHS, forecastWindow, type ForecastWindow } from "./forecast-rules";
+import { DEFAULT_HORIZON_MONTHS, DEFAULT_LAUNCH, forecastWindow, type ForecastWindow } from "./forecast-rules";
 
 /**
  * Input-sheet edits shared with Results. Each calendar GranularMatrix publishes its monthly values per row
@@ -41,6 +41,12 @@ export function currentWindow(): ForecastWindow {
   const key = `${start}|${launch}|${months}`;
   if (win?.key !== key) win = { ...forecastWindow(start, launch, months), key };
   return win;
+}
+
+/** Index in the forecast window of the Sandoz launch month: Demand and Revenue start there. */
+export function launchIndex(): number {
+  const w = currentWindow(), m = /^(\d{4})-(\d{2})/.exec(fieldEdits["sandoz-launch-date"]?.value ?? DEFAULT_LAUNCH)!;
+  return Math.min(Math.max((+m[1] - w.startYear) * 12 + +m[2] - 1 - w.startMonth, 0), w.months - 1);
 }
 
 /** Setup fields the user changed from their loaded (SANITY or default) value, shown on Results. */

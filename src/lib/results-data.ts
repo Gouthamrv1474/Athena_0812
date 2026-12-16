@@ -50,7 +50,7 @@ export function getResults(scenario: Scenario = "base", factor: (name: string, y
           { label: "Scenario", value: scenarioName },
           { label: "Forecast horizon", value: `${years[0]} to ${years[years.length - 1]}` },
           { label: "Sandoz volume, total", value: `${o.reduce((t, x) => t + x.volume, 0).toLocaleString("en-US")} k units` },
-          { label: `Net sales, ${years[years.length - 1]}`, value: `${cur} ${o[o.length - 1].netSales} m` },
+          { label: `Sandoz net sales, ${years[years.length - 1]}`, value: `${cur} ${o[o.length - 1].netSales} m` },
         ] }],
       },
       "volume-sku-segmentation": {
@@ -101,8 +101,8 @@ export function getResults(scenario: Scenario = "base", factor: (name: string, y
         note: "Revenue after gross-to-net.",
         sections: [
           { kind: "series", title: "Revenue Estimation", perSku: true, rows: [
-            series("Gross sales", `${cur} m`, (x) => x.gross),
-            series("Net sales", `${cur} m`, (x) => x.netSales),
+            series("Sandoz gross sales", `${cur} m`, (x) => x.gross),
+            series("Sandoz net sales", `${cur} m`, (x) => x.netSales),
             series("Gross-to-net", "%", (x) => (1 - x.netSales / x.gross) * 100, true),
             series("Gross margin", `${cur} m`, (x) => x.netSales - (cogs * x.volume) / 1000),
           ] },

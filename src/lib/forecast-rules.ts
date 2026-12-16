@@ -81,10 +81,11 @@ export function parseSeries(text: string): number[] {
 
 /** Market event: name, start date, time to peak, impact and probability. Probability is only collected; it is not applied to the curve yet. */
 export type MarketEvent = { name: string; start: string; ttp: string; impact: string; probability: string };
-export function validateEvent(e: MarketEvent): string[] {
+export function validateEvent(e: MarketEvent, launch?: string): string[] {
   const errors: string[] = [];
   if (!e.name.trim()) errors.push("Enter an event name.");
   if (!e.start) errors.push("Enter a start date.");
+  else if (launch && e.start < launch) errors.push("Start date can't be before the Sandoz launch date.");
   if (e.impact.trim() === "" || !Number.isFinite(+e.impact)) errors.push("Impact must be a number.");
   if (e.probability.trim() === "" || !Number.isFinite(+e.probability) || +e.probability < 0 || +e.probability > 100) errors.push("Probability must be 0 to 100.");
   return errors;

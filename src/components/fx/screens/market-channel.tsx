@@ -3,10 +3,10 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { Field, MultiSelect } from "../form";
-import { DEFAULT_SEGMENTS, groupSelected, segKey, setSegments, useSegments, type SegmentGroup } from "../segment-store";
+import { CUSTOM, DEFAULT_SEGMENTS, groupSelected, segKey, setSegments, useSegments, type SegmentGroup } from "../segment-store";
 import { useCatalogRole } from "../use-role";
 import { CATALOG_LOCK_HINT } from "@/lib/forecast-rules";
-import { useCountries } from "../country-tabs";
+import { CountryTabs, useCountries } from "../country-tabs";
 import { useCountryConfigs } from "../country-config-store";
 import { typesFor } from "@/lib/country-config";
 import { CellInput, Chip, Icon, PlainButton } from "../ui";
@@ -16,7 +16,6 @@ import { CellInput, Chip, Icon, PlainButton } from "../ui";
 // The design shows "Product Type" as indeterminate even though both children are checked.
 const DEFAULT_INDET = ["Product Type"];
 
-const CUSTOM = "Custom"; // type option that reveals the user-defined categories
 const checkbox = "size-4 m-0 accent-brand-600";
 const row = "flex min-h-9 items-center gap-2 text-sm leading-5 text-ink-800";
 
@@ -38,27 +37,25 @@ function TreeCheck({ label, checked, indeterminate, onChange }: { label: string;
 
 const CustomBadge = () => <span className="rounded-fx-sm bg-violet-100 px-2 py-0.5 text-[11px] leading-4 font-bold text-violet-700">Custom</span>;
 
-/** With `selection` + `onSelection` the ticks belong to the caller (one page's own choice); categories stay shared. */
-export function SegmentationSection({ selection, onSelection }: { selection?: string[]; onSelection?: (c: string[]) => void } = {}) {
+/** Segmentation is chosen per country (tabs): its types in priority order, then the options ticked under each type. */
+export function SegmentationSection({ extra = false, tree = true }: { extra?: boolean; tree?: boolean } = {}) {
   const { canEdit } = useCatalogRole();
-  const global = useSegments();
-  const checkedList = selection ?? global.checked;
-  const seg = { ...global, checked: checkedList };
+  const seg = useSegments();
   const { groups } = seg;
-  const commit = (next: { groups: SegmentGroup[]; checked: string[] }) => {
-    if (onSelection) { setSegments({ groups: next.groups, checked: global.checked }); onSelection(next.checked); } else setSegments(next);
-  };
-  const checked = React.useMemo(() => new Set(checkedList), [checkedList]);
+  const commit = (next: { groups: SegmentGroup[]; checked: string[] }) => setSegments({ ...seg, ...next });
+  const checked = React.useMemo(() => new Set(seg.checked), [seg.checked]);
   const [indet, setIndet] = React.useState(() => new Set(DEFAULT_INDET));
   const [collapsed, setCollapsed] = React.useState<Set<string>>(() => new Set());
   const [query, setQuery] = React.useState("");
-  // Each country starts with its own default segment types (Country Configuration); the owner only picks among the available ones.
-  const { geo, bulk } = useCountries();
-  const cfg = typesFor(useCountryConfigs(), [...geo, ...bulk]);
-  const cfgKey = `${cfg.defaults}|${cfg.available}`;
-  const [picked, setPicked] = React.useState<{ key: string; types: string[] } | null>(null);
-  const types: string[] = picked?.key === cfgKey ? picked.types : cfg.defaults.length ? cfg.defaults : []; // a changed country set goes back to the defaults
-  const setTypes = (t: string[]) => setPicked({ key: cfgKey, types: t });
+  // Each country starts with its own default segmentation types (Country Configuration, aligned later); the owner picks among the available ones.
+  const { active: country } = useCountries();
+  const cfg = typesFor(useCountryConfigs(), [country]);
+  const cfgKey = `${country}|${cfg.available}`;
+  const demandTypes: string[] = seg.types[country] ?? cfg.defaults;
+  const types: string[] = extra ? seg.extra?.[country] ?? [] : demandTypes;
+  const setTypes = (t: string[]) => setSegments(extra ? { ...seg, extra: { ...seg.extra, [country]: t } } : { ...seg, types: { ...seg.types, [country]: t } });
+  const typeOptions = [...cfg.available, CUSTOM].filter((t) => !extra || !demandTypes.includes(t));
+  const move = (i: number, d: number) => { const t = [...types]; [t[i], t[i + d]] = [t[i + d], t[i]]; setTypes(t); };
   const [draft, setDraft] = React.useState<Draft | null>(null);
 
   const root = React.useRef<HTMLDivElement>(null);
@@ -212,11 +209,23 @@ export function SegmentationSection({ selection, onSelection }: { selection?: st
   return (
       <div ref={root} className="contents">
         <div className="flex flex-col gap-1.5">
-          <h2 className="mb-1.5 text-xs leading-4 font-bold text-navy-600 ">Market Segmentation</h2>
+          <h2 className="mb-1.5 text-xs leading-4 font-bold text-navy-600 ">{extra ? "Extra hierarchy (Revenue Estimation only)" : "Market Segmentation"}</h2>
+          <CountryTabs />
           <Field id="f-segment-type" label="Select Type(s)" className="gap-1.5">
-            <MultiSelect key={cfgKey} id="f-segment-type" name="segment-type" options={[...cfg.available, CUSTOM]} defaultValue={types} onChange={setTypes} />
+            <MultiSelect key={`${cfgKey}|${extra}`} id="f-segment-type" name="segment-type" options={typeOptions} defaultValue={types} onChange={setTypes} />
           </Field>
-          <p className="text-[11px] leading-4 text-ink-500">Choose how the market is segmented for cost benchmarking.</p>
+          {types.length > 1 && (
+            <ol aria-label="Segmentation order" className="flex flex-wrap items-center gap-2 text-xs text-ink-800">
+              {types.map((t, i) => (
+                <li key={t} className="inline-flex items-center gap-1 rounded-fx-md border border-line-200 bg-surface-sunken px-2 py-1">
+                  {i + 1}. {t}
+                  <PlainButton aria-label={`Move ${t} earlier`} disabled={i === 0} onClick={() => move(i, -1)}><Icon name="chevron-up" /></PlainButton>
+                  <PlainButton aria-label={`Move ${t} later`} disabled={i === types.length - 1} onClick={() => move(i, 1)}><Icon name="chevron-up" className="rotate-180" /></PlainButton>
+                </li>
+              ))}
+            </ol>
+          )}
+          <p className="text-[11px] leading-4 text-ink-500">Pick the segmentation per country and set its priority with the arrows: {extra ? "These levels are added below the Demand hierarchy on Revenue Estimation only." : "Demand and Revenue tables are split in this order."}</p>
         </div>
 
         <ul aria-label="Selected segments" className="flex flex-wrap gap-2">
@@ -227,7 +236,7 @@ export function SegmentationSection({ selection, onSelection }: { selection?: st
           ))}
         </ul>
 
-        <div className="overflow-hidden rounded-fx-md border border-line-200 bg-white shadow-fx-sm">
+        {tree && <div className="overflow-hidden rounded-fx-md border border-line-200 bg-white shadow-fx-sm">
           <div className="flex h-10 items-center gap-4 border-b border-surface-hover px-4">
             <Icon name="search" />
             <input
@@ -243,14 +252,6 @@ export function SegmentationSection({ selection, onSelection }: { selection?: st
           <div className="h-[15rem] overflow-y-auto px-4 py-2">
             <ul className="flex flex-col">
               {groups.map((g, i) => !g.custom && types.includes(g.name) && renderGroup(g, i))}
-              {types.includes("Sub-national or Provinces") && (!q || "sub-national or provinces".includes(q)) && (
-                <li className={row}>
-                  <Icon name="minus" />
-                  <label className="flex cursor-pointer items-center gap-2">
-                    <input type="checkbox" className={checkbox} /> Sub-national or Provinces
-                  </label>
-                </li>
-              )}
               {types.includes(CUSTOM) && groups.map((g, i) => g.custom && renderGroup(g, i))}
               {draft?.idx === -1 && renderDraft()}
             </ul>
@@ -265,7 +266,7 @@ export function SegmentationSection({ selection, onSelection }: { selection?: st
             <Icon name="plus" />
             Add Custom Category
           </button>
-        </div>
+        </div>}
 
       </div>
   );

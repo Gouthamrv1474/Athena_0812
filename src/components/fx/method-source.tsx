@@ -14,7 +14,7 @@ const textarea = cn(CONTROL, "h-20 py-2 leading-5");
  * TODO: store them with the version history (review-model) once Create Forecast saves versions.
  * TODO: the chosen data source drives the back-end pull; it is not connected, so `onSourceChange` is only a hook for it.
  */
-export function MethodSourceFields({ prefix, step, assumption, methodologies, onSourceChange }: { prefix: string; step: string; assumption: string; methodologies: string[]; onSourceChange?: (source: string) => void }) {
+export function MethodSourceFields({ prefix, step, assumption, methodologies, fixedMethodology, onSourceChange }: { prefix: string; step: string; assumption: string; methodologies: string[]; fixedMethodology?: string; onSourceChange?: (source: string) => void }) {
   const get = (k: string) => getFieldEdit(`${prefix}-${k}`)?.value ?? "";
   const [source, setSource] = React.useState(() => get("data-source"));
   const [chosen, setChosen] = React.useState<Record<string, string>>(() => ({ methodology: get("methodology"), "data-source": get("data-source") }));
@@ -32,10 +32,17 @@ export function MethodSourceFields({ prefix, step, assumption, methodologies, on
       </div>
     </Field>
   );
+  // A methodology chosen elsewhere is shown here as is (read-only) and kept in the edit store.
+  React.useEffect(() => {
+    if (fixedMethodology && get("methodology") !== fixedMethodology) save("methodology", "Methodology", fixedMethodology);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fixedMethodology]);
   return (
     <fieldset className="mx-4 grid gap-4 rounded-fx-lg border border-line-200 bg-surface-sunken p-4 md:grid-cols-2">
       <legend className="px-1 text-xs leading-4 font-bold text-ink-900">{assumption}: methodology, data source and rationale</legend>
-      {select("methodology", "Methodology", methodologies.includes("Other") ? methodologies : [...methodologies, "Other"])}
+      {fixedMethodology
+        ? <Field id={`${prefix}-methodology`} label="Methodology"><input id={`${prefix}-methodology`} readOnly value={fixedMethodology} className={cn(CONTROL, "truncate")} /></Field>
+        : select("methodology", "Methodology", methodologies.includes("Other") ? methodologies : [...methodologies, "Other"])}
       {select("data-source", "Data source", DATA_SOURCES, (v) => { setSource(v); onSourceChange?.(v); })}
       <Field id={`${prefix}-rationale`} label="Rationale" className="md:col-span-2">
         <textarea id={`${prefix}-rationale`} name={`${prefix}-rationale`} defaultValue={get("rationale")} onChange={(e) => save("rationale", "Rationale", e.target.value)} placeholder="Why this methodology and source? Kept for audit and for tracking how the forecast changes." className={textarea} />

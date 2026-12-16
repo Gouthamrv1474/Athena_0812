@@ -8,6 +8,7 @@ import { fmtDate } from "@/lib/display";
 import { Badge, Button, Callout, CellInput, DataCard, Icon, PlainButton, td, th } from "../ui";
 import { validateEvent, type MarketEvent } from "@/lib/forecast-rules";
 import { DEFAULT_LAUNCH } from "@/lib/forecast-rules";
+import { getFieldEdit } from "@/lib/edit-store";
 
 // TODO: Probability is only collected. The probability-adjusted curve logic comes from the Sandoz users and is not applied to the curve yet.
 const EMPTY: MarketEvent = { name: "", start: DEFAULT_LAUNCH, ttp: "12", impact: "", probability: "" };
@@ -44,7 +45,7 @@ export function MarketEventsScreen({ id }: { id: string }) {
   const [errors, setErrors] = React.useState<string[]>([]);
 
   const submit = () => {
-    const errs = validateEvent(draft);
+    const errs = validateEvent(draft, getFieldEdit("sandoz-launch-date")?.value ?? DEFAULT_LAUNCH);
     setErrors(errs);
     if (errs.length) return;
     setEvents(editing === -1 ? [...events, draft] : events.map((x, j) => (j === editing ? draft : x)));

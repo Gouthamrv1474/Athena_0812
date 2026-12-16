@@ -9,11 +9,14 @@ import { ReadOnlyContext, WorkspacePage } from "@/components/fx/chrome";
 import { SELLING_UNITS, splitError, splitWeights } from "@/lib/selling-units";
 import { getResults, skuRows } from "@/lib/results-data";
 import { currencyFor } from "@/lib/currency";
-import { getEdit, publishEdits, useFieldValue } from "@/lib/edit-store";
+import { getEdit, launchIndex, publishEdits, useFieldValue } from "@/lib/edit-store";
 import { forecastMonths, MonthRangeChip } from "./month-range";
 import { GranularMatrix, toGranularRows, type GranularRow } from "./granular-matrix";
 import { setSplitPct, setSplitValue, useSplitPct } from "./sku-split-parts";
-import { segKey, useSegments } from "../segment-store";
+import { segmentLabels, useSegments } from "../segment-store";
+import { useActiveCountry } from "../country-tabs";
+import { useCountryConfigs } from "../country-config-store";
+import { typesFor } from "@/lib/country-config";
 import { SegmentationSection } from "./market-channel";
 
 const METHODS = ["Cost Plus Approach", "Originator Benchmark"];
@@ -39,7 +42,7 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(
 
 /** Standard input sheet for Demand & Revenue: opens at Yearly and opens up to Monthly on demand, over the chosen month range. */
 function Matrix({ prefix, rows, ver }: { prefix: string; rows: GranularRow[]; ver: number }) {
-  return <GranularMatrix key={`${ver}|${rows.map((r) => r.name).join("|")}`} caption={prefix} rows={rows} monthCount={120} calendar />;
+  return <GranularMatrix key={`${ver}|${rows.map((r) => r.name).join("|")}`} caption={prefix} rows={rows} monthCount={120} calendar fromLaunch />;
 }
 
 /** One block of rows: a market segment (or "All") and, with selling unit split, one selling unit. */
@@ -163,8 +166,8 @@ function SearchField({ id, label, lg, children, ...props }: React.InputHTMLAttri
   );
 }
 
-/** Each page keeps its own selling units and segments (Demand and Revenue are separate); nothing shows until it is added. */
-const ADDED: Record<"demand" | "revenue", { skus: string[]; segs: string[]; picks: string[] | null }> = { demand: { skus: [], segs: [], picks: null }, revenue: { skus: [], segs: [], picks: null } };
+/** Each page keeps its own selling units. Market segments come from the Setup selection for the active country, so Demand and Revenue always match. */
+const ADDED: Record<"demand" | "revenue", { skus: string[] }> = { demand: { skus: [] }, revenue: { skus: [] } };
 function EstimationScreen({ id, kind }: { id: string; kind: "demand" | "revenue" }) {
   const seg = useSegments();
   const [method, setMethod] = React.useState(METHODS[1]); // Originator Benchmark is the default
@@ -180,26 +183,28 @@ function EstimationScreen({ id, kind }: { id: string; kind: "demand" | "revenue"
   const pickUnits = (names: string[]) => { setDraft(names); setPct(evenPct(names)); };
   const pctError = splitError(draft.map((n) => Number(pct[n] ?? "")));
   const [query, setQuery] = React.useState("");
-  // Ticked segments from the picker: the sub-category name, or the category itself when it has none.
-  const [pick, setPick] = React.useState<string[]>([]);
-  const ticked = () => seg.groups.flatMap((g) => (g.leaves.length ? g.leaves.filter((l) => pick.includes(segKey(g.name, l))) : pick.includes(g.name) ? [g.name] : []));
   const isRev = kind === "revenue";
+  const country = useActiveCountry();
+  const cfg = typesFor(useCountryConfigs(), [country]);
+  const demandTypes = seg.types[country] ?? cfg.defaults;
+  const extraTypes = seg.extra?.[country] ?? [];
+  const segList = segmentLabels(seg, isRev ? [...demandTypes, ...extraTypes] : demandTypes);
   const title = isRev ? "Price Inputs" : "Demand Estimation";
   const prefix = isRev ? "rev" : "dem";
   const cur = currencyFor(useFieldValue("geography", "Canada"));
   const metrics = isRev ? revenueRows(cur, method) : DEMAND;
   // Hierarchy: market segment, then selling unit, then the metrics.
-  const sheets: Sheet[] = (added.segs.length ? added.segs : [""]).flatMap((seg) =>
+  const sheets: Sheet[] = (segList.length ? segList : [""]).flatMap((seg) =>
     (withSkus ? chosen : [undefined]).map((sku) => {
-      const prefixOf = [prefix, ...(seg || sku ? [seg && slug(seg), sku && slug(sku.n)].filter(Boolean) : ["all"])].join("-");
+      const prefixOf = [prefix, slug(country), ...(seg || sku ? [seg && slug(seg), sku && slug(sku.n)].filter(Boolean) : ["all"])].join("-");
       return { seg, sku, prefix: prefixOf, rows: toGranularRows(prefixOf, metrics) };
     }),
   );
   const [ver, setVer] = React.useState(0);
   const [note, setNote] = React.useState("");
-  const months = forecastMonths();
+  const lo = launchIndex(), months = forecastMonths().slice(lo); // Demand and Revenue start at the Sandoz launch date
   const allRows = sheets.flatMap((s) => s.rows.map((r) => ({ s, r })));
-  const valuesOf = (r: GranularRow) => getEdit(r.name)?.values ?? months.map(() => r.value);
+  const valuesOf = (r: GranularRow) => getEdit(r.name)?.values.slice(lo) ?? months.map(() => r.value);
   const toCsv = (withData: boolean) => ["Row," + months.join(","), ...allRows.map(({ s, r }) => [`"${csvLabel(s, r)}"`, ...(withData ? valuesOf(r) : months.map(() => r.value))].join(","))].join(nl);
   const upload = async (file: File) => {
     const found = new Map(allRows.map(({ s, r }) => [csvLabel(s, r).toLowerCase(), r]));
@@ -209,7 +214,7 @@ function EstimationScreen({ id, kind }: { id: string; kind: "demand" | "revenue"
       const row = m && found.get(m[1].trim().toLowerCase());
       if (!row) return;
       const nums = m[2].split(",").map((c) => (c.trim() === "" ? NaN : Number(c)));
-      edits[row.name] = { base: row.value, values: months.map((_, i) => (Number.isFinite(nums[i]) && nums[i] >= 0 ? nums[i] : valuesOf(row)[i])) };
+      edits[row.name] = { base: row.value, values: [...(getEdit(row.name)?.values.slice(0, lo) ?? Array(lo).fill(row.value)), ...months.map((_, i) => (Number.isFinite(nums[i]) && nums[i] >= 0 ? nums[i] : valuesOf(row)[i]))] };
     });
     const n = Object.keys(edits).length;
     if (n) { publishEdits(edits); setVer((v) => v + 1); }
@@ -219,7 +224,7 @@ function EstimationScreen({ id, kind }: { id: string; kind: "demand" | "revenue"
   const segs = [...new Set(sheets.map((x) => x.seg))];
   const [segTab, setSegTab] = React.useState("");
   const curSeg = segs.includes(segTab) ? segTab : segs[0];
-  const [dialog, setDialog] = React.useState<null | "sku" | "segment">(null);
+  const [dialog, setDialog] = React.useState<null | "sku" | "segment" | "extra">(null);
   const [pending, setPending] = React.useState<string | null>(null);
   const close = () => setDialog(null);
 
@@ -228,16 +233,17 @@ function EstimationScreen({ id, kind }: { id: string; kind: "demand" | "revenue"
     <WorkspacePage id={id} slug={kind}>
       {!readOnly && <aside aria-label="Add selling units and market segmentation" className="flex flex-col gap-4 rounded-fx-lg border border-brand-border bg-brand-50 px-[17px] py-[17px]">
         {[
-          { h: "Do you want to split by market segment?", p: added.segs.length ? `Added: ${added.segs.join(", ")}. Each metric is split by these segments.` : "Add, edit and select the market segments (Product Type, Payer, Procurement and more). Each metric is then split by segment.", b: added.segs.length ? "Edit Market Segmentation" : "Add Market Segmentation", d: "segment" as const },
+          { h: "Do you want to split by market segment?", p: segList.length ? `${country}: ${segList.length} segments (${demandTypes.join(" > ")}). Each metric is split by these segments${isRev ? ", as set on Demand Estimation" + (extraTypes.length ? `, plus extra hierarchy: ${extraTypes.join(" > ")}.` : ".") : "."}` : "Add, edit and select the market segments (Product Type, Payer, Procurement and more). Each metric is then split by segment.", b: segList.length ? "Edit Market Segmentation" : "Add Market Segmentation", d: "segment" as const },
+          { h: "Do you want to split by market segment?", p: extraTypes.length ? `${country}: extra levels ${extraTypes.join(" > ")} are added below the Demand hierarchy. They are not shown on Demand Estimation.` : "Add more hierarchy levels (for example Procurement or Molecule) to split revenue further. These are used on Revenue Estimation only and are not shown on Demand Estimation.", b: extraTypes.length ? "Edit extra hierarchy" : "Add extra hierarchy", d: "extra" as const },
           { h: "Do you want selling unit split?", p: "Selling unit split allows aggregated demand volume to be calculated based on individual selling unit product pack sizes. Add selling units to proceed with selling unit-level estimation.", b: withSkus ? "Edit selling units" : "Add selling units", d: "sku" as const },
-        ].map((x) => (
+        ].filter((x) => (isRev ? x.d !== "segment" : x.d !== "extra")).map((x) => (
           <div key={x.d} className="flex flex-wrap items-center gap-3.5">
             <span className="flex size-9 flex-none items-center justify-center"><Icon name="callout-archive" /></span>
             <div className="flex min-w-48 flex-1 flex-col gap-1">
               <h2 className="text-xs leading-4 font-bold text-brand-800">{x.h}</h2>
               <p className="text-xs leading-[19.5px] text-ink-600">{x.p}</p>
             </div>
-            <Button sm className="ms-auto" onClick={() => { if (x.d === "sku") { setDraft(added.skus); setPct(added.skus.length ? Object.fromEntries(SKUS.filter((k) => added.skus.includes(k.n)).map((k) => [k.n, String(saved[SKUS.indexOf(k)])])) : {}); setQuery(""); } else setPick(added.picks ?? []); setDialog(x.d); }}>{x.b}</Button>
+            <Button sm className="ms-auto" onClick={() => { if (x.d === "sku") { setDraft(added.skus); setPct(added.skus.length ? Object.fromEntries(SKUS.filter((k) => added.skus.includes(k.n)).map((k) => [k.n, String(saved[SKUS.indexOf(k)])])) : {}); setQuery(""); } setDialog(x.d); }}>{x.b}</Button>
             {x.d === "sku" && withSkus && <Button variant="secondary" sm onClick={() => { update({ skus: [] }); setSplitValue("no"); }}>Reset selling units</Button>}
           </div>
         ))}
@@ -251,7 +257,7 @@ function EstimationScreen({ id, kind }: { id: string; kind: "demand" | "revenue"
             {isRev && <MethodChip value={method} onChange={setPending} />}
           </div>
           <div className={ACTIONS}>
-            <MonthRangeChip />
+            <MonthRangeChip fromLaunch />
             <Button variant="tonal" sm onClick={() => download(`${kind}-export.csv`, toCsv(true))}><Icon name="download" />Export</Button>
             <label className={cn(buttonClass("tonal", true), "cursor-pointer")}>
               <Icon name="download" />Upload CSV
@@ -349,9 +355,19 @@ function EstimationScreen({ id, kind }: { id: string; kind: "demand" | "revenue"
         onClose={close}
         title="Add Market Segmentation"
         className="w-[min(40rem,calc(100%-2rem))]"
-        footer={<Button variant="dark" onClick={() => { update({ segs: ticked(), picks: pick }); close(); }}>Add to {title} <Icon name="check" /></Button>}
+        footer={<Button variant="dark" onClick={close}>Update {title} <Icon name="check" /></Button>}
       >
-        <SegmentationSection selection={pick} onSelection={setPick} />
+        <SegmentationSection />
+      </Dialog>
+
+      <Dialog
+        open={dialog === "extra"}
+        onClose={close}
+        title="Add extra hierarchy (Revenue only)"
+        className="w-[min(40rem,calc(100%-2rem))]"
+        footer={<Button variant="dark" onClick={close}>Update {title} <Icon name="check" /></Button>}
+      >
+        <SegmentationSection extra />
       </Dialog>
 
       <Dialog

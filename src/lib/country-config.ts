@@ -30,5 +30,5 @@ export const configFor = (all: CountryConfigs, country: string): CountryConfig =
 export function typesFor(all: CountryConfigs, countries: string[]): { defaults: SegmentType[]; available: SegmentType[] } {
   const cfgs = (countries.length ? countries : [""]).map((c) => configFor(all, c));
   const pick = (get: (c: CountryConfig) => SegmentType[]) => SEGMENT_TYPES.filter((t) => cfgs.some((c) => get(c).includes(t)));
-  return { defaults: pick((c) => c.defaults), available: pick((c) => [...c.defaults, ...c.optional]) };
+  return { defaults: pick((c) => c.defaults), available: [...SEGMENT_TYPES] } // every type is offered; the country's defaults are pre-selected;
 }

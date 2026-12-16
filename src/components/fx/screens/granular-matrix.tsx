@@ -58,8 +58,8 @@ type Pending = { row: number; node: PeriodNode; target: number };
  * the month-range chip. Every month of the window is kept, so narrowing or widening the range never loses an edit.
  * Without it, the sheet covers `monthCount` months from January 2026.
  */
-export function GranularMatrix({ caption, rows, monthCount, total, calendar }: { caption: string; rows: readonly GranularRow[]; monthCount: number; total?: GranularTotal; calendar?: boolean }) {
-  const win = useMonthWindow();
+export function GranularMatrix({ caption, rows, monthCount, total, calendar, fromLaunch }: { caption: string; rows: readonly GranularRow[]; monthCount: number; total?: GranularTotal; calendar?: boolean; fromLaunch?: boolean }) {
+  const win = useMonthWindow(fromLaunch);
   const capacity = calendar ? currentWindow().months : monthCount;
   const offset = calendar ? win.start : 0;
   const count = calendar ? win.count : monthCount;

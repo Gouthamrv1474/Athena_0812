@@ -457,7 +457,7 @@ function VolumeView() {
   return (
     <ShortlistContext.Provider value={shortlist}>
       <HistoricalInput actuals={actuals} setActuals={setActuals} />
-      <MethodSourceFields prefix="hist-volume" step="market-estimation" assumption="Historical market volume" methodologies={VOLUME_METHODS} />
+      <MethodSourceFields prefix="hist-volume" step="market-estimation" assumption="Historical market volume" methodologies={VOLUME_METHODS} fixedMethodology={METHODS.vol} />
       <div className="flex flex-wrap items-center justify-between gap-3 px-4">
         <h3 className="text-sm leading-5 font-bold text-ink-900">Trending techniques ({showAll ? "all" : "best fits, CAGR and Custom"})</h3>
         <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-ink-800">
@@ -520,7 +520,6 @@ export function MarketEstimationScreen({ id }: { id: string }) {
           <span className="font-bold text-brand-800">Methodology: {METHODS[method]}.</span> {readOnly ? "Only this method feeds the forecast." : "This is the default for deriving these assumptions. You can change it at any time."}
         </span>
       </p>
-      {!readOnly && <Button variant="tonal" sm aria-haspopup="dialog" onClick={() => setConfig(true)}>Change methodology</Button>}
     </div>
   );
   const about = (
@@ -546,7 +545,7 @@ export function MarketEstimationScreen({ id }: { id: string }) {
           </MatrixBar>
           {methodNote}
           <GranularMatrix caption="Epidemiology inputs by month" rows={EPI_GRANULAR} monthCount={120} calendar />
-          <MethodSourceFields prefix="epi" step="market-estimation" assumption="Epidemiology inputs" methodologies={EPI_METHODS} />
+          <MethodSourceFields prefix="epi" step="market-estimation" assumption="Epidemiology inputs" methodologies={EPI_METHODS} fixedMethodology={METHODS.epi} />
           {about}
         </div>
       ) : (

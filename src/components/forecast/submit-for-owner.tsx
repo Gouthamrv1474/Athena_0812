@@ -21,7 +21,7 @@ export function SubmitForOwnerButton({ forecastId }: { forecastId: string }) {
         router.push("/");
       }}
     >
-      Review &amp; submit
+      Submit
     </button>
   );
 }
