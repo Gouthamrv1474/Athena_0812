@@ -25,7 +25,7 @@ const r1 = (n: number) => Math.round(n * 10) / 10;
 /** `factor(rowName, year)` is how far the user's Input edits moved a row from its loaded value (1 = untouched). */
 export function getResults(scenario: Scenario = "base", factor: (name: string, year: string) => number = () => 1, cur = "USD"): Results {
   // Edited inputs flow through: epidemiology rates scale patients and market volume, Sandoz Share scales share, volume and sales.
-  const epi = (y: string) => ["epi-dx-rate", "epi-tx-rate", "epi-eligibility", "epi-compliance"].reduce((t, n) => t * factor(n, y), 1);
+  const epi = (y: string) => ["epi-population", "epi-diagnosis-rate-dx", "epi-treatment-rate-tx", "epi-filter-*", "epi-treatment-category-class-share", "epi-product-share", "epi-compliance"].reduce((t, n) => t * factor(n, y), 1);
   const o = OUTPUTS[scenario].map((x) => {
     const f = factor("dem-all-sandoz-share", x.year);
     return { ...x, share: x.share * f, volume: x.volume * f, netSales: x.netSales * f, gross: x.gross * f };

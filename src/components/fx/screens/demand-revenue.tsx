@@ -233,8 +233,8 @@ function EstimationScreen({ id, kind }: { id: string; kind: "demand" | "revenue"
     <WorkspacePage id={id} slug={kind}>
       {!readOnly && <aside aria-label="Add selling units and market segmentation" className="flex flex-col gap-4 rounded-fx-lg border border-brand-border bg-brand-50 px-[17px] py-[17px]">
         {[
-          { h: "Do you want to split by market segment?", p: segList.length ? `${country}: ${segList.length} segments (${demandTypes.join(" > ")}). Each metric is split by these segments${isRev ? ", as set on Demand Estimation" + (extraTypes.length ? `, plus extra hierarchy: ${extraTypes.join(" > ")}.` : ".") : "."}` : "Add, edit and select the market segments (Product Type, Payer, Procurement and more). Each metric is then split by segment.", b: segList.length ? "Edit Market Segmentation" : "Add Market Segmentation", d: "segment" as const },
-          { h: "Do you want to split by market segment?", p: extraTypes.length ? `${country}: extra levels ${extraTypes.join(" > ")} are added below the Demand hierarchy. They are not shown on Demand Estimation.` : "Add more hierarchy levels (for example Procurement or Molecule) to split revenue further. These are used on Revenue Estimation only and are not shown on Demand Estimation.", b: extraTypes.length ? "Edit extra hierarchy" : "Add extra hierarchy", d: "extra" as const },
+          { h: "Do you want to split by market segment?", p: segList.length ? `${country}: ${segList.length} segments (${demandTypes.join(" > ")}). Each metric is split by these segments${isRev ? ", as set on Demand Estimation" + (extraTypes.length ? `, plus extra hierarchy: ${extraTypes.join(" > ")}.` : ".") : "."}` : "Add, edit and select the market segments. Each metric is then split by segment.", b: segList.length ? "Edit Market Segmentation" : "Add Market Segmentation", d: "segment" as const },
+          { h: "Do you want to split by market segment?", p: extraTypes.length ? `${country}: extra levels ${extraTypes.join(" > ")} are added below the Demand hierarchy. They are not shown on Demand Estimation.` : "Add, edit and select extra levels. Each revenue metric is then split by level.", b: extraTypes.length ? "Edit market split" : "Add market split", d: "extra" as const },
           { h: "Do you want selling unit split?", p: "Selling unit split allows aggregated demand volume to be calculated based on individual selling unit product pack sizes. Add selling units to proceed with selling unit-level estimation.", b: withSkus ? "Edit selling units" : "Add selling units", d: "sku" as const },
         ].filter((x) => (isRev ? x.d !== "segment" : x.d !== "extra")).map((x) => (
           <div key={x.d} className="flex flex-wrap items-center gap-3.5">
@@ -363,7 +363,7 @@ function EstimationScreen({ id, kind }: { id: string; kind: "demand" | "revenue"
       <Dialog
         open={dialog === "extra"}
         onClose={close}
-        title="Add extra hierarchy (Revenue only)"
+        title="Add market split (Revenue only)"
         className="w-[min(40rem,calc(100%-2rem))]"
         footer={<Button variant="dark" onClick={close}>Update {title} <Icon name="check" /></Button>}
       >

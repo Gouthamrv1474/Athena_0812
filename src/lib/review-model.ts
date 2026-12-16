@@ -39,8 +39,9 @@ export function buildTables(state: SetupState): TableDef[] {
   const skus = state.skus.map((sku) => sku.pack);
   if (state.config.methodology === "Epidemiology") {
     tables.push({ id: "market-estimation", step: "market-estimation", title: "Market Estimation: Epidemiology inputs", columns: MONTHS_2026_2027, rows: [
-      { id: "dx-rate", label: "Dx Rate", base: fill("90 %") }, { id: "tx-rate", label: "Tx Rate", base: fill("70 %") }, { id: "eligibility", label: "Eligibility %", base: fill("90 %") },
-      { id: "dosage-in-mg", label: "Dosage (units/day)", base: fill("300") }, { id: "dot", label: "DoT (# of days)", base: fill("365 days") }, { id: "compliance", label: "Compliance (%)", base: fill("90 %") },
+      { id: "prevalent-incidence-pop", label: "Prevalent/Incidence Population", base: fill("100000") }, { id: "dx-rate", label: "Diagnosis rate (Dx)", base: fill("90 %") }, { id: "tx-rate", label: "Treatment rate (Tx)", base: fill("70 %") },
+      { id: "disease-stage-biomarker", label: "Disease Stage/Biomarker %", base: fill("90 %") }, { id: "treatment-category-class-share", label: "Treatment Category / Class Share %", base: fill("60 %") }, { id: "product-share", label: "Product Share %", base: fill("25 %") },
+      { id: "dosage-in-mg", label: "Dosage (in mg OR units per day)", base: fill("300") }, { id: "dot", label: "DoT (# of days)", base: fill("365 days") }, { id: "compliance", label: "Compliance (%)", base: fill("90 %") },
     ] });
   } else {
     tables.push({ id: "market-estimation", step: "market-estimation", title: "Market Estimation: Volume", note: "Statistical model outputs and the Custom Baseline are calculated, so only Custom YOY Growth is an input.", columns: VOLUME_YEARS, rows: [

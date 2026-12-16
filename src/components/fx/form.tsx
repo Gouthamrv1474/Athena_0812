@@ -85,6 +85,7 @@ export function MultiSelect({ id, name, options, defaultValue = [], allowCustom,
   // Selected values that are not in the list (typed earlier, or restored) stay available.
   const [extra, setExtra] = React.useState<string[]>(() => defaultValue.filter((v) => !options.includes(v)));
   const [draft, setDraft] = React.useState("");
+  const [adding, setAdding] = React.useState(false); // custom-entry row stays hidden until "Other" is clicked
   const all = [...options, ...extra];
   const commit = (next: string[]) => { setSel(next); onChange?.(next); };
   const toggle = (o: string) => commit(sel.includes(o) ? sel.filter((x) => x !== o) : [...sel, o]);
@@ -95,13 +96,17 @@ export function MultiSelect({ id, name, options, defaultValue = [], allowCustom,
     if (!known) setExtra((e) => [...e, v]);
     if (!sel.includes(known ?? v)) commit([...sel, known ?? v]);
     setDraft("");
+    setAdding(false);
   };
   return (
-    <details className="group relative w-full">
-      <summary id={id} className={cn(CONTROL, "flex cursor-pointer list-none items-center truncate pe-8")}>
+    <details className="group relative w-full" onToggle={(e) => { if (!e.currentTarget.open) { setAdding(false); setDraft(""); } }}>
+      <summary id={id} className={cn(CONTROL, "flex cursor-pointer list-none items-center truncate pe-10")}>
         {sel.length ? sel.join(", ") : <span className="text-muted-foreground">Select</span>}
       </summary>
-      <Icon name="chevron-down" className="pointer-events-none absolute end-2 top-0 h-9 my-auto" />
+      {/* Tinted chevron zone so the field reads as a dropdown; flips when open. */}
+      <span className="pointer-events-none absolute end-0 top-0 flex h-9 w-9 items-center justify-center rounded-e-lg border-s border-input bg-surface-sunken group-open:[&>img]:rotate-180">
+        <Icon name="chevron-down" className="size-[18px]" />
+      </span>
       <div className="absolute z-10 mt-1 max-h-64 w-full overflow-auto rounded-lg border border-input bg-card p-1 shadow-md">
         {all.map((o) => (
           <label key={o} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-surface-sunken">
@@ -109,9 +114,15 @@ export function MultiSelect({ id, name, options, defaultValue = [], allowCustom,
             {o}
           </label>
         ))}
-        {allowCustom && (
+        {allowCustom && !adding && (
+          <button type="button" onClick={() => setAdding(true)} className="sticky bottom-0 w-full border-t border-line-200 bg-card px-2 py-1.5 text-start text-sm font-medium text-brand-600 hover:bg-surface-sunken">
+            + Other (add new)
+          </button>
+        )}
+        {allowCustom && adding && (
           <div className="sticky bottom-0 flex gap-1 border-t border-line-200 bg-card p-1.5">
             <input
+              autoFocus
               type="text"
               value={draft}
               aria-label={`Add a new option to ${name}`}

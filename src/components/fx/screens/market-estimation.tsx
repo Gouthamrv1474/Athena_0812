@@ -9,12 +9,12 @@ import { rankTechniques } from "@/lib/forecast-fit";
 import { isSeasonal, PRODUCT_TYPES, SHORTLIST_SIZE } from "@/lib/technique-profiles";
 import { MethodSourceFields } from "../method-source";
 import { ReadOnlyContext, WorkspacePage } from "../chrome";
-import { setFieldEdit, useFieldValue } from "@/lib/edit-store";
+import { type EpiPop, epiSetup, publishEdits, saveEpiSetup, setFieldEdit, useFieldValue } from "@/lib/edit-store";
 import { useActiveCountry, useScenario } from "../country-tabs";
 import { Dialog } from "../dialog";
 import { Field, SelectInput } from "../form";
 
-import { Button, Callout, Icon, buttonClass } from "../ui";
+import { Button, Callout, CellInput, Icon, buttonClass } from "../ui";
 import { ExportButton, MatrixBar, matrixCard } from "./market-parts";
 import { GranularMatrix, toGranularRows } from "./granular-matrix";
 
@@ -24,16 +24,86 @@ type Method = keyof typeof METHODS;
 const ABOUT = "Defines baseline physical packs and conversion factors essential for subsequent market tier calculations and manufacturing runs.";
 
 // ---- Epidemiology view ----
-const EPI_ROWS = [
-  { label: "Dx Rate", name: "dx-rate", value: "90 %" },
-  { label: "Tx Rate", name: "tx-rate", value: "70 %" },
-  { label: "Eligibility %", name: "eligibility", value: "90 %" },
-  { label: "Dosage (units/day)", name: "dosage-in-mg", value: "300" },
-  { label: "DoT (# of days)", name: "dot-of-days", value: "365 days" },
-  { label: "Compliance (%)", name: "compliance", value: "90 %" },
+const EPI_HEAD = [
+  { label: "Diagnosis rate (Dx)", value: "90 %" },
+  { label: "Treatment rate (Tx)", value: "70 %" },
 ];
+const EPI_TAIL = [
+  { label: "Treatment Category / Class Share %", value: "60 %" },
+  { label: "Product Share %", value: "25 %" },
+  { label: "Dosage (in mg OR units per day)", value: "300" },
+  { label: "DoT (# of days)", value: "365 days" },
+  { label: "Compliance (%)", value: "90 %" },
+];
+const FILTER_PROMPT = "Add a filter...", FILTER_STAGE = "Disease Stage/Biomarker %", FILTER_CUSTOM = "+ Others (custom)";
+const POP_KINDS: EpiPop[] = ["Prevalence", "Incidence"];
+const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const filterRow = (f: { id: string; label: string; value: string }) => ({ ...toGranularRows("epi-filter", [f])[0], name: `epi-filter-${f.id}` });
 
-const EPI_GRANULAR = toGranularRows("epi", EPI_ROWS.map((r) => ({ label: r.label, value: r.value })));
+/** Epidemiology funnel: population, Dx, Tx, user-defined eligibility criteria (renamable; between Tx and Class Share), then shares, dose, DoT, compliance. */
+function EpiMatrix() {
+  const [filters, setFilters] = React.useState(epiSetup.filters);
+  const [pop, setPop] = React.useState(epiSetup.pop);
+  const [draft, setDraft] = React.useState("");
+  const [custom, setCustom] = React.useState(false);
+  const [renaming, setRenaming] = React.useState<string | null>(null);
+  const [rename, setRename] = React.useState("");
+  const taken = (label: string, except?: string) => filters.some((f) => f.id !== except && f.label.toLowerCase() === label.trim().toLowerCase());
+  const dup = taken(draft) || (renaming !== null && taken(rename, renaming));
+  const change = (next: typeof filters) => { saveEpiSetup({ filters: next }); setFilters(next); };
+  const uid = (label: string) => { let id = slug(label) || "filter", n = 2; while (filters.some((f) => f.id === id)) id = `${slug(label) || "filter"}-${n++}`; return id; };
+  const add = (label: string, value: string) => change([...filters, { id: uid(label), label, value }]);
+  const addCustom = () => { if (draft.trim() && !dup) { add(draft.trim(), "100 %"); setDraft(""); setCustom(false); } };
+  const commitRename = () => {
+    if (renaming && rename.trim() && !dup) change(filters.map((f) => (f.id === renaming ? { ...f, label: rename.trim() } : f)));
+    if (!dup) setRenaming(null);
+  };
+  const remove = (id: string) => {
+    // A removed filter must stop scaling Results: publish it as untouched.
+    publishEdits({ [`epi-filter-${id}`]: { values: [], base: 0 } });
+    change(filters.filter((f) => f.id !== id));
+  };
+  const rows = React.useMemo(() => [
+    ...toGranularRows("epi", [{ label: pop === "Prevalence" ? "Prevalent Population" : "Incident Population", value: "100000" }]).map((r) => ({ ...r, name: "epi-population" })),
+    ...toGranularRows("epi", EPI_HEAD),
+    ...filters.map(filterRow),
+    ...toGranularRows("epi", EPI_TAIL),
+  ], [pop, filters]);
+  const stageAdded = filters.some((f) => f.id === "disease-stage-biomarker");
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-3 px-4 pb-3 text-xs leading-4 text-ink-700">
+        <SelectInput id="epi-pop-kind" name="epi-pop-kind" aria-label="Population basis" options={POP_KINDS} value={pop}
+          onChange={(e) => { const k = e.target.value as EpiPop; saveEpiSetup({ pop: k }); setPop(k); }} className="h-8 w-36 text-xs" />
+        <span className="mx-1 text-ink-300" aria-hidden>|</span>
+        <label htmlFor="epi-filter-pick" className="font-bold text-ink-900">Eligibility filters</label>
+        {filters.map((f) => renaming === f.id ? (
+          <CellInput key={f.id} name="epi-filter-rename" value={rename} autoFocus aria-label={`Rename filter ${f.label}`} aria-invalid={dup || undefined}
+            onChange={(e) => setRename(e.target.value)} onBlur={commitRename}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commitRename(); } if (e.key === "Escape") setRenaming(null); }} className="h-8 w-48" />
+        ) : (
+          <span key={f.id} className="inline-flex items-center gap-1 rounded-fx-sm bg-brand-50 px-2 py-1 text-brand-800">
+            {f.label}
+            <button type="button" aria-label={`Rename filter ${f.label}`} onClick={() => { setRenaming(f.id); setRename(f.label); }} className="hover:text-brand-600">✎</button>
+            <button type="button" aria-label={`Remove filter ${f.label}`} onClick={() => remove(f.id)} className="font-bold hover:text-danger-text">×</button>
+          </span>
+        ))}
+        <SelectInput id="epi-filter-pick" name="epi-filter-pick" aria-label="Add eligibility filter" value={custom ? FILTER_CUSTOM : FILTER_PROMPT}
+          options={[FILTER_PROMPT, ...(stageAdded ? [] : [FILTER_STAGE]), FILTER_CUSTOM]}
+          onChange={(e) => { const v = e.target.value; if (v === FILTER_STAGE) add(FILTER_STAGE, "90 %"); setCustom(v === FILTER_CUSTOM); }} className="h-8 w-56 text-xs" />
+        {custom && (
+          <>
+            <CellInput id="epi-filter-name" name="epi-filter-name" value={draft} placeholder="e.g. Severity %" aria-label="Custom filter name" aria-invalid={dup || undefined}
+              onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addCustom(); } }} className="h-8 w-44" />
+            <Button variant="tonal" sm onClick={addCustom} disabled={!draft.trim() || dup}>Add filter</Button>
+          </>
+        )}
+        {dup && <span role="alert" className="text-danger-text">That filter already exists.</span>}
+      </div>
+      <GranularMatrix key={rows.map((r) => r.name + r.label).join("|")} caption="Epidemiology inputs by month" rows={rows} monthCount={120} calendar />
+    </>
+  );
+}
 
 // ---- Volume view ----
 const HISTORY = 12; // first 12 months are actuals
@@ -318,11 +388,12 @@ function HistoricalInput({ actuals, setActuals }: { actuals: number[]; setActual
     setActuals(next);
     setNote(`Pasted ${Math.min(nums.length, cols.length - from)} values from ${cols[from].label}.`);
   };
+  const volumeUnit = useFieldValue("volume-definition", "SU"); // from Setup > Scope (SU / Units / kg)
   const cols = view === "monthly" ? labels.map((label, i) => ({ label, idx: [i] })) : years.map((y) => ({ label: y.year, idx: y.idx }));
   return (
     <section aria-labelledby="hist-title" className="flex flex-col gap-3 px-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 id="hist-title" className="text-sm leading-5 font-bold text-ink-900">Historical market volume (units)</h3>
+        <h3 id="hist-title" className="text-sm leading-5 font-bold text-ink-900">Historical market volume ({volumeUnit})</h3>
         <div className="flex flex-wrap items-center gap-2">
           <div role="group" aria-label="Input granularity" className="inline-flex rounded-fx-sm bg-surface-hover p-1">
             {(["monthly", "yearly"] as const).map((v) => (
@@ -544,7 +615,7 @@ export function MarketEstimationScreen({ id }: { id: string }) {
             <ExportButton />
           </MatrixBar>
           {methodNote}
-          <GranularMatrix caption="Epidemiology inputs by month" rows={EPI_GRANULAR} monthCount={120} calendar />
+          <EpiMatrix />
           <MethodSourceFields prefix="epi" step="market-estimation" assumption="Epidemiology inputs" methodologies={EPI_METHODS} fixedMethodology={METHODS.epi} />
           {about}
         </div>

@@ -1,12 +1,11 @@
 import Link from "next/link";
-import { Bell, CalendarClock, Search } from "lucide-react";
+import { Bell, Search } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { SandozLockup, SandozLogo, AthenaLogo } from "./brand-mark";
 import { PersonaSwitcher } from "./persona-switcher";
 import { SidebarNav } from "./sidebar-nav";
 import { DemoControls } from "./demo-controls";
 import { TourStatusPill } from "@/components/tour/tour-status-pill";
-import { CYCLE } from "@/lib/forecast-data";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
@@ -40,11 +39,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             />
           </div>
           <div className="ml-auto flex items-center gap-4">
-            <div className="hidden items-center gap-2 rounded-full border bg-card px-3 py-1.5 text-xs text-muted-foreground xl:flex">
-              <CalendarClock className="size-3.5 text-gold-600" />
-              <span className="font-medium text-foreground">{CYCLE.name}</span>
-              <span>· {CYCLE.daysLeft} days left</span>
-            </div>
             <button aria-label="Notifications" className="relative rounded-lg p-2 text-muted-foreground hover:bg-muted">
               <Bell className="size-4" />
               <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-gold-500 ring-2 ring-background" />

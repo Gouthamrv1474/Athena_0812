@@ -37,7 +37,7 @@ test("the Setup comparison covers every field of the four Setup pages", () => {
 test("tables show the Forecast pages' rows and the complete period range", () => {
   const tables = buildTables(baseSetup());
   const estimation = tables.find((table) => table.id === "market-estimation");
-  assert.deepEqual(estimation.rows.map((row) => row.label), ["Dx Rate", "Tx Rate", "Eligibility %", "Dosage (units/day)", "DoT (# of days)", "Compliance (%)"]);
+  assert.deepEqual(estimation.rows.map((row) => row.label), ["Prevalent/Incidence Population", "Diagnosis rate (Dx)", "Treatment rate (Tx)", "Disease Stage/Biomarker %", "Treatment Category / Class Share %", "Product Share %", "Dosage (in mg OR units per day)", "DoT (# of days)", "Compliance (%)"]);
   assert.equal(estimation.columns.length, 24);
   assert.deepEqual([estimation.columns[0], estimation.columns.at(-1)], ["Jan 2026", "Dec 2027"]);
   assert.ok(tables.every((table) => table.rows.every((row) => row.base.length === table.columns.length)));

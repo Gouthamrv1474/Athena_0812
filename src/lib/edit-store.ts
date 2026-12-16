@@ -18,6 +18,8 @@ export const getEdit = (name: string) => entries[name];
 
 /** Edited yearly average over the loaded value; 1 when untouched. */
 export function yearFactor(name: string, year: number | string): number {
+  // "prefix*" multiplies every row whose name starts with the prefix (the user-added epi filters).
+  if (name.endsWith("*")) return Object.keys(entries).filter((k) => k.startsWith(name.slice(0, -1))).reduce((t, k) => t * yearFactor(k, year), 1);
   const e = entries[name];
   if (!e || !e.base) return 1;
   const w = currentWindow();
@@ -69,3 +71,11 @@ export function useFieldEdits(step: string): FieldEdit[] {
 export function useFieldValue(id: string, fallback: string): string {
   return useSyncExternalStore((cb) => { listeners.add(cb); return () => { listeners.delete(cb); }; }, () => fieldEdits[id]?.value ?? fallback, () => fallback);
 }
+
+/**
+ * Epidemiology funnel setup: the user-added eligibility filters and whether the population is prevalence or incidence.
+ * ponytail: in-memory like the edits above; persist with the setup data when it must survive a reload.
+ */
+export type EpiPop = "Prevalence" | "Incidence";
+export let epiSetup: { filters: { id: string; label: string; value: string }[]; pop: EpiPop } = { filters: [{ id: "disease-stage-biomarker", label: "Disease Stage/Biomarker %", value: "90 %" }], pop: "Prevalence" };
+export const saveEpiSetup = (p: Partial<typeof epiSetup>) => { epiSetup = { ...epiSetup, ...p }; };

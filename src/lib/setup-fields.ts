@@ -44,7 +44,7 @@ export const SCOPE_FIELDS: FieldDef[] = [
   { id: "indication", label: "Indication", source: "SANITY", kind: "text", value: "Type 2 Diabetes", hint: "Suggestions follow the therapy area; you can also type your own." },
   { id: "indication-type", label: "Indication type", source: "User Input", kind: "select", options: ["Rare", "Non-rare"] },
   { id: "start-date", label: "Model Start Date", source: "User Input", kind: "date", value: "2026-01-01" },
-  { id: "codes", label: "ATC / NFC codes", source: "SANITY", kind: "codes", groups: [{ labels: ["ATC1", "ATC2", "ATC3", "ATC4"], max: 8 }, { labels: ["NFC1", "NFC2", "NFC3"], max: 6 }], optional: true, hint: "Optional. ATC up to 8 characters, NFC up to 6. Fill in what you have; the rest can be mapped from the back end." },
+  { id: "codes", label: "ATC / NFC codes", source: "SANITY", kind: "codes", groups: [{ labels: ["ATC1", "ATC2", "ATC3", "ATC4"], max: 8 }, { labels: ["NFC1", "NFC2", "NFC3"], max: 6 }], optional: true },
   // Country names only. Regions are mapped by back-end rules, so there is no UI for defining them.
   { id: "geography", label: "Country", source: "SANITY", kind: "multiselect", options: ["Canada", "United States", "United Kingdom", "Germany", "France"], selected: ["Canada"], allowCustom: true, hint: "Select countries or type a new one." },
   { id: "rest-of-region", label: "Bulk up region/Country", source: "User Input", kind: "multiselect", options: REGION_DEFAULTS, selected: [], allowCustom: true, optional: true, hint: "A region or a single country (e.g. Switzerland, extrapolated from other European markets)." },

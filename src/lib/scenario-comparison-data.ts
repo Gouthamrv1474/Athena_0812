@@ -218,7 +218,7 @@ const ASSUMPTION_CATALOG: {
 }[] = [
   { key: "historical-volume", stepId: "market", assumption: "Historical Market Volume", detail: "Volume", unit: "percent", base: 90 },
   { key: "custom-baseline", stepId: "market", assumption: "Custom Baseline (Units)", detail: "Volume", unit: "number", base: 56343 },
-  { key: "prevalence", stepId: "market", assumption: "Prevalent / Incidence Pop", detail: "Epidemiology", unit: "number", base: 90000 },
+  { key: "prevalence", stepId: "market", assumption: "Prevalent / Incidence Population", detail: "Epidemiology", unit: "number", base: 90000 },
   { key: "dx", stepId: "market", assumption: "Dx Rate", detail: "Epidemiology", unit: "percent", base: 90 },
   { key: "tx", stepId: "market", assumption: "Tx Rate", detail: "Epidemiology", unit: "percent", base: 70 },
   { key: "eligibility", stepId: "market", assumption: "Eligibility %", detail: "Epidemiology", unit: "percent", base: 90 },
